@@ -1,7 +1,7 @@
 /* PM & CM Tracker â€” offline support.
    Pages: network first (so updates arrive as soon as you're online), cached copy when offline.
    Other files: cache first. Bump VERSION when publishing a new release. */
-const VERSION = 'pmcm-v5';
+const VERSION = 'pmcm-v7';
 const LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
