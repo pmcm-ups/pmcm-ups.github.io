@@ -1164,26 +1164,41 @@ function viewCorrective(v){
 function toggleCP(i){const x=window._cp[i];if(!x)return;mutate(()=>{x.obj.closed=!x.obj.closed},x.obj.closed?L('تم فتح البند','Reopened'):L('تم إغلاق البند','Item closed'))}
 
 /* ================= PM schedule view ================= */
-const SCH={st:'',month:'',q:'',cat:'',region:'',eng:''};
+const SCH={st:'',month:'',q:'',cat:'',region:'',eng:'',by:'site'};
 const DUE_ORDER={overdue:0,never:1,nodate:2,soon:3,ok:4};
+/* one row per site: the site visit = latest PM date of its units; next due = that + interval */
+function siteScheduleRows(){
+  return DB.sites.filter(s=>s.assets.length).map(s=>{
+    const dated=s.assets.map(a=>n0(a.pmDate)).filter(d=>ISO.test(d)).sort();const last=dated.length?dated[dated.length-1]:'';
+    const done=s.assets.filter(pmDone).length;let d;
+    if(last){const nd=addMonths(last,pmInterval()),days=dayDiff(todayL(),nd);d={st:days<0?'overdue':days<=SOON_DAYS?'soon':'ok',nd,days}}
+    else d={st:done?'nodate':'never',nd:'',days:null};
+    const engs=uniq(s.assets.map(a=>n0(a.pmEngineer)).filter(Boolean));
+    return {s,d,last,done,n:s.assets.length,engs}});
+}
 function viewSchedule(v){
   $('#title').textContent=L('جدول الصيانة الوقائية','PM Schedule');
-  const all=scheduleRows();const c={overdue:0,soon:0,never:0,nodate:0,ok:0};all.forEach(x=>c[x.d.st]++);
+  const bySite=SCH.by!=='unit';
+  const all=bySite?siteScheduleRows():scheduleRows();const c={overdue:0,soon:0,never:0,nodate:0,ok:0};all.forEach(x=>c[x.d.st]++);
   const base=new Date();base.setDate(1);const months=[...Array(12)].map((_,i)=>{const d=new Date(base.getFullYear(),base.getMonth()+i,1);return isoLocal(d).slice(0,7)});
   const mc={};all.forEach(x=>{if(x.d.nd){const k=x.d.nd.slice(0,7);mc[k]=(mc[k]||0)+1}});
   const q=SCH.q.toLowerCase();
-  let rows=all.filter(x=>(!SCH.cat||x.s.category===SCH.cat)&&(!SCH.region||x.s.region===SCH.region)&&(!SCH.eng||n0(x.a.pmEngineer)===SCH.eng)
+  const engOf=x=>bySite?x.engs:[n0(x.a.pmEngineer)];
+  const txtOf=x=>bySite?[x.s.name,...x.engs,...x.s.assets.map(a=>a.building)].join(' '):[x.s.name,x.a.upsSn,x.a.building,x.a.room,x.a.pmEngineer].join(' ');
+  let rows=all.filter(x=>(!SCH.cat||x.s.category===SCH.cat)&&(!SCH.region||x.s.region===SCH.region)&&(!SCH.eng||engOf(x).includes(SCH.eng))
     &&(!SCH.st||x.d.st===SCH.st)&&(!SCH.month||(x.d.nd||'').slice(0,7)===SCH.month)
-    &&(!q||[x.s.name,x.a.upsSn,x.a.building,x.a.room,x.a.pmEngineer].join(' ').toLowerCase().includes(q)));
-  rows.sort((a,b)=>(DUE_ORDER[a.d.st]-DUE_ORDER[b.d.st])||(a.d.nd||'').localeCompare(b.d.nd||'')||a.s.name.localeCompare(b.s.name)||(parseInt(a.a.upsSn)||0)-(parseInt(b.a.upsSn)||0));
-  window._schRows=rows;
+    &&(!q||txtOf(x).toLowerCase().includes(q)));
+  rows.sort((a,b)=>(DUE_ORDER[a.d.st]-DUE_ORDER[b.d.st])||(a.d.nd||'').localeCompare(b.d.nd||'')||a.s.name.localeCompare(b.s.name)||(bySite?0:(parseInt(a.a.upsSn)||0)-(parseInt(b.a.upsSn)||0)));
+  window._schRows=rows;window._schBySite=bySite;
   const sites=new Set(rows.map(x=>x.s.id)).size;const LIM=400;
   const mname=k=>new Date(k+'-01T00:00').toLocaleDateString(LOC(),{month:'short',year:'numeric'});
   const card=(st,label,n,cls)=>`<button class="${SCH.st===st&&!SCH.month?'on':''} ${n?cls:'zero'}" onclick="SCH.month='';SCH.st=SCH.st==='${st}'?'':'${st}';render()"><span class="small">${label}</span><b class="ltr">${n}</b></button>`;
   v.innerHTML=`<div class="card" style="margin-bottom:16px"><h3>🗓 ${L('مواعيد الصيانة الجاية','Upcoming PM')}<span class="sp"></span>
      <span class="small muted">${L('دورة الصيانة','PM interval')}:</span>
      <div class="seg">${[3,6,12].map(m=>`<button class="${pmInterval()===m?'on':''}" onclick="P.pmIntervalQ=${m};savePref();render()">${m} ${L('شهور','mo')}</button>`).join('')}</div></h3>
-    <p class="small muted" style="margin:-4px 0 12px">${L(`الميعاد الجاي = تاريخ آخر PM + ${pmInterval()} شهور. "خلال ${SOON_DAYS} يوم" يعني قرب ميعادها.`,`Next due = last PM date + ${pmInterval()} months. "Due soon" = within ${SOON_DAYS} days.`)}</p>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:-4px 0 12px">
+     <div class="seg"><button class="${bySite?'on':''}" onclick="SCH.by='site';SCH.eng='';render()">${L('حسب الموقع','By site')}</button><button class="${bySite?'':'on'}" onclick="SCH.by='unit';render()">${L('حسب الـ UPS','By UPS')}</button></div>
+     <p class="small muted" style="margin:0">${bySite?L(`زيارة الموقع = أحدث تاريخ PM لوحداته، والميعاد الجاي = زيارة الموقع + ${pmInterval()} شهور. "خلال ${SOON_DAYS} يوم" يعني قرب ميعادها.`,`Site visit = latest PM date of its units; next due = visit + ${pmInterval()} months. "Due soon" = within ${SOON_DAYS} days.`):L(`الميعاد الجاي = تاريخ آخر PM + ${pmInterval()} شهور. "خلال ${SOON_DAYS} يوم" يعني قرب ميعادها.`,`Next due = last PM date + ${pmInterval()} months. "Due soon" = within ${SOON_DAYS} days.`)}</p></div>
     <div class="mcal">
       ${card('overdue',L('متأخرة','Overdue'),c.overdue,'bad')}${card('never',L('لم تُنفذ أبدًا','Never done'),c.never,'bad')}${card('soon',L(`خلال ${SOON_DAYS} يوم`,`Within ${SOON_DAYS} d`),c.soon,'warn')}${card('nodate',L('تمت بدون تاريخ','Done, no date'),c.nodate,'warn')}
       ${months.map(k=>`<button class="${SCH.month===k?'on':''} ${mc[k]?'':'zero'}" onclick="SCH.st='';SCH.month=SCH.month==='${k}'?'':'${k}';render()"><span class="small">${mname(k)}</span><b class="ltr">${mc[k]||0}</b></button>`).join('')}
@@ -1194,13 +1209,18 @@ function viewSchedule(v){
     <select onchange="SCH.region=this.value;render()">${selOpts(regions(),SCH.region,L('كل المناطق','All regions'))}</select>
     <select onchange="SCH.eng=this.value;render()">${selOpts(engineers(),SCH.eng,L('كل المهندسين','All engineers'))}</select>
     ${SCH.st||SCH.month||SCH.q||SCH.cat||SCH.region||SCH.eng?`<button class="btn sm ghost" onclick="Object.assign(SCH,{st:'',month:'',q:'',cat:'',region:'',eng:''});render()">✕ ${L('مسح الفلاتر','Clear filters')}</button>`:''}
-    <span style="flex:1"></span><span class="small muted">${rows.length} ${L('وحدة','units')} · ${sites} ${L('موقع','sites')}</span>
+    <span style="flex:1"></span><span class="small muted">${bySite?`${sites} ${L('موقع','sites')} · ${rows.reduce((t,x)=>t+x.n,0)} ${L('وحدة','units')}`:`${rows.length} ${L('وحدة','units')} · ${sites} ${L('موقع','sites')}`}</span>
     <button class="btn blue" onclick="exportExcel('schedule')">⤓ Excel</button></div>
+  ${bySite?`<div class="tbl"><table><thead><tr><th>${L('الموقع','Site')}</th><th>${L('المنطقة','Region')}</th><th>${L('عدد UPS','UPS count')}</th><th>${L('تمت PM','PM done')}</th><th>${L('آخر زيارة','Last visit')}</th><th>${L('الميعاد الجاي','Next due')}</th><th>${L('الحالة','Status')}</th><th>${L('المهندس','Engineer')}</th><th></th></tr></thead><tbody>
+   ${rows.slice(0,LIM).map(({s,d,last,done,n,engs})=>`<tr><td><a href="#/site/${encodeURIComponent(s.id)}"><b>${esc(s.name)}</b></a> <span class="tag">${esc(s.category)}</span></td><td class="small">${esc(s.region)}</td><td class="ltr">${n}</td>
+     <td class="ltr"><span class="badge ${done===n?'ok':done?'warn':'bad'}">${done}/${n}</span></td><td class="small">${last?fmtDate(last):'—'}</td><td class="small"><b>${d.nd?fmtDate(d.nd):'—'}</b></td><td>${dueBadge(d)}</td><td class="small">${esc(engs.join('، ')||'—')}</td>
+     <td style="white-space:nowrap"><button class="btn sm" onclick="bulkPM('${esc(s.id)}')">✔ ${L('تسجيل زيارة PM','Log PM visit')}</button></td></tr>`).join('')||`<tr><td colspan="9" class="empty">${L('مفيش مواقع بالفلتر ده','No sites for this filter')}</td></tr>`}
+   ${rows.length>LIM?`<tr><td colspan="9" class="empty small">${L(`معروض أول ${LIM} — استخدم الفلاتر أو Excel للباقي`,`Showing first ${LIM} — use filters or Excel for the rest`)}</td></tr>`:''}</tbody></table></div>`:`
   <div class="tbl"><table><thead><tr><th>${L('الموقع','Site')}</th><th>UPS</th><th>${L('المبنى / الغرفة','Building / room')}</th><th>${L('القدرة','Size')}</th><th>${L('آخر PM','Last PM')}</th><th>${L('الميعاد الجاي','Next due')}</th><th>${L('الحالة','Status')}</th><th>${L('المهندس','Engineer')}</th><th></th></tr></thead><tbody>
    ${rows.slice(0,LIM).map(({a,s,d})=>`<tr><td><a href="#/site/${encodeURIComponent(s.id)}"><b>${esc(s.name)}</b></a> <span class="tag">${esc(s.category)}</span></td><td class="ltr">${esc(a.upsSn)}</td><td class="small">${esc([a.building,a.room].filter(n0).join(' · '))}</td><td class="ltr small">${esc(a.size)}</td>
      <td class="small">${ISO.test(n0(a.pmDate))?fmtDate(a.pmDate):'—'}</td><td class="small"><b>${d.nd?fmtDate(d.nd):'—'}</b></td><td>${dueBadge(d)}</td><td class="small">${esc(a.pmEngineer||'—')}</td>
      <td style="white-space:nowrap"><a class="btn sm" href="#/pmreport/${encodeURIComponent(a.id)}">PM</a> <button class="btn sm" onclick="markPmToday('${esc(s.id)}','${esc(a.id)}')" title="${L('تعليم PM منجز النهارده','Mark PM done today')}">✔ ${L('تمت النهارده','Done today')}</button></td></tr>`).join('')||`<tr><td colspan="9" class="empty">${L('مفيش وحدات بالفلتر ده','No units for this filter')}</td></tr>`}
-   ${rows.length>LIM?`<tr><td colspan="9" class="empty small">${L(`معروض أول ${LIM} — استخدم الفلاتر أو Excel للباقي`,`Showing first ${LIM} — use filters or Excel for the rest`)}</td></tr>`:''}</tbody></table></div>`;
+   ${rows.length>LIM?`<tr><td colspan="9" class="empty small">${L(`معروض أول ${LIM} — استخدم الفلاتر أو Excel للباقي`,`Showing first ${LIM} — use filters or Excel for the rest`)}</td></tr>`:''}</tbody></table></div>`}`;
 }
 function markPmToday(sid,aid){const s=DB.sites.find(x=>x.id===sid);const a=s&&s.assets.find(x=>x.id===aid);if(!a)return;
   mutate(()=>{a.pmStatus='Done';a.pmDate=todayL()},L(`UPS ${a.upsSn}: تم تسجيل PM النهارده`,`UPS ${a.upsSn}: PM logged today`))}
@@ -1358,6 +1378,7 @@ function exportExcel(mode,arg){
   if(mode==='units'){const rows=window._unitRows||allAssets();sheets=[{name:'UPS Units',rows:[['Category','Region','Site',...FIELDS.map(f=>f[2])],...rows.map(({a,s})=>[s.category,s.region,s.name,...FIELDS.map(f=>n0(a[f[0]]))])]}];name=`UPS_Units_${today()}.xlsx`}
   else if(mode==='corrective'){sheets=excelSheets().filter(s=>s.name==='Corrective Plan');name=`Corrective_Plan_${today()}.xlsx`}
   else if(mode==='schedule'){const stTxt={overdue:'Overdue',never:'Never done',nodate:'Done (no date)',soon:'Due soon',ok:'Scheduled'};const rows=window._schRows||scheduleRows();
+    if(window._schBySite)sheets=[{name:'PM Schedule (Sites)',rows:[['Site','Category','Region','UPS Count','PM Done','Last Visit','Next Due','Days Left','Status','Engineers'],...rows.map(({s,d,last,done,n,engs})=>[s.name,s.category,s.region,n,`${done}/${n}`,last,d.nd,d.days==null?'':d.days,stTxt[d.st],engs.join(', ')])]}];else
     sheets=[{name:'PM Schedule',rows:[['Site','Category','Region','UPS','Building','Room','Size','Last PM','Next Due','Days Left','Status','Engineer'],...rows.map(({a,s,d})=>[s.name,s.category,s.region,/^\d+$/.test(n0(a.upsSn))?+a.upsSn:n0(a.upsSn),n0(a.building),n0(a.room),n0(a.size),ISO.test(n0(a.pmDate))?a.pmDate:'',d.nd,d.days==null?'':d.days,stTxt[d.st],n0(a.pmEngineer)])]}];name=`PM_Schedule_${todayL()}.xlsx`}
   else if(mode==='site'){if(ED&&ED.kind==='net'&&ED.dirty&&confirm(L('حفظ التغييرات قبل التصدير؟','Save changes before exporting?')))saveReport(null);const s=DB.sites.find(x=>x.id===arg);sheets=excelSheets(arg);name=`Corrective_UPS_Report_${slug(s?s.name:'site')}_${today()}.xlsx`}
   else{sheets=excelSheets();name=`PM_CM_Report_${today()}.xlsx`}
