@@ -10,6 +10,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="PM & CM">
 <script>
+/* Central database (Supabase). Leave url/key empty to run as a single-device app (data stays in this browser).
+   The publishable (anon) key is meant to be public: every table is protected by Row Level Security. */
+window.PMCM_CFG={url:'https://fjaihnzcsafjvwhojdxf.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZqYWlobnpjc2FmanZ3aG9qZHhmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4NDc1NjQsImV4cCI6MjExMTQyMzU2NH0.dAmoEkEhgFBscjRtB5Pfc3mcWXVspKHS7pQsIUgSkwE'};
+if(window.PMCM_CFG.url)document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"><\/script>');
 /* PWA bits only when served over http(s); opening the file directly still works as before */
 if(/^https?:$/.test(location.protocol)){
   document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">');
@@ -161,6 +165,14 @@ table{width:100%;border-collapse:collapse}
 .ft input:focus,.ft textarea:focus{outline:none;border-color:var(--accent);background:var(--panel2)}
 .ft .calc{font-weight:700}
 .rt-wrap{overflow:auto}
+.print-only{display:none}
+.pt{width:100%;border-collapse:collapse;margin-bottom:8px;font-size:inherit}
+.pt th,.pt td{border:1px solid #555;padding:3px 4px;vertical-align:middle;text-align:left;overflow-wrap:break-word}
+.pt thead th{background:#8db3e2;font-weight:700;text-align:center}
+.pt.kv th{background:#dce6f1;width:16%}
+.pt td.c{text-align:center}.pt td.bad{color:#b91c1c;font-weight:700}.pt td.pdunote{vertical-align:top;white-space:normal;font-size:inherit}
+.pt-title{text-align:center;font-size:15px;margin:0 0 8px;padding:6px;background:#8db3e2}
+.pt-band{background:#8db3e2;font-weight:700;text-align:center;padding:4px;margin-top:10px;border:1px solid #555;border-bottom:0}
 .rt-add{margin:6px 0 4px;display:flex;gap:6px}
 .pills{display:inline-flex;flex-wrap:wrap;gap:4px}
 .pill{border:1px solid var(--line);background:var(--panel);padding:3px 10px;border-radius:20px;font-size:12px;cursor:pointer;white-space:nowrap}
@@ -183,6 +195,19 @@ table{width:100%;border-collapse:collapse}
 .mcal button b{display:block;font-size:22px;margin:4px 0}.mcal button.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
 .mcal button.bad b{color:var(--bad)}.mcal button.warn b{color:var(--warn)}.mcal button.zero{opacity:.55}
 .afs{display:flex;align-items:center;gap:6px;margin-top:6px}.afs i{width:8px;height:8px;border-radius:50%;background:var(--muted);display:inline-block}.afs i.on{background:var(--ok)}.afs i.need{background:var(--warn)}
+#auth{display:none}
+body.auth .app{display:none}body.auth #auth{display:grid;place-items:center;min-height:100vh;padding:20px;background:linear-gradient(160deg,var(--side),#123a4a)}
+.login{width:100%;max-width:400px;background:var(--panel);border-radius:16px;padding:28px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.login h2{margin:10px 0 4px;font-size:22px}.login .brand{padding:0}.login .brand b{color:var(--text)}
+.login label{display:block;font-size:13px;color:var(--muted);margin-top:14px}
+.login input,.login select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);margin-top:5px;color:var(--text)}
+.login .btn{width:100%;justify-content:center;margin-top:18px;padding:11px}.login .err{color:var(--bad);font-size:13px;margin-top:10px;min-height:18px}
+#langSel,#regionSel{padding:7px 8px;max-width:140px}
+.sync{display:flex;align-items:center;gap:6px}.sync i{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block}.sync i.off{background:var(--warn)}.sync i.busy{background:#38bdf8}.sync i.err{background:#dc2626}
+.who{display:flex;align-items:center;gap:8px;margin-bottom:8px}.who .av{width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
+.rolebadge{font-size:10px;padding:1px 7px;border-radius:20px;background:rgba(255,255,255,.12)}
+.chips{display:flex;flex-wrap:wrap;gap:4px}.chip{font-size:11px;padding:2px 8px;border-radius:20px;background:var(--accent2);color:var(--accent)}
+.chg{font-size:12px;line-height:1.6}.chg b{font-weight:600}.chg del{color:var(--bad)}.chg ins{color:var(--ok);text-decoration:none}
 .ttl{min-width:150px;flex:0 1 auto;overflow:hidden}.ttl h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ttl small{display:block;color:var(--muted);font-size:12px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hero{display:flex;align-items:flex-start;gap:16px;margin-bottom:18px;flex-wrap:wrap}.hero h2{margin:0 0 6px;font-size:24px}.hero p{margin:0;color:var(--muted)}
@@ -244,7 +269,14 @@ table{width:100%;border-collapse:collapse}
   .rsec{page-break-inside:avoid}.pgbreak{page-break-before:always}
   .photos{grid-template-columns:repeat(2,1fr)}.photos figure{page-break-inside:avoid;border-color:#999}.photos img{height:auto;max-height:240px;object-fit:contain;background:none}
   .rep{overflow:visible}.ft{min-width:0}
+  .rt-wrap{overflow:visible}.ft th{min-width:0!important}
+  .net-ed{display:none!important}.print-only{display:block}
+  .net-print{page:netl;font-size:8px;line-height:1.25;color:#000}
+  .net-print .pt thead{display:table-header-group}.net-print .pt tr{page-break-inside:avoid}
+  .net-print .pt-band,.net-print .pt thead th,.net-print .pt-title,.net-print .pt.kv th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .net-print .pt-band{page-break-after:avoid}
 }
+@page netl{size:A4 landscape;margin:8mm}
 </style>
 </head>
 <body>
@@ -258,9 +290,10 @@ table{width:100%;border-collapse:collapse}
     <div class="top">
       <div class="ttl"><h1 id="title"></h1><small id="subtitle"></small></div>
       <div class="sp"></div>
+      <select id="regionSel" class="btn" hidden onchange="P.region=this.value;savePref();render()"></select>
       <div class="search"><input id="gsearch" type="search"></div>
       <button class="btn" id="undoBtn" title="Ctrl+Z"></button>
-      <button class="btn" id="langBtn"></button>
+      <select id="langSel" class="btn" title="Language"><option value="ar">العربية</option><option value="en">English</option><option value="ur">اردو</option><option value="zh">中文</option></select>
       <button class="btn" id="themeBtn">◐</button>
       <button class="btn pri" id="installBtn" hidden></button>
       <button class="btn blue" id="xlsBtn"></button>
@@ -269,6 +302,7 @@ table{width:100%;border-collapse:collapse}
     <section id="view"></section>
   </main>
 </div>
+<div id="auth"></div>
 <div id="modal" class="modal hidden"></div>
 <div id="toast"></div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
@@ -284,7 +318,9 @@ table{width:100%;border-collapse:collapse}
 <script>
 "use strict";
 /* ================= Storage & state ================= */
-const LS_DATA='pmcm_pro_data_v1', LS_PREF='pmcm_pro_prefs_v1';
+const SUPA_URL=(window.PMCM_CFG||{}).url||'', SUPA_KEY=(window.PMCM_CFG||{}).key||'';
+const CLOUD=!!(SUPA_URL&&SUPA_KEY);
+const LS_DATA=CLOUD?'pmcm_cloud_data_v1':'pmcm_pro_data_v1', LS_PREF='pmcm_pro_prefs_v1';
 let DB=loadDB();
 let P=Object.assign({lang:'ar',theme:'light'},JSON.parse(localStorage.getItem(LS_PREF)||'{}'));
 const HIST=[];
@@ -299,7 +335,7 @@ function fixDB(d){d.reports=d.reports&&typeof d.reports==='object'&&!Array.isArr
   d.pmReports=d.pmReports&&typeof d.pmReports==='object'&&!Array.isArray(d.pmReports)?d.pmReports:{};
   d.pmHistory=d.pmHistory&&typeof d.pmHistory==='object'&&!Array.isArray(d.pmHistory)?d.pmHistory:{};
   d.sites=Array.isArray(d.sites)?d.sites:[];d.sites.forEach(s=>{s.assets=Array.isArray(s.assets)?s.assets:[]});return d}
-function saveDB(){try{localStorage.setItem(LS_DATA,JSON.stringify(DB))}catch(e){alert(L('تعذر الحفظ في المتصفح: ','Could not save: ')+e.message)}scheduleAutoFile()}
+function saveDB(){try{localStorage.setItem(LS_DATA,JSON.stringify(DB))}catch(e){alert(L('تعذر الحفظ في المتصفح: ','Could not save: ')+e.message)}scheduleAutoFile();if(CLOUD)cloudDiff()}
 function savePref(){localStorage.setItem(LS_PREF,JSON.stringify(P))}
 
 /* ================= Auto-save to a JSON file (File System Access API) ================= */
@@ -312,7 +348,7 @@ const KV={db:null,
 const backupObj=()=>({sites:DB.sites,reports:DB.reports||{},pmReports:DB.pmReports||{},pmHistory:DB.pmHistory||{},createdAt:new Date().toISOString()});
 /* photos live in IndexedDB (too big for localStorage); the backup file carries them as data URLs */
 const PHC=new Map();
-async function phGet(id){if(PHC.has(id))return PHC.get(id);let v=null;try{v=await KV.get('ph:'+id)}catch(e){}if(v)PHC.set(id,v);return v}
+async function phGet(id){if(PHC.has(id))return PHC.get(id);let v=null;try{v=await KV.get('ph:'+id)}catch(e){}if(v){PHC.set(id,v);return v}return CLOUD&&typeof phFetchRemote==='function'?await phFetchRemote(id):null}
 function photoIds(){const s=new Set();const scan=D=>((D&&D.photos)||[]).forEach(p=>p&&p.id&&s.add(p.id));
   Object.values(DB.pmReports).forEach(r=>scan(r&&r.data));Object.values(DB.pmHistory||{}).forEach(H=>(H||[]).forEach(h=>scan(h&&h.data)));return [...s]}
 async function backupFull(){const o=backupObj();const ids=photoIds();if(ids.length){o.photos={};for(const id of ids){const v=await phGet(id);if(v)o.photos[id]=v}}return o}
@@ -356,7 +392,7 @@ const REMIND_DAYS=7;
 function lastBackupISO(){return P.lastBackup||DB.createdAt||''}
 function daysSince(iso){return iso?Math.floor((Date.now()-new Date(iso).getTime())/864e5):Infinity}
 function bannerHtml(){
-  if(!DB.sites.length)return '';
+  if(!DB.sites.length||(CLOUD&&!can.backup()))return '';
   if(AF.st==='need'||AF.st==='err')return `<div class="bn no-print">💾 <span>${L(`الحفظ التلقائي في الملف <b class="ltr">${esc(AF.name)}</b> متوقف — المتصفح محتاج إذنك تاني بعد ما اتقفل.`,`Auto-save to <b class="ltr">${esc(AF.name)}</b> is paused — the browser needs your permission again.`)}</span><span class="sp"></span><button class="btn sm pri" onclick="afResume()">${L('استئناف الحفظ','Resume')}</button></div>`;
   if(AF.st==='on')return '';
   const lb=lastBackupISO(),d=daysSince(lb);const changed=!lb||(DB.updatedAt&&DB.updatedAt>lb);
@@ -370,7 +406,7 @@ const isoLocal=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-
 const todayL=()=>isoLocal(new Date());
 function addMonths(iso,m){const d=new Date(iso+'T00:00');const day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+m);const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));return isoLocal(d)}
 const dayDiff=(a,b)=>Math.round((new Date(b+'T00:00')-new Date(a+'T00:00'))/864e5);
-const pmInterval=()=>+P.pmInterval||6;
+const pmInterval=()=>+P.pmIntervalQ||3;   // quarterly PM by default
 const SOON_DAYS=30;
 function dueInfo(a){const d=n0(a.pmDate);if(!ISO.test(d))return {st:pmDone(a)?'nodate':'never',nd:'',days:null};
   const nd=addMonths(d,pmInterval()),days=dayDiff(todayL(),nd);return {st:days<0?'overdue':days<=SOON_DAYS?'soon':'ok',nd,days}}
@@ -385,7 +421,9 @@ function mutate(fn,msg){HIST.push(JSON.stringify(DB));if(HIST.length>40)HIST.shi
 function undo(){if(!HIST.length)return;DB=fixDB(JSON.parse(HIST.pop()));ED=null;saveDB();render();toast(L('تم التراجع','Undone'))}
 
 /* ================= Helpers ================= */
-const L=(ar,en)=>P.lang==='ar'?ar:en;
+const L=(ar,en)=>P.lang==='ar'?ar:P.lang==='en'?en:(((typeof TR!=='undefined'&&TR[P.lang])||{})[en]??en);
+const LOC=()=>({ar:'ar-EG-u-nu-latn',ur:'ur-PK-u-nu-latn',zh:'zh-CN'}[P.lang]||'en-GB');
+const RTL=()=>P.lang==='ar'||P.lang==='ur';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const n0=v=>String(v??'').trim();
@@ -396,7 +434,7 @@ const today=()=>new Date().toISOString().slice(0,10);
 const ISO=/^\d{4}-\d{2}-\d{2}$/;
 const clone=o=>JSON.parse(JSON.stringify(o));
 const fmt=n=>Number(n).toLocaleString('en-US');
-const fmtDate=d=>ISO.test(d)?new Date(d+'T00:00').toLocaleDateString(P.lang==='ar'?'ar-EG-u-nu-latn':'en-GB',{day:'2-digit',month:'short',year:'numeric'}):esc(d);
+const fmtDate=d=>ISO.test(d)?new Date(d+'T00:00').toLocaleDateString(LOC(),{day:'2-digit',month:'short',year:'numeric'}):esc(d);
 const slug=s=>n0(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'site';
 function getPath(o,p){return p.split('.').reduce((c,k)=>c==null?undefined:c[k],o)}
 function setPath(o,p,v){const ks=p.split('.');let c=o;for(let i=0;i<ks.length-1;i++){if(c[ks[i]]==null||typeof c[ks[i]]!=='object')c[ks[i]]={};c=c[ks[i]]}c[ks[ks.length-1]]=v}
@@ -447,7 +485,7 @@ const kpi=(l,v,s,c='')=>`<div class="card kpi ${c}"><div class="l">${l}</div><di
 function selOpts(list,cur,all){return `<option value="">${all}</option>`+list.map(x=>`<option ${x===cur?'selected':''} value="${esc(x)}">${esc(x)}</option>`).join('')}
 
 /* ================= Router ================= */
-const ROUTES=[['dashboard','لوحة التحكم','Dashboard','▦'],['sites','المواقع','Sites','⌂'],['units','وحدات UPS','UPS Units','⚡'],['schedule','جدول الصيانة','PM Schedule','🗓'],['reports','التقارير','Reports','▤'],['corrective','خطة التصحيح','Corrective Plan','⚠'],['data','البيانات والجودة','Data & Quality','⛁']];
+const ROUTES=[['dashboard','لوحة التحكم','Dashboard','▦'],['sites','المواقع','Sites','⌂'],['units','وحدات UPS','UPS Units','⚡'],['schedule','جدول الصيانة','PM Schedule','🗓'],['reports','التقارير','Reports','▤'],['corrective','خطة التصحيح','Corrective Plan','⚠'],['data','البيانات والجودة','Data & Quality','⛁'],['users','المستخدمين','Users','👥'],['audit','سجل التعديلات','Audit log','🕘']];
 function route(){const h=location.hash.replace(/^#\/?/,'').split('/');return {name:h[0]||'dashboard',arg:decodeURIComponent(h.slice(1).join('/')||'')}}
 window.addEventListener('hashchange',()=>{
   const r=route();
@@ -459,28 +497,45 @@ window.addEventListener('hashchange',()=>{
 window.addEventListener('beforeunload',e=>{if(ED&&ED.dirty){e.preventDefault();e.returnValue=''}});
 
 function render(){
-  document.documentElement.lang=P.lang;document.documentElement.dir=P.lang==='ar'?'rtl':'ltr';
+  document.documentElement.lang=P.lang;document.documentElement.dir=RTL()?'rtl':'ltr';document.documentElement.dataset.theme=P.theme;
+  document.body.classList.toggle('auth',CLOUD&&!cloudReady());
+  if(CLOUD&&!cloudReady()){viewAuth($('#auth'));return}
+  // region filter: views only see the chosen region(s); edits still go to the full data set
+  const all=DB.sites;FULL_SITES=all;if(P.region&&regionsAll().includes(P.region))DB.sites=all.filter(s=>s.region===P.region);
+  try{renderInner()}finally{DB.sites=all;FULL_SITES=null}
+}
+let FULL_SITES=null;
+function regionsAll(){return uniq((FULL_SITES||DB.sites).map(s=>s.region))}
+function renderInner(){
+  document.documentElement.lang=P.lang;document.documentElement.dir=RTL()?'rtl':'ltr';
   document.documentElement.dataset.theme=P.theme;
   const r=route();const A=allAssets();const openCP=correctiveItems().filter(x=>!x.obj.closed).length;
   const overdue=A.filter(({a})=>dueInfo(a).st==='overdue').length;
   $('#brandSub').textContent='Corrective Operations';
-  $('#nav').innerHTML=ROUTES.map(([k,ar,en,ic])=>{const cnt=k==='sites'?DB.sites.length:k==='units'?A.length:k==='corrective'?openCP:k==='schedule'?overdue:'';
+  $('#nav').innerHTML=ROUTES.filter(([k])=>routeAllowed(k)).map(([k,ar,en,ic])=>{const cnt=k==='sites'?DB.sites.length:k==='units'?A.length:k==='corrective'?openCP:k==='schedule'?overdue:'';
     const on=r.name===k||(r.name==='site'&&k==='sites')||(['netreport','pmreport','pmprint','pmold'].includes(r.name)&&k==='reports');
     return `<a href="#/${k}" class="${on?'on':''}"><span>${ic}</span>${L(ar,en)}${cnt?`<span class="cnt ${k==='corrective'||k==='schedule'?'red':''}">${cnt}</span>`:''}</a>`}).join('');
   const lb=lastBackupISO();
+  if(CLOUD)$('#foot').innerHTML=cloudFootHtml();else
   $('#foot').innerHTML=(DB.createdAt||DB.updatedAt?`${L('آخر نسخة احتياطية','Last backup')}: <span class="ltr">${lb?esc(lb.slice(0,16).replace('T',' ')):'—'}</span><br>${L('آخر تعديل','Last edit')}: <span class="ltr">${esc((DB.updatedAt||DB.createdAt||'').slice(0,16).replace('T',' '))}</span><br>${L('الحفظ تلقائي في المتصفح','Auto-saved in this browser')}`:L('لا توجد بيانات بعد','No data yet'))+`<div id="afStatus">${afStatusHtml()}</div>`;
   $('#gsearch').placeholder=L('بحث سريع عن موقع أو وحدة… ( / )','Quick search site or unit… ( / )');
   $('#undoBtn').textContent='↶ '+L('تراجع','Undo');$('#undoBtn').disabled=!HIST.length;
-  $('#langBtn').textContent=P.lang==='ar'?'EN':'ع';
+  $('#langSel').value=P.lang;
   $('#exportBtn').textContent='⤓ '+L('نسخة احتياطية','Backup');
   $('#xlsBtn').textContent='⤓ '+L('تصدير Excel','Export Excel');
   try{updInstallBtn()}catch(e){}
   fillDatalists();
+  const rs=regionsAll();$('#regionSel').hidden=rs.length<2;
+  $('#regionSel').innerHTML=`<option value="">${L('كل المناطق','All regions')}</option>`+rs.map(x=>`<option ${P.region===x?'selected':''} value="${esc(x)}">${esc(x)}</option>`).join('');
+  $('#exportBtn').hidden=CLOUD&&!can.backup();
   const v=$('#view');
-  if(!DB.sites.length&&r.name!=='data'){$('#title').textContent=L('مرحبًا','Welcome');v.innerHTML=welcome();bindDrop($('#drop'));return}
-  const map={dashboard:viewDashboard,sites:viewSites,site:viewSite,units:viewUnits,schedule:viewSchedule,reports:viewReports,corrective:viewCorrective,data:viewData,netreport:viewNetReport,pmreport:viewPmReport,pmprint:viewPmPrint,pmold:viewPmOld};
+  const map={dashboard:viewDashboard,sites:viewSites,site:viewSite,units:viewUnits,schedule:viewSchedule,reports:viewReports,corrective:viewCorrective,data:viewData,netreport:viewNetReport,pmreport:viewPmReport,pmprint:viewPmPrint,pmold:viewPmOld,users:viewUsers,audit:viewAudit};
+  if(!routeAllowed(r.name)&&map[r.name]){location.hash='#/dashboard';return}
+  if(!DB.sites.length&&!['data','users','audit'].includes(r.name)){$('#title').textContent=L('مرحبًا','Welcome');$('#subtitle').textContent='';
+    v.innerHTML=CLOUD&&!can.importJSON()?`<div class="drop"><div style="font-size:42px">⌂</div><h2>${CS.firstPull?L('مفيش مواقع في مناطقك','No sites in your regions'):L('جاري تحميل البيانات…','Loading data…')}</h2><p>${CS.firstPull?L('كلّم الأدمن عشان يحدد المناطق بتاعتك.','Ask an admin to assign your regions.'):''}</p></div>`:welcome();
+    bindDrop($('#drop'));return}
   (map[r.name]||viewDashboard)(v,r.arg);
-  $('#subtitle').textContent=(SUBT[map[r.name]?r.name:'dashboard']||[])[P.lang==='ar'?0:1]||'';
+  $('#subtitle').textContent=(SUBT[map[r.name]?r.name:'dashboard']||[])&&L(SUBT[map[r.name]?r.name:'dashboard'][0],SUBT[map[r.name]?r.name:'dashboard'][1])||'';
   const bn=bannerHtml();if(bn)v.insertAdjacentHTML('afterbegin',bn);
   hydratePhotos();
 }
@@ -489,7 +544,8 @@ const SUBT={dashboard:['Corrective Plan + UPS Connected Network Devices Verifica
   units:['كل وحدات UPS مع الفلترة والتصدير','All UPS units with filters and export'],schedule:['مواعيد الصيانة الوقائية الجاية والمتأخرة','Upcoming and overdue preventive maintenance'],
   reports:['تقارير التحقق من الشبكة وتقارير PM','Network verification and PM service reports'],corrective:['البنود المفتوحة من كل التقارير','Open items collected from all reports'],
   data:['النسخ الاحتياطي، الاستيراد، وجودة البيانات','Backup, import and data quality'],netreport:['UPS Connected Network Devices Verification','UPS Connected Network Devices Verification'],
-  pmreport:['Huawei iMagic UPS — PM Service Report','Huawei iMagic UPS — PM Service Report'],pmprint:['كل تقارير PM للموقع في ملف واحد','All site PM reports in one document'],pmold:['من سجل الزيارات السابقة','From the visit history']};
+  pmreport:['Huawei iMagic UPS — PM Service Report','Huawei iMagic UPS — PM Service Report'],pmprint:['كل تقارير PM للموقع في ملف واحد','All site PM reports in one document'],pmold:['من سجل الزيارات السابقة','From the visit history'],
+  users:['حسابات الفنيين والصلاحيات والمناطق','Technician accounts, roles and regions'],audit:['مين عدّل إيه وامتى','Who changed what, and when']};
 
 /* ================= Views ================= */
 function welcome(){return `<div class="drop" id="drop"><div style="font-size:42px">⛁</div><h2>${L('ابدأ باستيراد ملف النسخة الاحتياطية','Start by importing your backup file')}</h2>
@@ -522,7 +578,7 @@ function viewDashboard(v){
   const recentS=stats.slice().sort((a,b)=>{const ra=netRep(a.s.id),rb=netRep(b.s.id);return String((rb&&rb.updatedAt)||b.st.last).localeCompare(String((ra&&ra.updatedAt)||a.st.last))}).slice(0,8);
   v.innerHTML=`
   <div class="hero"><div style="flex:1;min-width:240px"><h2>${L('مرحباً بك في لوحة المتابعة','Welcome to the tracking dashboard')}</h2><p>${L('متابعة خطة PM & CM وربط بيانات كل موقع بتقرير فحص أجهزة UPS والشبكة وPDU والـ Grounding','Track the PM & CM plan and link every site to its UPS, network, PDU and grounding verification report')}</p></div>
-    <button class="btn pri" style="padding:11px 18px" onclick="editSite()">＋ ${L('إضافة موقع جديد','Add new site')}</button></div>
+    <button class="btn pri" style="padding:11px 18px" onclick="editSite()" ${can.editSite()?'':'hidden'}>＋ ${L('إضافة موقع جديد','Add new site')}</button></div>
   <div class="grid kpis">
     ${kpi(L('المواقع','Sites'),fmt(DB.sites.length),`${complete} ${L('مكتمل','complete')} · ${started} ${L('بدأ العمل بها','started')}`,'acc')}
     ${kpi(L('وحدات UPS','UPS units'),fmt(n),`${fmt(Math.round(kv))} kVA ${L('إجمالي','total')}`)}
@@ -582,7 +638,7 @@ function viewSites(v){
     <div class="seg">${[['',L('الكل','All')],['none',L('لم يبدأ','Not started')],['part',L('جاري','In progress')],['done',L('مكتمل','Complete')],['alarm',L('بها إنذار','Alarms')]].map(([k,t])=>`<button class="${SF.prog===k?'on':''}" onclick="SF.prog='${k}';render()">${t}</button>`).join('')}</div>
     <span style="flex:1"></span>
     <span class="muted small">${rows.length} ${L('موقع','sites')} · ${tot.n} UPS · PM ${pct(tot.pm,tot.n)}%</span>
-    <button class="btn pri" onclick="editSite()">＋ ${L('موقع جديد','New site')}</button>
+    <button class="btn pri" onclick="editSite()" ${can.editSite()?'':'hidden'}>＋ ${L('موقع جديد','New site')}</button>
   </div>
   <div class="tbl"><table><thead><tr>${th('name',L('الموقع','Site'))}${th('category',L('الفئة','Category'))}${th('region',L('المنطقة','Region'))}${th('n','UPS')}${th('pm','PM')}${th('ck','Checklist')}${th('al',L('إنذارات','Alarms'))}${th('last',L('آخر زيارة','Last visit'))}${th('rep',L('تقرير الشبكة','Network report'))}<th>${L('المهندس','Engineer')}</th></tr></thead>
   <tbody>${rows.map(({s,st,nr})=>`<tr class="click" onclick="location.hash='#/site/${encodeURIComponent(s.id)}'"><td><b>${esc(s.name)}</b></td><td><span class="tag">${esc(s.category)}</span></td><td>${esc(s.region)}</td><td class="ltr">${st.n}</td><td>${progBar(st.pmP)}</td><td>${progBar(st.ckP)}</td><td>${st.al?`<span class="badge bad">${st.al}</span>`:'<span class="muted">—</span>'}</td><td>${st.last?fmtDate(st.last):'<span class="muted">—</span>'}</td><td>${repBadge(nr)}</td><td>${esc(st.engs.join(', '))||'<span class="muted">—</span>'}</td></tr>`).join('')||`<tr><td colspan="10" class="empty">${L('لا نتائج','No results')}</td></tr>`}</tbody></table></div>`;
@@ -600,11 +656,11 @@ function viewSite(v,id){
     <button class="btn" onclick="bulkPM('${sid}')">✔ ${L('تسجيل زيارة PM','Log PM visit')}</button>
     <button class="btn" onclick="window.print()">⎙ ${L('طباعة','Print')}</button>
     ${s.assets.some(a=>pmRep(a.id))?`<a class="btn" href="#/pmprint/${hid}">⎙ ${L('طباعة كل تقارير PM','Print all PM reports')}</a>`:''}
-    <button class="btn pri" onclick="editAsset('${sid}')">＋ ${L('إضافة UPS','Add UPS')}</button></div>
+    <button class="btn pri" onclick="editAsset('${sid}')" ${can.addAsset()?'':'hidden'}>＋ ${L('إضافة UPS','Add UPS')}</button></div>
   <div class="grid kpis">${kpi('UPS',st.n,`${fmt(Math.round(st.kv))} kVA`)}${kpi('PM',st.pmP+'%',`${st.pm}/${st.n}`,'ok')}${kpi('Checklist',st.ckP+'%',`${st.ck}/${st.n}`)}${kpi(L('نموذج الشبكة','Network form'),pct(st.nf,st.nfApp)+'%',`${st.nf}/${st.nfApp}`)}${kpi(L('إنذارات','Alarms'),st.al,`${st.unk} ${L('بدون حالة','no status')}`,st.al?'bad':'')}${kpi(L('آخر زيارة','Last visit'),st.last?fmtDate(st.last):'—',esc(st.engs.join(', ')||'—'))}</div>
   <div class="grid half no-print" style="margin-top:16px">
     <div class="card"><h3>▤ ${L('تقرير التحقق من أجهزة الشبكة المتصلة بـ UPS','UPS Connected Network Devices Verification')}<span class="sp"></span>${repBadge(nr)}</h3>
-      <div class="small muted" style="margin-bottom:10px">${nr?`${L('آخر تحديث','Updated')} <span class="ltr">${esc((nr.updatedAt||'').slice(0,16).replace('T',' '))}</span> · ${(nr.data.devices||[]).filter(d=>n0(d.type)||n0(d.name)).length} ${L('جهاز شبكة','network devices')}`:L('لم يتم إنشاء التقرير بعد — يشمل الأجهزة المتصلة، ملخص PDU، Cascading والتأريض.','Not created yet — covers connected devices, PDU summary, cascading and grounding.')}</div>
+      <div class="small muted" style="margin-bottom:10px">${nr?`${L('آخر تحديث','Updated')} <span class="ltr">${esc((nr.updatedAt||'').slice(0,16).replace('T',' '))}</span> · ${netDevCount(nr.data)} ${L('جهاز شبكة','network devices')}`:L('لم يتم إنشاء التقرير بعد — يشمل الأجهزة المتصلة، ملخص PDU، Cascading والتأريض.','Not created yet — covers connected devices, PDU summary, cascading and grounding.')}</div>
       <a class="btn pri" href="#/netreport/${hid}">${nr?'✎ '+L('فتح التقرير','Open report'):'＋ '+L('إنشاء التقرير','Create report')}</a></div>
     <div class="card"><h3>⚠ ${L('خطة التصحيح للموقع','Site corrective plan')}<span class="sp"></span><span class="badge ${cps.some(x=>!x.obj.closed)?'bad':'ok'}">${cps.filter(x=>!x.obj.closed).length} ${L('مفتوح','open')}</span></h3>
       <div class="list">${cps.slice(0,4).map(x=>`<div class="it"><div class="grow"><div class="ell">UPS ${esc(x.ups||'—')} · ${esc(x.issue)}</div><div class="small muted ell">${esc(x.action||'—')}</div></div>${x.obj.closed?`<span class="badge ok">${L('مغلق','Closed')}</span>`:`<span class="badge bad">${L('مفتوح','Open')}</span>`}</div>`).join('')||`<div class="empty small" style="padding:14px">${L('لا توجد بنود','No items')}</div>`}</div></div>
@@ -652,7 +708,7 @@ function viewReports(v){
     const rows=DB.sites.filter(s=>(!RF.cat||s.category===RF.cat)&&(!q||s.name.toLowerCase().includes(q))&&stf(netRep(s.id)));
     body=`<div class="tbl"><table><thead><tr><th>${L('الموقع','Site')}</th><th>${L('الفئة','Category')}</th><th>${L('المنطقة','Region')}</th><th>UPS</th><th>${L('الحالة','Status')}</th><th>${L('التاريخ','Date')}</th><th>${L('أجهزة الشبكة','Network devices')}</th><th>${L('بنود مفتوحة','Open items')}</th><th></th></tr></thead><tbody>
     ${rows.map(s=>{const r=netRep(s.id);const d=r?r.data:{};const open=r?correctiveItems().filter(x=>x.s.id===s.id&&x.src.startsWith('PDU')||x.s.id===s.id&&x.src==='Grounding').filter(x=>!x.obj.closed).length:0;
-      return `<tr><td><b>${esc(s.name)}</b></td><td><span class="tag">${esc(s.category)}</span></td><td>${esc(s.region)}</td><td class="ltr">${s.assets.length}</td><td>${repBadge(r)}</td><td class="ltr small">${esc(d.date||'')}</td><td class="ltr">${r?(d.devices||[]).filter(x=>n0(x.type)||n0(x.name)).length:'—'}</td><td>${open?`<span class="badge bad">${open}</span>`:'—'}</td><td><a class="btn sm ${r?'':'pri'}" href="#/netreport/${encodeURIComponent(s.id)}">${r?L('فتح','Open'):'＋ '+L('إنشاء','Create')}</a></td></tr>`}).join('')||`<tr><td colspan="9" class="empty">${L('لا نتائج','No results')}</td></tr>`}</tbody></table></div>`;
+      return `<tr><td><b>${esc(s.name)}</b></td><td><span class="tag">${esc(s.category)}</span></td><td>${esc(s.region)}</td><td class="ltr">${s.assets.length}</td><td>${repBadge(r)}</td><td class="ltr small">${esc(d.date||'')}</td><td class="ltr">${r?netDevCount(d):'—'}</td><td>${open?`<span class="badge bad">${open}</span>`:'—'}</td><td><a class="btn sm ${r?'':'pri'}" href="#/netreport/${encodeURIComponent(s.id)}">${r?L('فتح','Open'):'＋ '+L('إنشاء','Create')}</a></td></tr>`}).join('')||`<tr><td colspan="9" class="empty">${L('لا نتائج','No results')}</td></tr>`}</tbody></table></div>`;
   }else{
     const rows=pmAll.filter(({a,s})=>(!RF.cat||s.category===RF.cat)&&(!q||(s.name+' '+a.building).toLowerCase().includes(q))&&stf(pmRep(a.id)));
     body=`<div class="tbl"><table><thead><tr><th>${L('الموقع','Site')}</th><th>UPS</th><th>${fl('building')}</th><th>${fl('size')}</th><th>${L('الحالة','Status')}</th><th>${L('تاريخ التقرير','Report date')}</th><th>${L('الفني','Technician')}</th><th>${L('بنود فاشلة','Failed')}</th><th></th></tr></thead><tbody>
@@ -684,7 +740,7 @@ function repBar(extra){
    <button class="btn" onclick="saveReport('Draft')">💾 ${L('حفظ كمسودة','Save draft')}</button>
    <button class="btn pri" onclick="saveReport('Completed')">✔ ${L('حفظ وإكمال','Save & complete')}</button>
    <button class="btn" onclick="window.print()">⎙ ${L('طباعة / PDF','Print / PDF')}</button>
-   ${ED.isNew?'':`<button class="btn danger" onclick="deleteReport()">🗑</button>`}</div>`;
+   ${ED.isNew||!can.delReport()?'':`<button class="btn danger" onclick="deleteReport()">🗑</button>`}</div>`;
 }
 function markDirty(){if(!ED)return;ED.dirty=true;const b=$('#dirtyB');if(b)b.innerHTML=`<span class="badge warn">${L('تغييرات غير محفوظة','Unsaved changes')}</span>`}
 function saveReport(status,silent){
@@ -728,8 +784,8 @@ function rowsTable(path,cols,opts={}){
 function netInit(s){
   const engs=siteStats(s).engs;
   return {siteName:s.name,date:today(),contractorEng:engs[0]||'',seEng:'',building:uniq(s.assets.map(a=>a.building)).join(', '),remarksDate:'',responseDate:'',rep:'',
-    ups:s.assets.map(a=>({ups:n0(a.upsSn),building:a.building,size:a.size,serial:'',load:[a.loadRatio,a.backupTime].filter(x=>n0(x)&&!isNA(x)).join(' / ')})),
-    devices:[{},{},{}],
+    ups:s.assets.map(a=>({ups:n0(a.upsSn),desc:`UPS-${n0(a.upsSn)}: ${n0(a.size)} - ${n0(a.building)}`,building:a.building,size:a.size,serial:'',load:[a.loadRatio,a.backupTime].filter(x=>n0(x)&&!isNA(x)).join(' / ')})),
+    devices:[{},{},{}],cabs:[{}],
     pdu:s.assets.map(a=>({ups:n0(a.upsSn),size:a.size,location:[a.building,a.room].filter(n0).join(' - '),cab:'',d1:'',f1:'',d2:'',f2:''})),
     cascade:s.assets.map(a=>({ups:n0(a.upsSn),pdu:'PDU-1',location:a.building,casc:'',direct:'',remarks:'',response:''})),
     grounding:s.assets.flatMap(a=>['UPS','IT Cabinet'].map(c=>({ups:n0(a.upsSn),comp:c,conn:'',remarks:'',response:''})))};
@@ -738,24 +794,33 @@ function viewNetReport(v,id){
   const s=DB.sites.find(x=>x.id===id);if(!s){v.innerHTML=`<div class="empty">${L('الموقع غير موجود','Site not found')}</div>`;return}
   $('#title').textContent=L('التحقق من أجهزة الشبكة المتصلة بـ UPS','Network devices verification');
   openEditor('net','netreport',id,netRep(id),()=>netInit(s));
-  const D=ED.data;
+  const D=ED.data;netMigrate(D);
   $('#dl-ups').innerHTML=s.assets.map(a=>`<option value="${esc(a.upsSn)}">${esc(a.building)} · ${esc(a.size)}</option>`).join('');
-  v.innerHTML=repBar(`<a class="btn" href="#/site/${encodeURIComponent(s.id)}">← ${esc(s.name)}</a><button class="btn blue" onclick="exportExcel('site','${esc(s.id)}')">⤓ Excel</button>`)+`
-  <div class="rep">
+  v.innerHTML=repBar(`<a class="btn" href="#/site/${encodeURIComponent(s.id)}">← ${esc(s.name)}</a><button class="btn blue" onclick="exportExcel('site','${esc(s.id)}')">⤓ Excel</button><button class="btn" onclick="netImportXlsx()">⤒ ${L('استيراد التقرير من Excel','Import report from Excel')}</button>`)+`
+  <datalist id="dl-input"><option value="Dual Input"><option value="Single Input"><option value="NA"></datalist>
+  <datalist id="dl-gnd"><option value="Connected"><option value="Not Connected"><option value="NA"></datalist>
+  <datalist id="dl-plug1"><option value="1 Plug Connected with UPS"><option value="NA"></datalist>
+  <datalist id="dl-plug2"><option value="1 Plug Connected with Main Power Supply"><option value="NA"></datalist>
+  <div class="rep net-ed">
    <div class="band" style="font-size:16px;border-radius:6px">UPS Connected Network Devices Verification — ${esc(D.siteName||s.name)}</div>
    <table class="ft"><tbody>
     <tr><th class="lab">Site Name</th><td>${tin('siteName',D.siteName)}</td><th class="lab">Date</th><td>${tin('date',D.date,'type="date"')}</td></tr>
     <tr><th class="lab">Contractor Engineer</th><td>${tin('contractorEng',D.contractorEng,'list="dl-eng"')}</td><th class="lab">SE Engineer</th><td>${tin('seEng',D.seEng)}</td></tr>
    </tbody></table>
    <div class="rsec"><div class="band">UPS INFORMATION</div>
-    <table class="ft"><tbody><tr><th class="lab">Building Name</th><td>${tin('building',D.building)}</td><th class="lab">Total Connected Devices</th><td><span class="calc" id="calc-alldev"></span></td></tr></tbody></table>
-    ${rowsTable('ups',[{k:'ups',l:'UPS Devices (#)',w:80,dl:'dl-ups'},{k:'building',l:'Building / Location',w:160},{k:'size',l:'Size',w:70},{k:'total',l:'Connected Devices',t:'calc',w:90},{k:'serial',l:'UPS Serial Number',w:150},{k:'load',l:'UPS Load Rate (%) / Backup Time',w:170}])}
+    <table class="ft"><tbody><tr><th class="lab">Building Name</th><td>${tin('building',D.building)}</td><th class="lab">Total Connected Devices</th><td>${tin('totalDev',D.totalDev,'id="totalDevIn" inputmode="numeric"')}</td></tr></tbody></table>
+    ${rowsTable('ups',[{k:'desc',l:'UPS Devices',w:240},{k:'serial',l:'UPS Serial Number',w:150},{k:'load',l:'UPS Load Rate (%) / Backup Time',w:170}])}
    </div>
    <div class="rsec"><div class="band">CONNECTED NETWORK DEVICES</div>
-    ${rowsTable('devices',[{k:'ups',l:'UPS',w:60,dl:'dl-ups'},{k:'type',l:'Device Type',w:120,dl:'dl-devtype'},{k:'name',l:'Device Name / IP',w:150},{k:'model',l:'Model No.',w:120},{k:'serial',l:'Serial Number',w:140},{k:'remarks',l:'Remarks',w:150}],{more:`<button class="btn sm" data-add="devices" data-n="5">＋ 5</button>`})}
+    ${rowsTable('devices',[{k:'cab',l:'Cabinet Name (No.)',w:150,dl:'dl-cab'},{k:'type',l:'Device Type',w:120,dl:'dl-devtype'},{k:'brand',l:'Brand Type',w:90},{k:'model',l:'Model No.',w:130},{k:'serial',l:'Serial Number',w:120},{k:'input',l:'Input Power Supply Type',w:105,dl:'dl-input'},{k:'gnd',l:'Grounding Status',w:105,dl:'dl-gnd'},{k:'plugUps',l:'Device Plug Remarks (UPS)',w:150,dl:'dl-plug1'},{k:'plugMain',l:'Device Plug Remarks (Main)',w:150,dl:'dl-plug2'},{k:'pdus',l:'No. of PDUs (In Cabinet)',t:'area',w:200}],{more:`<button class="btn sm" data-add="devices" data-n="5">＋ 5</button>`})}
+    <p class="small muted no-print">${L('خانة "No. of PDUs" بتتكتب مرة واحدة في أول صف لكل كابينة، وفي الطباعة بتتدمج على كل صفوف نفس الكابينة.','Write "No. of PDUs" once on the first row of each cabinet; in print it spans all rows of that cabinet.')}</p>
+    <datalist id="dl-cab">${uniq((D.devices||[]).map(d=>n0(d.cab)).filter(Boolean)).map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
    </div>
    <div class="rsec"><div class="band">UPS &amp; PDU SUMMARY</div>
     ${rowsTable('pdu',[{k:'ups',l:'UPS',w:55,dl:'dl-ups'},{k:'size',l:'Size',w:65},{k:'location',l:'Location',w:150},{k:'cab',l:'No. of IT Cabinets',w:70},{k:'d1',l:'Devices at PDU-1',w:70},{k:'f1',l:'Free Ports PDU-1',w:70},{k:'d2',l:'Devices at PDU-2',w:70},{k:'f2',l:'Free Ports PDU-2',w:70},{k:'tf',l:'Total Free Ports',t:'calc',w:60},{k:'min',l:'Min. 4 Free Ports',t:'calc',w:60}])}
+   </div>
+   <div class="rsec"><div class="band">CABINET, UPS &amp; PDU SUMMARY</div>
+    ${rowsTable('cabs',[{k:'loc',l:'Location',w:140},{k:'ncab',l:'No. of IT Cabinets',w:60},{k:'cab',l:'Cabinet Name',w:120},{k:'ups',l:'Connected UPS',w:70},{k:'size',l:'Size',w:60},{k:'d1',l:'Devices UPS PDU-1',w:60},{k:'f1',l:'Free Ports UPS PDU-1',w:60},{k:'d2',l:'Devices UPS PDU-2',w:60},{k:'f2',l:'Free Ports UPS PDU-2',w:60},{k:'d3',l:'Devices UPS PDU-3',w:60},{k:'f3',l:'Free Ports UPS PDU-3',w:60},{k:'ctf',l:'Total Free Ports',t:'calc',w:55},{k:'cmin',l:'4 Free Ports Min.',t:'calc',w:55}])}
    </div>
    <div class="rsec"><div class="band">PDU CASCADING VERIFICATION</div>
     <table class="ft no-print" style="margin-bottom:6px"><tbody><tr><th class="lab">Remarks / Corrective Action date</th><td>${tin('remarksDate',D.remarksDate,'type="date"')}</td><th class="lab">Contractor Response date</th><td>${tin('responseDate',D.responseDate,'type="date"')}</td></tr></tbody></table>
@@ -765,15 +830,105 @@ function viewNetReport(v,id){
     ${rowsTable('grounding',[{k:'ups',l:'UPS',w:55,dl:'dl-ups'},{k:'comp',l:'Component',w:120,dl:'dl-comp'},{k:'conn',l:'Grounding Connected (Yes / No)',t:'yn'},{k:'remarks',l:`Remarks / Corrective Action${D.remarksDate?' ('+esc(D.remarksDate)+')':''}`,t:'area',w:180},{k:'response',l:`Contractor Response${D.responseDate?' ('+esc(D.responseDate)+')':''}`,t:'area',w:170},{k:'closed',l:'Status',t:'chk',np:1}])}
    </div>
    <table class="ft" style="margin-top:18px"><tbody><tr><th class="lab">Network Representative</th><td>${tin('rep',D.rep)}</td><th class="lab">Signature</th><td style="height:40px"></td></tr></tbody></table>
-  </div>`;
+  </div>
+  <div class="print-only net-print" id="netPrint" dir="ltr"></div>`;
   updateCalcs();
 }
+/* reports saved before the new layout: map old fields onto the new ones */
+function netMigrate(D){
+  (D.ups||[]).forEach(u=>{if(u.desc==null)u.desc=[n0(u.ups)?'UPS-'+n0(u.ups)+':':'',n0(u.size),n0(u.building)?'- '+n0(u.building):''].filter(Boolean).join(' ')});
+  (D.devices||[]).forEach(d=>{if(d.cab==null&&n0(d.ups))d.cab=n0(d.ups);if(!n0(d.model)&&n0(d.name))d.model=n0(d.name);if(d.plugUps==null&&n0(d.remarks))d.plugUps=n0(d.remarks)});
+  if(!D.cabs)D.cabs=[];
+}
+const devFilled=d=>['cab','type','brand','model','serial','name'].some(k=>n0(d[k]));
+const netDevCount=D=>(D.devices||[]).filter(devFilled).length;
+const freeSum=(o,ks)=>{const filled=ks.some(k=>n0(o[k])!=='');return {filled,t:ks.reduce((a,k)=>a+num(o[k]),0)}};
 function updateCalcs(){
-  if(!ED||ED.kind!=='net')return;const D=ED.data;const devs=(D.devices||[]).filter(d=>n0(d.type)||n0(d.name)||n0(d.serial));
-  const all=$('#calc-alldev');if(all)all.textContent=devs.length;
-  (D.ups||[]).forEach((u,i)=>{const el=document.getElementById('calc-total-'+i);if(el)el.textContent=n0(u.ups)?devs.filter(d=>n0(d.ups)===n0(u.ups)).length:''});
-  (D.pdu||[]).forEach((p,i)=>{const filled=n0(p.f1)!==''||n0(p.f2)!=='';const t=num(p.f1)+num(p.f2);const a=document.getElementById('calc-tf-'+i),b=document.getElementById('calc-min-'+i);
-    if(a)a.textContent=filled?t:'';if(b)b.innerHTML=filled?(t>=4?'<span class="okc">✔ Yes</span>':'<span class="badc">✖ No</span>'):''});
+  if(!ED||ED.kind!=='net')return;const D=ED.data;
+  const ti=$('#totalDevIn');if(ti)ti.placeholder=netDevCount(D);
+  const mark=(a,b,{filled,t})=>{if(a)a.textContent=filled?t:'';if(b)b.innerHTML=filled?(t>=4?'<span class="okc">✔ OK</span>':'<span class="badc">✖ No</span>'):''};
+  (D.pdu||[]).forEach((p,i)=>mark(document.getElementById('calc-tf-'+i),document.getElementById('calc-min-'+i),freeSum(p,['f1','f2'])));
+  (D.cabs||[]).forEach((p,i)=>mark(document.getElementById('calc-ctf-'+i),document.getElementById('calc-cmin-'+i),freeSum(p,['f1','f2','f3'])));
+}
+
+/* ---- print version: plain text cells (no cut-off inputs), merged cabinet cells, landscape page ---- */
+function netPrintHtml(D){
+  const e=x=>esc(n0(x)).replace(/\n/g,'<br>');
+  const hd=d=>d&&ISO.test(d)?d.split('-').reverse().join('/'):e(d);
+  const dt=d=>d?` (${hd(d)})`:'';
+  const tbl=(cols,body)=>`<table class="pt"><thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${body||`<tr><td colspan="${cols.length}">—</td></tr>`}</tbody></table>`;
+  const ok=({filled,t})=>filled?(t>=4?'OK':'No'):'';
+  // devices: merge the PDU note over consecutive rows of the same cabinet
+  const devs=(D.devices||[]).filter(devFilled);const key=d=>n0(d.cab).replace(/\s+/g,' ').toLowerCase();
+  let devRows='';for(let i=0;i<devs.length;){let j=i;while(j+1<devs.length&&key(devs[j+1])===key(devs[i]))j++;
+    const note=devs.slice(i,j+1).map(d=>n0(d.pdus)).find(Boolean)||'';
+    for(let k=i;k<=j;k++){const d=devs[k];devRows+=`<tr><td class="c">${k+1}</td><td>${e(d.cab)}</td><td>${e(d.type)}</td><td>${e(d.brand)}</td><td>${e(d.model)}</td><td>${e(d.serial)}</td><td>${e(d.input)}</td><td class="${/not/i.test(d.gnd)?'bad':''}">${e(d.gnd)}</td><td>${e(d.plugUps)}</td><td>${e(d.plugMain)}</td>${k===i?`<td rowspan="${j-i+1}" class="pdunote">${e(note)}</td>`:''}</tr>`}
+    i=j+1}
+  // cabinet summary: merge location / no. of cabinets over consecutive rows of the same location
+  const cabs=(D.cabs||[]).filter(c=>n0(c.cab)||n0(c.loc));let cabRows='';
+  for(let i=0;i<cabs.length;){let j=i;while(j+1<cabs.length&&n0(cabs[j+1].loc)===n0(cabs[i].loc))j++;
+    for(let k=i;k<=j;k++){const c=cabs[k],fs=freeSum(c,['f1','f2','f3']);cabRows+=`<tr>${k===i?`<td rowspan="${j-i+1}">${e(c.loc)}</td><td rowspan="${j-i+1}" class="c">${e(cabs.slice(i,j+1).map(x=>n0(x.ncab)).find(Boolean))}</td>`:''}<td>${e(c.cab)}</td><td class="c">${e(c.ups)}</td><td class="c">${e(c.size)}</td>${['d1','f1','d2','f2','d3','f3'].map(k2=>`<td class="c">${e(c[k2])}</td>`).join('')}<td class="c">${fs.filled?fs.t:''}</td><td class="c">${ok(fs)}</td></tr>`}
+    i=j+1}
+  return `<h2 class="pt-title">UPS Connected Network Devices Verification - ${e(D.siteName)}</h2>
+  <table class="pt kv"><tbody><tr><th>Site Name</th><td>${e(D.siteName)}</td><th>Date</th><td>${hd(D.date)}</td></tr><tr><th>Contractor Engineer</th><td>${e(D.contractorEng)}</td><th>SE Engineer</th><td>${e(D.seEng)}</td></tr></tbody></table>
+  <div class="pt-band">UPS INFORMATION</div>
+  <table class="pt kv"><tbody><tr><th>Building Name</th><td>${e(D.building)}</td><th>Total Connected Devices</th><td>${n0(D.totalDev)?e(D.totalDev):netDevCount(D)}</td></tr>
+   ${(D.ups||[]).map(u=>`<tr><th>UPS Devices</th><td>${e(u.desc)}</td><th>UPS Serial Number</th><td>${e(u.serial)}</td><th>UPS Load Rate (%) / Backup Time</th><td>${e(u.load)}</td></tr>`).join('')}</tbody></table>
+  <div class="pt-band">CONNECTED NETWORK DEVICES</div>
+  ${tbl(['Sr. No.','Cabinet Name (No.)','Device Type','Brand Type','Model No.','Serial Number','Input Power Supply Type','Grounding Status','Device Plug Remarks (UPS)','Device Plug Remarks (Main)','No. of PDUs (In Cabinet)'],devRows)}
+  <div class="pt-band">UPS &amp; PDU SUMMARY</div>
+  ${tbl(['UPS','Size','Location','No. of IT Cabinets','No. of Devices at PDU-1','Free Ports at PDU-1','No. of Devices at PDU-2','Free Ports at PDU-2','Total Free Ports','Min. 4 Free Ports'],(D.pdu||[]).map(p=>{const fs=freeSum(p,['f1','f2']);return `<tr><td>${e(p.ups)}</td><td class="c">${e(p.size)}</td><td>${e(p.location)}</td><td class="c">${e(p.cab)}</td><td class="c">${e(p.d1)}</td><td class="c">${e(p.f1)}</td><td class="c">${e(p.d2)}</td><td class="c">${e(p.f2)}</td><td class="c">${fs.filled?fs.t:''}</td><td class="c">${ok(fs)}</td></tr>`}).join(''))}
+  ${cabs.length?`<div class="pt-band">CABINET, UPS &amp; PDU SUMMARY</div>
+  ${tbl(['Location','No. of IT Cabinets','Cabinet Name','Connected UPS','Size','No. of Devices at UPS PDU-1','Free Ports at UPS PDU-1','No. of Devices at UPS PDU-2','Free Ports at UPS PDU-2','No. of Devices at UPS PDU-3','Free Ports at UPS PDU-3','Total Free Ports in UPS PDUs','4 Free Ports Min.'],cabRows)}`:''}
+  <div class="pt-band">PDU CASCADING VERIFICATION</div>
+  ${tbl(['UPS','UPS PDU','Location','Cascading Found','PDU Fed Directly from UPS','Remarks / Corrective Action'+dt(D.remarksDate),'Contractor Response'+dt(D.responseDate)],(D.cascade||[]).map(c=>`<tr><td>${e(c.ups)}</td><td>${e(c.pdu)}</td><td>${e(c.location)}</td><td class="c ${c.casc==='Yes'?'bad':''}">${e(c.casc)}</td><td class="c ${c.direct==='No'?'bad':''}">${e(c.direct)}</td><td>${e(c.remarks)}</td><td>${e(c.response)}</td></tr>`).join(''))}
+  <div class="pt-band">GROUNDING VERIFICATION</div>
+  ${tbl(['Sr. No.','UPS','Component','Grounding Connected (Yes / No)','Remarks / Corrective Action'+dt(D.remarksDate),'Contractor Response'+dt(D.responseDate)],(D.grounding||[]).map((g,i)=>`<tr><td class="c">${i+1}</td><td>${e(g.ups)}</td><td>${e(g.comp)}</td><td class="c ${g.conn==='No'?'bad':''}">${e(g.conn)}</td><td>${e(g.remarks)}</td><td>${e(g.response)}</td></tr>`).join(''))}
+  <table class="pt kv" style="margin-top:14px"><tbody><tr><th>Network Representative</th><td>${e(D.rep)}</td><th>Signature</th><td style="height:34px;width:30%"></td></tr></tbody></table>`;
+}
+window.addEventListener('beforeprint',()=>{const el=$('#netPrint');if(el&&ED&&ED.kind==='net')el.innerHTML=netPrintHtml(ED.data)});
+
+/* ---- import a filled network report from the Excel template ---- */
+function xlDate(v){if(typeof v==='number'&&v>20000){const d=new Date(Math.round((v-25569)*864e5));return d.toISOString().slice(0,10)}
+  const m=String(v||'').trim().match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/);if(m)return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;return String(v||'').trim()}
+function netFromSheet(rows){
+  const T=x=>String(x==null?'':x).replace(/ /g,' ').trim();const U=x=>T(x).toUpperCase().replace(/\s+/g,' ');
+  const clean=x=>{const s=T(x);return isNA(s)?'':s};
+  const D={devices:[],ups:[],pdu:[],cabs:[],cascade:[],grounding:[]};let sec='';
+  const BANDS={'UPS INFORMATION':'ups','CONNECTED NETWORK DEVICES':'dev','UPS & PDU SUMMARY':'pdu','CABINET, UPS & PDU SUMMARY':'cabs','PDU CASCADING VERIFICATION':'casc','GROUNDING VERIFICATION':'gnd'};
+  const dateIn=s=>{const m=T(s).match(/\(([\d.\/\-]+)\)/);return m?xlDate(m[1]):''};
+  for(const r of rows){if(!r)continue;const a=U(r[0]);
+    if(BANDS[a]){sec=BANDS[a];continue}
+    if(/^UPS CONNECTED NETWORK DEVICES VERIFICATION/.test(a)){continue}
+    if(a==='SITE NAME'){D.siteName=T(r[2]);D.date=xlDate(r[8]);continue}
+    if(/^CONT(R)?ACTOR ENGINEER/.test(a)){D.contractorEng=T(r[2]);D.seEng=T(r[8]);continue}
+    if(/^NETWORK REPRESENTATIVE/.test(a)){D.rep=T(r[6])||T(r[2]);sec='';continue}
+    if(sec==='ups'){if(a==='BUILDING NAME'){D.building=T(r[2]);D.totalDev=T(r[8])}else if(a==='UPS DEVICES')D.ups.push({desc:T(r[2]),serial:T(r[5]),load:T(r[8])});continue}
+    if(sec==='dev'){if(!/^\d+$/.test(a))continue;D.devices.push({cab:T(r[1]),type:T(r[2]),brand:T(r[3]),model:T(r[4]),serial:T(r[5]),input:T(r[6]),gnd:T(r[7]),plugUps:T(r[8]),plugMain:T(r[9]),pdus:T(r[10])});continue}
+    if(sec==='pdu'){if(!a||a==='UPS')continue;D.pdu.push({ups:T(r[0]),size:T(r[1]),location:T(r[2]),cab:T(r[3]),d1:T(r[5]),f1:T(r[6]),d2:T(r[7]),f2:T(r[8])});continue}
+    if(sec==='cabs'){if(a==='LOCATION'||!T(r[2]))continue;D.cabs.push({loc:T(r[0]),ncab:T(r[1]),cab:T(r[2]),ups:T(r[3]),size:T(r[4]),d1:T(r[5]),f1:T(r[6]),d2:T(r[7]),f2:T(r[8]),d3:T(r[9]),f3:T(r[10])});continue}
+    if(sec==='casc'){if(a==='UPS'){D.remarksDate=dateIn(r[6]);D.responseDate=dateIn(r[9]);continue}if(!a)continue;
+      D.cascade.push({ups:T(r[0]),pdu:T(r[1]),location:T(r[2]),casc:T(r[3]),direct:T(r[5]),remarks:clean(r[6]),response:clean(r[9])});continue}
+    if(sec==='gnd'){if(/^SR/.test(a)){D.remarksDate=D.remarksDate||dateIn(r[5]);D.responseDate=D.responseDate||dateIn(r[8]);continue}if(!T(r[1]))continue;
+      const c=T(r[3]);D.grounding.push({ups:T(r[1]),comp:T(r[2]),conn:/^(ok|yes|connected)$/i.test(c)?'Yes':/^(no|not connected)$/i.test(c)?'No':c,remarks:clean(r[5]),response:clean(r[8])});continue}
+  }
+  return D;
+}
+function netImportXlsx(){
+  if(!ED||ED.kind!=='net')return;
+  if(typeof DecompressionStream!=='function')return alert(L('المتصفح ده قديم — افتح التطبيق من Chrome أو Edge','Browser too old — use Chrome or Edge'));
+  const inp=document.createElement('input');inp.type='file';inp.accept='.xlsx';
+  inp.onchange=async()=>{const f=inp.files[0];if(!f)return;
+    try{const sheets=await readXlsx(await f.arrayBuffer());
+      const sh=sheets.find(s=>s.rows.some(r=>r&&/CONNECTED NETWORK DEVICES/i.test(String(r[0]||''))))||sheets[0];
+      const N=netFromSheet(sh.rows);
+      if(!N.devices.length&&!N.ups.length)return alert(L('الملف ده مش بنفس فورمات تقرير الشبكة','This file is not in the network report format'));
+      const msg=L(`هيتم استبدال محتوى التقرير بالملف:\n• ${N.devices.length} جهاز\n• ${N.ups.length} UPS\n• ${N.cabs.length} كابينة\n• ${N.cascade.length} صف Cascading\n• ${N.grounding.length} صف تأريض\n\nكمّل؟ (التقرير مش هيتحفظ غير لما تضغط حفظ)`,`The report content will be replaced from the file:\n• ${N.devices.length} devices\n• ${N.ups.length} UPS\n• ${N.cabs.length} cabinets\n• ${N.cascade.length} cascading rows\n• ${N.grounding.length} grounding rows\n\nContinue? (nothing is saved until you press Save)`);
+      if(!confirm(msg))return;
+      const keep=ED.data;ED.data={...keep,...N,siteName:N.siteName||keep.siteName};markDirty();render();
+      toast(L('تم الاستيراد — راجع وبعدين اضغط حفظ','Imported — review, then press Save'));
+    }catch(err){alert(L('تعذر قراءة الملف: ','Could not read the file: ')+err.message)}};
+  inp.click();
 }
 
 /* ================= PM Service Report (Huawei iMagic checklist PDF) ================= */
@@ -942,7 +1097,7 @@ function shrinkImage(file,max=1280,q=0.72){return new Promise((res,rej)=>{const 
   im.onload=()=>{let w=im.naturalWidth,h=im.naturalHeight;const k=Math.min(1,max/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',q))};
   im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('bad image'))};im.src=u})}
 async function addPhotos(files){if(!ED)return;const e=ED;const arr=e.data.photos=e.data.photos||[];let n=0;
-  for(const f of [...files]){if(!/^image\//.test(f.type))continue;try{const d=await shrinkImage(f);const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);await KV.set('ph:'+id,d);PHC.set(id,d);arr.push({id,cap:f.name.replace(/\.[^.]+$/,'')});n++}catch(err){}}
+  for(const f of [...files]){if(!/^image\//.test(f.type))continue;try{const d=await shrinkImage(f);const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);await KV.set('ph:'+id,d);PHC.set(id,d);if(CLOUD)phQueue(id);arr.push({id,cap:f.name.replace(/\.[^.]+$/,'')});n++}catch(err){}}
   if(n&&ED===e){markDirty();render();toast(L(`تمت إضافة ${n} صورة — احفظ التقرير`,`${n} photo(s) added — save the report`))}}
 function delPhoto(i){if(!ED||!confirm(L('حذف الصورة؟','Delete photo?')))return;ED.data.photos.splice(i,1);markDirty();render()}
 function photosBlock(D,ro){const ph=D.photos||[];if(ro&&!ph.length)return '';
@@ -976,6 +1131,7 @@ function correctiveItems(){
     (D.cascade||[]).forEach(c=>{if(c.casc==='Yes'||c.direct==='No'||n0(c.remarks))out.push({s,ups:c.ups,src:'PDU Cascading',date,issue:[c.pdu,c.casc==='Yes'?'Cascading found':'',c.direct==='No'?'PDU not fed directly from UPS':''].filter(n0).join(' · '),action:c.remarks,resp:c.response,obj:c,link})});
     (D.grounding||[]).forEach(g=>{if(g.conn==='No'||n0(g.remarks))out.push({s,ups:g.ups,src:'Grounding',date,issue:(g.conn==='No'?'Grounding not connected — ':'')+n0(g.comp),action:g.remarks,resp:g.response,obj:g,link})});
     (D.pdu||[]).forEach(p=>{const filled=n0(p.f1)!==''||n0(p.f2)!=='';const t=num(p.f1)+num(p.f2);if(filled&&t<4)out.push({s,ups:p.ups,src:'PDU Free Ports',date,issue:`Total free ports ${t} (< 4)`,action:'',resp:'',obj:p,link})});
+    (D.cabs||[]).forEach(c=>{const {filled,t}=freeSum(c,['f1','f2','f3']);if(filled&&t<4)out.push({s,ups:c.ups,src:'PDU Free Ports',date,issue:`${n0(c.cab)}: total free ports ${t} (< 4)`,action:'',resp:'',obj:c,link})});
   });
   Object.entries(DB.pmReports).forEach(([aid,r])=>{const loc=findAsset(aid);if(!loc||!r)return;const D=r.data||{};const link='#/pmreport/'+encodeURIComponent(aid);const date=(D.header||{}).date;
     PM_SCHEMA.forEach(sec=>{if(sec.type!=='checks'||sec.id==='att'||sec.id==='sum')return;Object.entries((D.c||{})[sec.id]||{}).forEach(([i,o])=>{if(o&&(o.v==='Failed'||o.v==='No')){const it=sec.items[i];out.push({s:loc.s,ups:loc.a.upsSn,src:'PM '+sec.sec.split(' ')[0],date,issue:Array.isArray(it)?it[0]:it,action:o.r,resp:'',obj:o,link})}})});
@@ -1022,11 +1178,11 @@ function viewSchedule(v){
   rows.sort((a,b)=>(DUE_ORDER[a.d.st]-DUE_ORDER[b.d.st])||(a.d.nd||'').localeCompare(b.d.nd||'')||a.s.name.localeCompare(b.s.name)||(parseInt(a.a.upsSn)||0)-(parseInt(b.a.upsSn)||0));
   window._schRows=rows;
   const sites=new Set(rows.map(x=>x.s.id)).size;const LIM=400;
-  const mname=k=>new Date(k+'-01T00:00').toLocaleDateString(P.lang==='ar'?'ar-EG-u-nu-latn':'en-GB',{month:'short',year:'numeric'});
+  const mname=k=>new Date(k+'-01T00:00').toLocaleDateString(LOC(),{month:'short',year:'numeric'});
   const card=(st,label,n,cls)=>`<button class="${SCH.st===st&&!SCH.month?'on':''} ${n?cls:'zero'}" onclick="SCH.month='';SCH.st=SCH.st==='${st}'?'':'${st}';render()"><span class="small">${label}</span><b class="ltr">${n}</b></button>`;
   v.innerHTML=`<div class="card" style="margin-bottom:16px"><h3>🗓 ${L('مواعيد الصيانة الجاية','Upcoming PM')}<span class="sp"></span>
      <span class="small muted">${L('دورة الصيانة','PM interval')}:</span>
-     <div class="seg">${[3,6,12].map(m=>`<button class="${pmInterval()===m?'on':''}" onclick="P.pmInterval=${m};savePref();render()">${m} ${L('شهور','mo')}</button>`).join('')}</div></h3>
+     <div class="seg">${[3,6,12].map(m=>`<button class="${pmInterval()===m?'on':''}" onclick="P.pmIntervalQ=${m};savePref();render()">${m} ${L('شهور','mo')}</button>`).join('')}</div></h3>
     <p class="small muted" style="margin:-4px 0 12px">${L(`الميعاد الجاي = تاريخ آخر PM + ${pmInterval()} شهور. "خلال ${SOON_DAYS} يوم" يعني قرب ميعادها.`,`Next due = last PM date + ${pmInterval()} months. "Due soon" = within ${SOON_DAYS} days.`)}</p>
     <div class="mcal">
       ${card('overdue',L('متأخرة','Overdue'),c.overdue,'bad')}${card('never',L('لم تُنفذ أبدًا','Never done'),c.never,'bad')}${card('soon',L(`خلال ${SOON_DAYS} يوم`,`Within ${SOON_DAYS} d`),c.soon,'warn')}${card('nodate',L('تمت بدون تاريخ','Done, no date'),c.nodate,'warn')}
@@ -1081,7 +1237,8 @@ function viewData(v){
    <div class="card"><h3>⛁ ${L('النسخ الاحتياطي والاستيراد','Backup & import')}</h3>
     <p class="muted small" style="line-height:1.8">${L('الملف المُصدَّر بنفس صيغة النظام الأصلي ({ sites, reports, createdAt }) مع إضافة pmReports لتقارير PM. يمكن استيراده مرة أخرى في أي وقت، وكل التعديلات تُحفظ تلقائيًا في هذا المتصفح.','Exports use the original format ({ sites, reports, createdAt }) plus pmReports for PM service reports. Re-import any time; every change auto-saves in this browser.')}</p>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(110px,1fr));margin:14px 0">${kpi(L('المواقع','Sites'),DB.sites.length,'')}${kpi('UPS',A.length,'')}${kpi(L('تقارير شبكة','Network'),nets,'')}${kpi(L('تقارير PM','PM'),pms,'')}</div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" onclick="exportBackup()">⤓ ${L('تصدير نسخة احتياطية JSON','Export JSON backup')}</button><button class="btn" onclick="$('#fileIn').click()">⤒ ${L('استيراد ملف','Import file')}</button><button class="btn" onclick="$('#xlsIn').click()">⤒ ${L('استيراد مواقع ووحدات من Excel / CSV','Import sites & units from Excel / CSV')}</button><button class="btn blue" onclick="exportExcel('all')">⤓ ${L('كل البيانات Excel','All data Excel')}</button><button class="btn danger" onclick="wipe()">🗑 ${L('مسح كل البيانات','Clear all data')}</button></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${can.backup()?`<button class="btn pri" onclick="exportBackup()">⤓ ${L('تصدير نسخة احتياطية JSON','Export JSON backup')}</button>`:''}${can.importJSON()?`<button class="btn" onclick="$('#fileIn').click()">⤒ ${L('استيراد ملف','Import file')}</button>`:''}${can.importXls()?`<button class="btn" onclick="$('#xlsIn').click()">⤒ ${L('استيراد مواقع ووحدات من Excel / CSV','Import sites & units from Excel / CSV')}</button>`:''}<button class="btn blue" onclick="exportExcel('all')">⤓ ${L('كل البيانات Excel','All data Excel')}</button>${can.wipe()?`<button class="btn danger" onclick="wipe()">🗑 ${L('مسح كل البيانات','Clear all data')}</button>`:''}</div>
+    ${CLOUD?`<p class="small muted" style="margin-top:10px">${L('البيانات متخزنة في قاعدة البيانات المركزية، وكل تعديل بيتسجل باسم اللي عمله في سجل التعديلات.','Data is stored in the central database; every change is recorded with its author in the audit log.')}</p>`:''}
     <div id="drop" class="drop" style="margin-top:14px;padding:24px">${L('أو اسحب ملف JSON هنا','or drop a JSON file here')}</div>
     <h3 style="margin-top:20px">💾 ${L('الحفظ التلقائي في ملف','Auto-save to a file')}</h3>
     ${AF_OK?`<p class="muted small" style="line-height:1.8">${L('اختار ملف (مثلًا في فولدر OneDrive) والتطبيق هيكتب فيه نسخة احتياطية كاملة بعد كل تعديل، بنفس صيغة الباك أب. لو بيانات المتصفح اتمسحت، اسحب الملف ده على الصفحة وكل حاجة ترجع. بعد ما تقفل المتصفح وتفتحه، هيطلب منك ضغطة واحدة عشان يكمّل.','Pick a file (e.g. in your OneDrive folder) and the app writes a full backup into it after every change, in the same backup format. If browser data is cleared, drop that file on the page to restore. After reopening the browser it needs one click to continue.')}</p>
@@ -1091,7 +1248,7 @@ function viewData(v){
     <p class="small muted" style="margin-top:10px">${L('آخر نسخة احتياطية','Last backup')}: <span class="ltr">${lastBackupISO()?esc(lastBackupISO().slice(0,16).replace('T',' ')):'—'}</span> · ${L(`التذكير بعد ${REMIND_DAYS} أيام من غير نسخة`,`Reminder after ${REMIND_DAYS} days without a backup`)}</p></div>
    <div class="card"><h3>✦ ${L('تنظيف وتوحيد البيانات','Clean & normalize')}</h3>
     ${counts.map(({r,c})=>`<label class="qrow"><span>${L(r.ar,r.en)}</span><span class="badge ${c?'warn':'ok'} ltr">${c}</span><input type="checkbox" class="fixchk" value="${r.id}" ${c?'checked':''} ${c?'':'disabled'}></label>`).join('')}
-    <div style="margin-top:14px;display:flex;gap:8px"><button class="btn pri" onclick="applyFix()" ${counts.some(x=>x.c)?'':'disabled'}>${L('تطبيق التنظيف','Apply cleanup')}</button><span class="small muted" style="align-self:center">${L('يمكن التراجع عنه','Can be undone')}</span></div></div>
+    <div style="margin-top:14px;display:flex;gap:8px"><button class="btn pri" onclick="applyFix()" ${counts.some(x=>x.c)&&can.cleanup()?'':'disabled'}>${L('تطبيق التنظيف','Apply cleanup')}</button><span class="small muted" style="align-self:center">${L('يمكن التراجع عنه','Can be undone')}</span></div></div>
   </div>
   <div class="card" style="margin-top:16px"><h3>🔍 ${L('ملاحظات تحتاج مراجعة يدوية','Needs manual review')}<span class="sp"></span><span class="badge ${iss.length?'warn':'ok'}">${iss.length}</span></h3>
    <div class="list">${iss.slice(0,200).map(x=>`<div class="it"><div class="grow"><div class="ell"><a href="#/site/${encodeURIComponent(x.s.id)}">${esc(x.s.name)}</a>${x.a?` · UPS ${esc(x.a.upsSn)} <span class="small muted">${esc(x.a.building)}</span>`:''}</div><div class="small muted">${esc(x.msg)}</div></div>${x.a?`<button class="btn sm" onclick="editAsset('${esc(x.s.id)}','${esc(x.a.id)}')">✎ ${L('تصحيح','Fix')}</button>`:''}</div>`).join('')||`<div class="empty small">${L('لا توجد ملاحظات 👍','Nothing to review 👍')}</div>`}</div></div>`;
@@ -1122,7 +1279,7 @@ function editAsset(siteId,assetId){
   modal(a?L(`تعديل UPS #${esc(a.upsSn)}`,`Edit UPS #${esc(a.upsSn)}`):L('إضافة UPS','Add UPS'),body,()=>{
     const v=formVals();
     mutate(()=>{if(a)Object.assign(a,v);else{let i=s.assets.length+1;while(s.assets.some(x=>x.id===`${s.id}-ups-${i}`))i++;s.assets.push(Object.assign({id:`${s.id}-ups-${i}`},Object.fromEntries(FIELDS.map(f=>[f[0],''])),v,{sourceRow:null}))}},L('تم الحفظ','Saved'));closeModal();
-  },a?`<button class="btn danger" onclick="delAsset('${esc(s.id)}','${esc(a.id)}')">🗑 ${L('حذف','Delete')}</button>`:'');
+  },a&&can.delAsset()?`<button class="btn danger" onclick="delAsset('${esc(s.id)}','${esc(a.id)}')">🗑 ${L('حذف','Delete')}</button>`:'');
 }
 function delAsset(sid,aid){if(!confirm(L('حذف هذه الوحدة؟','Delete this unit?')))return;const s=DB.sites.find(x=>x.id===sid);mutate(()=>{s.assets=s.assets.filter(a=>a.id!==aid);delete DB.pmReports[aid];delete DB.pmHistory[aid]},L('تم الحذف','Deleted'));closeModal()}
 function editSite(id){
@@ -1133,7 +1290,7 @@ function editSite(id){
    <label>${L('المنطقة','Region')}<input name="region" list="dl-region" value="${esc(b.region)}"></label></div>`,()=>{
     const v=formVals();if(!v.name){alert(L('اكتب اسم الموقع','Enter a site name'));return}
     mutate(()=>{if(s)Object.assign(s,v);else{const ns=Object.assign({id:`${slug(v.category)}-${slug(v.name)}-${Date.now().toString(36)}`},v,{sourceSheet:v.category==='HO'?'HQ':v.category,assets:[]});DB.sites.push(ns);setTimeout(()=>location.hash='#/site/'+encodeURIComponent(ns.id))}},L('تم الحفظ','Saved'));closeModal();
-  },s?`<button class="btn danger" onclick="delSite('${esc(s.id)}')">🗑 ${L('حذف الموقع','Delete site')}</button>`:'');
+  },s&&can.delSite()?`<button class="btn danger" onclick="delSite('${esc(s.id)}')">🗑 ${L('حذف الموقع','Delete site')}</button>`:'');
 }
 function delSite(id){const s=DB.sites.find(x=>x.id===id);if(!confirm(L(`حذف "${s.name}" وكل وحداته (${s.assets.length})؟`,`Delete "${s.name}" and its ${s.assets.length} units?`)))return;
   mutate(()=>{s.assets.forEach(a=>{delete DB.pmReports[a.id];delete DB.pmHistory[a.id]});delete DB.reports[id];DB.sites=DB.sites.filter(x=>x.id!==id)},L('تم حذف الموقع','Site deleted'));closeModal();location.hash='#/sites'}
@@ -1180,8 +1337,10 @@ function excelSheets(siteFilter){
   sh.push({name:'Sites',rows:[['Site','Category','Region','UPS Count','PM Done','PM %','Checklist Done','Last Visit','Engineer','Network Report','PM Reports'],...sites.map(s=>{const st=siteStats(s);const nr=netRep(s.id);return [s.name,s.category,s.region,st.n,st.pm,st.pmP,st.ck,st.last,st.engs.join(', '),nr?nr.status:'None',s.assets.filter(a=>pmRep(a.id)).length]})]});
   sh.push({name:'UPS Units',rows:[['Category','Region','Site',...FIELDS.map(f=>f[2]),'PM Report'],...sites.flatMap(s=>s.assets.map(a=>[s.category,s.region,s.name,...FIELDS.map(f=>f[0]==='upsSn'&&/^\d+$/.test(n0(a.upsSn))?+a.upsSn:n0(a[f[0]])),(pmRep(a.id)||{}).status||'None']))]});
   const net=sites.map(s=>({s,r:netRep(s.id)})).filter(x=>x.r);
-  sh.push({name:'Network Devices',rows:[['Site','Report Date','Contractor Engineer','SE Engineer','Sr.No','UPS','Device Type','Device Name / IP','Model No.','Serial Number','Remarks'],...net.flatMap(({s,r})=>(r.data.devices||[]).filter(d=>n0(d.type)||n0(d.name)||n0(d.serial)).map((d,i)=>[s.name,r.data.date,r.data.contractorEng,r.data.seEng,i+1,n0(d.ups),n0(d.type),n0(d.name),n0(d.model),n0(d.serial),n0(d.remarks)]))]});
-  sh.push({name:'UPS Information',rows:[['Site','UPS','Building','Size','Connected Devices','UPS Serial Number','Load Rate / Backup Time'],...net.flatMap(({s,r})=>(r.data.ups||[]).map(u=>[s.name,n0(u.ups),n0(u.building),n0(u.size),(r.data.devices||[]).filter(d=>n0(d.ups)===n0(u.ups)&&n0(u.ups)&&(n0(d.type)||n0(d.name))).length,n0(u.serial),n0(u.load)]))]});
+  net.forEach(({r})=>netMigrate(r.data));
+  sh.push({name:'Network Devices',rows:[['Site','Report Date','Contractor Engineer','SE Engineer','Sr.No','Cabinet Name (No.)','Device Type','Brand Type','Model No.','Serial Number','Input Power Supply Type','Grounding Status','Device Plug Remarks (UPS)','Device Plug Remarks (Main)','No. of PDUs (In Cabinet)'],...net.flatMap(({s,r})=>(r.data.devices||[]).filter(devFilled).map((d,i)=>[s.name,r.data.date,r.data.contractorEng,r.data.seEng,i+1,n0(d.cab),n0(d.type),n0(d.brand),n0(d.model),n0(d.serial),n0(d.input),n0(d.gnd),n0(d.plugUps),n0(d.plugMain),n0(d.pdus)]))]});
+  sh.push({name:'UPS Information',rows:[['Site','Building','Total Connected Devices','UPS Devices','UPS Serial Number','Load Rate / Backup Time'],...net.flatMap(({s,r})=>(r.data.ups||[]).map(u=>[s.name,n0(r.data.building),n0(r.data.totalDev)||netDevCount(r.data),n0(u.desc),n0(u.serial),n0(u.load)]))]});
+  sh.push({name:'Cabinet Summary',rows:[['Site','Location','No. of IT Cabinets','Cabinet Name','Connected UPS','Size','Devices UPS PDU-1','Free Ports UPS PDU-1','Devices UPS PDU-2','Free Ports UPS PDU-2','Devices UPS PDU-3','Free Ports UPS PDU-3','Total Free Ports','4 Free Ports Min.'],...net.flatMap(({s,r})=>(r.data.cabs||[]).filter(c=>n0(c.cab)).map(c=>{const fs=freeSum(c,['f1','f2','f3']);return [s.name,n0(c.loc),n0(c.ncab),n0(c.cab),n0(c.ups),n0(c.size),n0(c.d1),n0(c.f1),n0(c.d2),n0(c.f2),n0(c.d3),n0(c.f3),fs.filled?fs.t:'',fs.filled?(fs.t>=4?'OK':'No'):'']}))]});
   sh.push({name:'UPS & PDU Summary',rows:[['Site','UPS','Size','Location','No. of IT Cabinets','Devices at PDU-1','Free Ports PDU-1','Devices at PDU-2','Free Ports PDU-2','Total Free Ports','Min. 4 Free Ports'],...net.flatMap(({s,r})=>(r.data.pdu||[]).map(p=>{const f=n0(p.f1)!==''||n0(p.f2)!=='';const t=num(p.f1)+num(p.f2);return [s.name,n0(p.ups),n0(p.size),n0(p.location),n0(p.cab),n0(p.d1),n0(p.f1),n0(p.d2),n0(p.f2),f?t:'',f?(t>=4?'Yes':'No'):'']}))]});
   sh.push({name:'PDU Cascading',rows:[['Site','UPS','UPS PDU','Location','Cascading Found','PDU Fed Directly from UPS','Remarks / Corrective Action','Contractor Response','Status'],...net.flatMap(({s,r})=>(r.data.cascade||[]).map(c=>[s.name,n0(c.ups),n0(c.pdu),n0(c.location),n0(c.casc),n0(c.direct),n0(c.remarks),n0(c.response),c.closed?'Closed':'Open']))]});
   sh.push({name:'Grounding',rows:[['Site','UPS','Component','Grounding Connected','Remarks / Corrective Action','Contractor Response','Status'],...net.flatMap(({s,r})=>(r.data.grounding||[]).map(g=>[s.name,n0(g.ups),n0(g.comp),n0(g.conn),n0(g.remarks),n0(g.response),g.closed?'Closed':'Open']))]});
@@ -1214,8 +1373,10 @@ function importText(txt,name){
   let d;try{d=JSON.parse(txt)}catch(e){return alert(L('الملف ليس JSON صالحًا','Not valid JSON'))}
   if(!d||!Array.isArray(d.sites))return alert(L('الملف لا يحتوي على "sites" — ليس نسخة PM/CM','No "sites" array — not a PM/CM backup'));
   const n=d.sites.reduce((t,s)=>t+((s.assets||[]).length),0);
-  if(DB.sites.length&&!confirm(L(`استبدال البيانات الحالية بـ ${d.sites.length} موقع و ${n} وحدة من "${name}"؟ (يمكن التراجع)`,`Replace current data with ${d.sites.length} sites / ${n} units from "${name}"? (undoable)`)))return;
-  const ph=d.photos;delete d.photos;if(ph&&typeof ph==='object')Object.entries(ph).forEach(([id,v])=>{PHC.set(id,v);KV.set('ph:'+id,v).catch(()=>{})});
+  if(CLOUD&&!can.importJSON())return alert(L('الاستيراد للأدمن بس','Only admins can import'));
+  if(CLOUD&&DB.sites.length&&!confirm(L(`⚠ ده هيستبدل قاعدة البيانات المركزية كلها عند كل المستخدمين بـ ${d.sites.length} موقع و ${n} وحدة من "${name}". أي حاجة مش في الملف هتتمسح. متأكد؟`,`⚠ This replaces the CENTRAL database for all users with ${d.sites.length} sites / ${n} units from "${name}". Anything not in the file will be deleted. Are you sure?`)))return;
+  if(!CLOUD&&DB.sites.length&&!confirm(L(`استبدال البيانات الحالية بـ ${d.sites.length} موقع و ${n} وحدة من "${name}"؟ (يمكن التراجع)`,`Replace current data with ${d.sites.length} sites / ${n} units from "${name}"? (undoable)`)))return;
+  const ph=d.photos;delete d.photos;if(ph&&typeof ph==='object')Object.entries(ph).forEach(([id,v])=>{PHC.set(id,v);KV.set('ph:'+id,v).then(()=>{if(CLOUD)phQueue(id)}).catch(()=>{})});
   ED=null;mutate(()=>{DB=fixDB(d)},L(`تم استيراد ${d.sites.length} موقع و ${n} وحدة`,`Imported ${d.sites.length} sites, ${n} units`));location.hash='#/dashboard';
 }
 function wipe(){if(!confirm(L('مسح كل البيانات من هذا المتصفح؟ صدّر نسخة احتياطية أولًا.','Clear all data from this browser? Export a backup first.')))return;ED=null;mutate(()=>{DB=fixDB({sites:[],reports:{},createdAt:null})},L('تم المسح — يمكن التراجع','Cleared — undo available'))}
@@ -1318,7 +1479,7 @@ function rerenderKeepFocus(el){const pos=el.selectionStart,ph=el.placeholder;ren
 function toast(msg,canUndo){const t=document.createElement('div');t.className='toast';t.innerHTML=`<span>${esc(msg)}</span>${canUndo?`<button>${L('تراجع','Undo')}</button>`:''}`;
   if(canUndo)t.querySelector('button').onclick=()=>{undo();t.remove()};$('#toast').appendChild(t);setTimeout(()=>t.remove(),canUndo?6000:3000)}
 $('#undoBtn').onclick=undo;
-$('#langBtn').onclick=()=>{P.lang=P.lang==='ar'?'en':'ar';savePref();render()};
+$('#langSel').onchange=e=>{P.lang=e.target.value;savePref();if(typeof cloudSaveLang==='function')cloudSaveLang();render()};
 $('#themeBtn').onclick=()=>{P.theme=P.theme==='dark'?'light':'dark';savePref();render()};
 $('#exportBtn').onclick=exportBackup;
 $('#xlsBtn').onclick=()=>exportExcel('all');
@@ -1335,13 +1496,384 @@ window.addEventListener('pagehide',()=>{if(AF.t){clearTimeout(AF.t);afWrite()}})
 /* ---- install as an app (PWA) ---- */
 let INSTALL_EVT=null;
 const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-function updInstallBtn(){const b=$('#installBtn');b.hidden=!INSTALL_EVT||isStandalone();b.textContent='⤓ '+L('تثبيت التطبيق','Install app')}
+function updInstallBtn(){const b=$('#installBtn');b.hidden=isStandalone()||!/^https?:$/.test(location.protocol);b.textContent='⤓ '+L('تثبيت التطبيق','Install app')}
+function installHelp(){
+  const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),
+    android=/Android/.test(ua),edge=/Edg\//.test(ua),chrome=/Chrome\//.test(ua)&&!edge,safari=/Safari\//.test(ua)&&!/Chrome|CriOS|FxiOS|EdgiOS/.test(ua);
+  let steps;
+  if(ios)steps=safari?[L('اضغط زرار المشاركة ⬆️ تحت في Safari','Tap the Share button ⬆️ in Safari'),L('اختار "إضافة إلى الشاشة الرئيسية"','Choose "Add to Home Screen"'),L('اضغط "إضافة"','Tap "Add"')]
+    :[L('على iPhone التثبيت بيشتغل من Safari بس — افتح نفس الرابط في Safari','On iPhone install works from Safari only — open this link in Safari'),L('بعدها: زرار المشاركة ⬆️ ← "إضافة إلى الشاشة الرئيسية"','Then: Share ⬆️ → "Add to Home Screen"')];
+  else if(android)steps=[L('افتح الرابط في Chrome','Open the link in Chrome'),L('اضغط قائمة ⋮ فوق','Tap the ⋮ menu at the top'),L('اختار "تثبيت التطبيق" أو "إضافة إلى الشاشة الرئيسية"','Choose "Install app" or "Add to Home screen"')];
+  else if(chrome||edge)steps=[L('دوّر على أيقونة التثبيت ⊕ في آخر شريط العنوان واضغطها','Click the install icon ⊕ at the end of the address bar'),L('أو: قائمة ⋮ ← "حفظ ومشاركة" ← "تثبيت الصفحة كتطبيق"','Or: ⋮ menu → "Cast, save and share" → "Install page as app"'),L('لو مفيش خيار تثبيت، يبقى التطبيق متثبت قبل كده — دوّر عليه في قائمة البرامج','If there is no install option, the app is already installed — look for it in your apps')];
+  else steps=[L('المتصفح ده مش بيدعم التثبيت — افتح الرابط في Chrome أو Edge (أو Safari على iPhone)','This browser cannot install apps — open the link in Chrome or Edge (or Safari on iPhone)')];
+  modal(L('تثبيت التطبيق','Install app'),`<ol style="line-height:2;padding-inline-start:20px">${steps.map(s=>`<li>${s}</li>`).join('')}</ol>`);
+}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();INSTALL_EVT=e;updInstallBtn()});
 window.addEventListener('appinstalled',()=>{INSTALL_EVT=null;updInstallBtn();toast(L('تم تثبيت التطبيق 👍','App installed 👍'))});
-$('#installBtn').onclick=async()=>{if(!INSTALL_EVT)return;INSTALL_EVT.prompt();await INSTALL_EVT.userChoice.catch(()=>{});INSTALL_EVT=null;updInstallBtn()};
+$('#installBtn').onclick=async()=>{if(!INSTALL_EVT)return installHelp();INSTALL_EVT.prompt();await INSTALL_EVT.userChoice.catch(()=>{});INSTALL_EVT=null;updInstallBtn()};
 // ask the browser not to evict this app's data when space runs low
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted().then(p=>{if(!p)navigator.storage.persist()}).catch(()=>{});
-render();afInit();
+/* =====================================================================
+   Central database (Supabase): login, roles, sync, photos, users, audit
+   ===================================================================== */
+let SB=null,SESSION=null,ME=null;
+const CS={st:'idle',err:'',flushing:false,pulling:false,firstPull:false,last:'',rt:null,fatal:false,booted:false};
+const OUTBOX_KEY='pmcm_outbox_v1';
+let OUTBOX=[];try{OUTBOX=JSON.parse(localStorage.getItem(OUTBOX_KEY)||'[]')}catch(e){OUTBOX=[]}
+let SNAP=new Map();
+const T_ORDER=['sites','assets','net_reports','pm_reports','pm_history'];
+const PK={sites:'id',assets:'id',net_reports:'site_id',pm_reports:'asset_id',pm_history:'id'};
+const role=()=>CLOUD?((ME&&ME.active&&ME.role)||'none'):'admin';
+const isLead=()=>['leader','admin'].includes(role());
+const can={editSite:isLead,delSite:()=>role()==='admin',addAsset:isLead,delAsset:isLead,delReport:isLead,importJSON:()=>role()==='admin',importXls:isLead,
+  cleanup:isLead,wipe:()=>!CLOUD,backup:()=>role()==='admin',users:()=>CLOUD&&role()==='admin',audit:()=>CLOUD&&isLead()};
+const ROLE_T={technician:['فني','Technician'],leader:['قائد فريق','Team Leader'],admin:['مدير النظام','Admin'],none:['بدون صلاحية','No access']};
+const roleName=r=>L(...(ROLE_T[r]||ROLE_T.none));
+function routeAllowed(k){if(k==='users')return can.users();if(k==='audit')return can.audit();return true}
+function cloudReady(){return !!(SESSION&&ME&&ME.active&&!ME.must_change_pw)}
+const saveOutbox=()=>{try{localStorage.setItem(OUTBOX_KEY,JSON.stringify(OUTBOX))}catch(e){}};
+
+/* ---- rows <-> local data ---- */
+function dbRows(src){const D=src||DB;const R=new Map();const put=(t,id,row)=>R.set(t+':'+id,{t,id,row});const reg={},sof={};
+  D.sites.forEach(s=>{const {assets,id,name,category,region,...rest}=s;reg[id]=region||'';
+    put('sites',id,{id,name:name||'',category:category||'',region:region||'',data:rest});
+    (assets||[]).forEach(a=>{reg['a:'+a.id]=region||'';sof[a.id]=id;put('assets',a.id,{id:a.id,site_id:id,region:region||'',data:a})})});
+  const ca=x=>x?{created_at:x}:{};
+  Object.entries(D.reports||{}).forEach(([sid,r])=>{if(!r||r.kind!=='network'||reg[sid]==null)return;put('net_reports',sid,{site_id:sid,region:reg[sid],status:r.status||'Draft',data:r.data||{},...ca(r.createdAt)})});
+  Object.entries(D.pmReports||{}).forEach(([aid,r])=>{if(!r||reg['a:'+aid]==null)return;put('pm_reports',aid,{asset_id:aid,site_id:sof[aid],region:reg['a:'+aid],status:r.status||'Draft',data:r.data||{},...ca(r.createdAt)})});
+  Object.entries(D.pmHistory||{}).forEach(([aid,H])=>{if(reg['a:'+aid]==null)return;(H||[]).forEach(h=>{const id=aid+'|'+h.date;put('pm_history',id,{id,asset_id:aid,site_id:sof[aid],region:reg['a:'+aid],visit_date:h.date,data:h.data||{},...(h.savedAt?{saved_at:h.savedAt}:{})})})});
+  return R}
+const snapOf=src=>new Map([...dbRows(src)].map(([k,v])=>[k,JSON.stringify(v.row)]));
+function cloudDiff(){if(!CLOUD||!SESSION||!CS.booted)return;const R=dbRows();const ops=[];
+  R.forEach((v,k)=>{const j=JSON.stringify(v.row);if(SNAP.get(k)!==j){ops.push({op:'up',t:v.t,id:v.id,row:v.row});SNAP.set(k,j)}});
+  [...SNAP.keys()].forEach(k=>{if(!R.has(k)){const i=k.indexOf(':');ops.push({op:'del',t:k.slice(0,i),id:k.slice(i+1)});SNAP.delete(k)}});
+  if(ops.length){OUTBOX.push(...ops);saveOutbox();setCS();setTimeout(flush,300)}}
+const isNetErr=e=>!navigator.onLine||/fetch|network|timeout|load failed/i.test(String(e&&(e.message||e)));
+
+async function flush(){
+  if(!CLOUD||!SB||!SESSION||CS.flushing||!OUTBOX.length)return;
+  if(!navigator.onLine){setCS();return}
+  CS.flushing=true;setCS();
+  const last=new Map();OUTBOX.forEach(o=>last.set(o.t+':'+o.id,o));const batch=[...last.values()];OUTBOX=[];saveOutbox();
+  const failed=[];let denied=[];
+  const up=async(t,rows)=>{const {error}=await SB.from(t).upsert(rows,{onConflict:PK[t]});if(!error)return;
+    if(isNetErr(error)){failed.push(...rows.map(r=>({op:'up',t,id:r[PK[t]],row:r})));return}
+    if(rows.length>1){for(const r of rows)await up(t,[r]);return}
+    denied.push({t,id:rows[0][PK[t]],msg:error.message})};
+  for(const t of T_ORDER){const rows=batch.filter(o=>o.op==='up'&&o.t===t).map(o=>o.row);for(let i=0;i<rows.length;i+=250)await up(t,rows.slice(i,i+250))}
+  for(const t of [...T_ORDER].reverse()){const ids=batch.filter(o=>o.op==='del'&&o.t===t).map(o=>o.id);
+    for(let i=0;i<ids.length;i+=150){const ch=ids.slice(i,i+150);const {error}=await SB.from(t).delete().in(PK[t],ch);
+      if(error){if(isNetErr(error))failed.push(...ch.map(id=>({op:'del',t,id})));else denied.push({t,id:ch[0],msg:error.message})}}}
+  OUTBOX=[...failed,...OUTBOX];saveOutbox();CS.flushing=false;
+  if(!failed.length)CS.last=new Date().toISOString();
+  if(denied.length){console.warn('denied',denied);toast(L(`مفيش صلاحية لـ ${denied.length} تعديل — رجّعتهم زي ما كانوا`,`${denied.length} change(s) not permitted — reverted`));pullAll(true)}
+  setCS();phUploadAll();
+  if(OUTBOX.length&&!failed.length)setTimeout(flush,200);
+}
+async function pullAll(force){
+  if(!CLOUD||!SB||!SESSION||CS.pulling)return;
+  if(OUTBOX.length){await flush();if(OUTBOX.length&&!force)return}
+  if(!navigator.onLine){setCS();return}
+  CS.pulling=true;setCS();
+  try{
+    const get=async t=>{let out=[],from=0;for(;;){const {data,error}=await SB.from(t).select('*').range(from,from+999);if(error)throw error;out=out.concat(data);if(data.length<1000)break;from+=1000}return out};
+    const [S,A,N,PR,H]=await Promise.all(T_ORDER.map(get));
+    if(OUTBOX.length&&!force){CS.pulling=false;return setTimeout(()=>pullAll(),500)}
+    const nd=fixDB({sites:[],reports:{},pmReports:{},pmHistory:{}});const sm={};
+    S.sort((a,b)=>String(a.category).localeCompare(String(b.category))||String(a.name).localeCompare(String(b.name)))
+     .forEach(r=>{const s=Object.assign({},r.data||{},{id:r.id,name:r.name,category:r.category,region:r.region,assets:[]});sm[r.id]=s;nd.sites.push(s)});
+    A.sort((x,y)=>(parseInt((x.data||{}).upsSn)||0)-(parseInt((y.data||{}).upsSn)||0)||String(x.id).localeCompare(String(y.id)))
+     .forEach(r=>{const s=sm[r.site_id];if(s)s.assets.push(Object.assign({},r.data||{},{id:r.id}))});
+    N.forEach(r=>{nd.reports[r.site_id]={kind:'network',siteId:r.site_id,status:r.status,createdAt:r.created_at,updatedAt:r.updated_at,updatedBy:r.updated_by,data:r.data||{}}});
+    PR.forEach(r=>{nd.pmReports[r.asset_id]={kind:'pm',assetId:r.asset_id,siteId:r.site_id,status:r.status,createdAt:r.created_at,updatedAt:r.updated_at,updatedBy:r.updated_by,data:r.data||{}}});
+    H.forEach(r=>{(nd.pmHistory[r.asset_id]=nd.pmHistory[r.asset_id]||[]).push({date:r.visit_date,savedAt:r.saved_at,data:r.data||{}})});
+    Object.values(nd.pmHistory).forEach(h=>h.sort((a,b)=>String(a.date).localeCompare(String(b.date))));
+    const ns=snapOf(nd);const cur=snapOf(DB);let changed=ns.size!==cur.size;if(!changed)for(const [k,v] of ns)if(cur.get(k)!==v){changed=true;break}
+    SNAP=ns;CS.last=new Date().toISOString();const first=!CS.firstPull;CS.firstPull=true;
+    if(changed){nd.createdAt=DB.createdAt;nd.updatedAt=new Date().toISOString();DB=nd;HIST.length=0;try{localStorage.setItem(LS_DATA,JSON.stringify(DB))}catch(e){}
+      if(!(ED&&ED.dirty)&&$('#modal').classList.contains('hidden'))render()}
+    else if(first)render();
+  }catch(e){CS.err=e.message||String(e);console.warn('pull',e)}
+  CS.pulling=false;setCS();
+}
+let PULL_T=null;const pullSoon=(ms=1500)=>{clearTimeout(PULL_T);PULL_T=setTimeout(()=>pullAll(),ms)};
+function setCS(){const el=$('#syncSt');if(el)el.innerHTML=syncHtml()}
+function syncHtml(){const n=OUTBOX.length;const t=CS.last?new Date(CS.last).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'';
+  if(!navigator.onLine)return `<i class="off"></i>${L('غير متصل','Offline')}${n?` · ${n} ${L('تعديل في الانتظار','pending')}`:''}`;
+  if(CS.flushing||CS.pulling)return `<i class="busy"></i>${L('جاري المزامنة…','Syncing…')}`;
+  if(n)return `<i class="off"></i>${n} ${L('تعديل في الانتظار','pending')}`;
+  if(CS.err&&!CS.last)return `<i class="err"></i><span title="${esc(CS.err)}">${L('خطأ في الاتصال','Connection error')}</span>`;
+  return `<i></i>${L('متزامن','Synced')}${t?` · <span class="ltr">${t}</span>`:''}`}
+function cloudFootHtml(){const n=(ME&&(ME.full_name||ME.email))||'';
+  return `<div class="who"><div class="av">${esc((n||'?').trim().charAt(0).toUpperCase())}</div><div style="min-width:0"><div class="ell" style="color:#fff">${esc(n)}</div><span class="rolebadge">${roleName(role())}</span>${ME&&ME.regions&&ME.regions.length?` <span class="small">${esc(ME.regions.join(', '))}</span>`:''}</div></div>
+   <div class="sync" id="syncSt">${syncHtml()}</div>
+   ${can.backup()?`<div id="afStatus">${afStatusHtml()}</div>`:''}
+   <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><a href="javascript:pullAll(true)">⟳ ${L('تحديث','Refresh')}</a> · <a href="javascript:changePw()">🔑 ${L('كلمة السر','Password')}</a> · <a href="javascript:signOut()">⎋ ${L('خروج','Sign out')}</a></div>`}
+
+/* ---- auth ---- */
+async function cloudInit(){
+  if(!window.supabase){CS.fatal=true;render();return}
+  SB=window.supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'pmcm-auth'}});
+  SB.auth.onAuthStateChange((ev,s)=>{SESSION=s;if(ev==='SIGNED_OUT'){ME=null;render()}});
+  const {data}=await SB.auth.getSession();SESSION=data.session;
+  if(SESSION)await afterLogin();else render();
+  window.addEventListener('online',()=>{setCS();flush().then(()=>pullAll())});window.addEventListener('offline',setCS);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SESSION)pullSoon(300)});
+  setInterval(()=>{if(SESSION)pullAll()},5*60*1000);
+}
+async function loadMe(){const uid=SESSION.user.id;
+  try{const {data,error}=await SB.from('profiles').select('*').eq('id',uid).maybeSingle();if(error)throw error;ME=data;P.me=data;savePref()}
+  catch(e){ME=(P.me&&P.me.id===uid)?P.me:null;if(!ME)CS.err=e.message||String(e)}}
+async function afterLogin(){
+  const uid=SESSION.user.id;
+  if(P.cloudUid&&P.cloudUid!==uid){DB=fixDB({sites:[],reports:{},pmReports:{},pmHistory:{}});OUTBOX=[];saveOutbox();localStorage.removeItem(LS_DATA);HIST.length=0;ED=null}
+  P.cloudUid=uid;savePref();
+  await loadMe();
+  if(ME&&ME.lang&&!P.langSet){P.lang=ME.lang}
+  SNAP=snapOf(DB);CS.booted=true;
+  render();
+  if(!cloudReady())return;
+  if(!location.hash||location.hash==='#/')location.hash='#/dashboard';
+  flush().then(()=>pullAll(true));
+  if(!CS.rt){CS.rt=SB.channel('pmcm-db');T_ORDER.forEach(t=>CS.rt.on('postgres_changes',{event:'*',schema:'public',table:t},()=>pullSoon()));CS.rt.subscribe()}
+}
+async function signIn(ev){ev.preventDefault();const f=ev.target,err=f.querySelector('.err'),b=f.querySelector('button');err.textContent='';b.disabled=true;
+  const {data,error}=await SB.auth.signInWithPassword({email:f.email.value.trim(),password:f.password.value});b.disabled=false;
+  if(error){err.textContent=/invalid/i.test(error.message)?L('الإيميل أو كلمة السر غلط','Wrong email or password'):isNetErr(error)?L('مفيش اتصال بالإنترنت','No internet connection'):error.message;return}
+  SESSION=data.session;await afterLogin();
+  if(SESSION&&!ME){err&&(err.textContent='');}}
+async function signOut(){if(OUTBOX.length&&!confirm(L(`فيه ${OUTBOX.length} تعديل لسه ما اترفعش. لو خرجت دلوقتي هيضيعوا. تخرج برضه؟`,`${OUTBOX.length} change(s) not uploaded yet and will be lost. Sign out anyway?`)))return;
+  if(ED&&ED.dirty&&!confirm(L('فيه تقرير مفتوح فيه تعديلات مش محفوظة. تخرج؟','A report has unsaved changes. Sign out?')))return;
+  ED=null;try{await SB.auth.signOut()}catch(e){}SESSION=null;ME=null;P.me=null;P.cloudUid=null;savePref();
+  DB=fixDB({sites:[],reports:{},pmReports:{},pmHistory:{}});OUTBOX=[];saveOutbox();localStorage.removeItem(LS_DATA);CS.firstPull=false;CS.booted=false;
+  if(CS.rt){SB.removeChannel(CS.rt);CS.rt=null}render()}
+async function setNewPw(ev){ev.preventDefault();const f=ev.target,err=f.querySelector('.err');err.textContent='';
+  if(f.p1.value.length<8)return err.textContent=L('كلمة السر لازم تكون 8 حروف أو أكتر','At least 8 characters');
+  if(f.p1.value!==f.p2.value)return err.textContent=L('كلمتين السر مش زي بعض','Passwords do not match');
+  const b=f.querySelector('button');b.disabled=true;const {error}=await SB.auth.updateUser({password:f.p1.value});
+  if(error){b.disabled=false;return err.textContent=error.message}
+  await SB.from('profiles').update({must_change_pw:false}).eq('id',SESSION.user.id);ME.must_change_pw=false;P.me=ME;savePref();
+  toast(L('تم تغيير كلمة السر','Password changed'));closeModal();await afterLogin()}
+function changePw(){modal(L('تغيير كلمة السر','Change password'),`<form id="pwf" class="login" style="box-shadow:none;padding:0;max-width:none" onsubmit="setNewPw(event)">
+  <label>${L('كلمة السر الجديدة','New password')}<input name="p1" type="password" autocomplete="new-password" minlength="8" required></label>
+  <label>${L('اكتبها تاني','Repeat it')}<input name="p2" type="password" autocomplete="new-password" required></label><div class="err"></div><button class="btn pri">${L('حفظ','Save')}</button></form>`)}
+function cloudSaveLang(){P.langSet=1;savePref();if(SB&&SESSION&&ME){ME.lang=P.lang;SB.from('profiles').update({lang:P.lang}).eq('id',SESSION.user.id).then(()=>{})}}
+function viewAuth(el){
+  const langs=`<select onchange="P.lang=this.value;P.langSet=1;savePref();render()">${[['ar','العربية'],['en','English'],['ur','اردو'],['zh','中文']].map(([k,t])=>`<option value="${k}" ${P.lang===k?'selected':''}>${t}</option>`).join('')}</select>`;
+  const head=`<div class="brand"><div class="logo">PM</div><div><b>PM &amp; CM Tracker</b><small style="color:var(--muted)">Corrective Operations</small></div></div>`;
+  let body;
+  if(CS.fatal)body=`<h2>${L('مش قادر يوصل للسيرفر','Cannot reach the server')}</h2><p class="muted">${L('افتح التطبيق مرة واحدة وانت متصل بالإنترنت عشان يتحمّل، وبعد كده هيشتغل من غير نت.','Open the app once while online so it can load; after that it works offline.')}</p><button class="btn pri" onclick="location.reload()">⟳ ${L('إعادة المحاولة','Retry')}</button>`;
+  else if(!SB)body=`<p class="muted">${L('جاري التحميل…','Loading…')}</p>`;
+  else if(!SESSION)body=`<h2>${L('تسجيل الدخول','Sign in')}</h2><p class="muted small">${L('الحسابات بيعملها الأدمن. لو معندكش حساب كلّمه.','Accounts are created by an admin. Ask yours if you do not have one.')}</p>
+    <form onsubmit="signIn(event)"><label>${L('الإيميل','Email')}<input name="email" type="email" autocomplete="username" required dir="ltr"></label>
+    <label>${L('كلمة السر','Password')}<input name="password" type="password" autocomplete="current-password" required dir="ltr"></label>
+    <div class="err"></div><button class="btn pri">${L('دخول','Sign in')}</button></form>`;
+  else if(!ME)body=`<h2>${L('حسابك مش متفعّل','Account not set up')}</h2><p class="muted">${esc(CS.err||L('الحساب ده مالوش صلاحيات في التطبيق. كلّم الأدمن.','This account has no access to the app. Contact an admin.'))}</p><button class="btn" onclick="signOut()">⎋ ${L('خروج','Sign out')}</button>`;
+  else if(!ME.active)body=`<h2>${L('الحساب موقوف','Account disabled')}</h2><p class="muted">${L('الأدمن وقّف الحساب ده. كلّمه لو ده غلط.','An admin disabled this account. Contact them if this is a mistake.')}</p><button class="btn" onclick="signOut()">⎋ ${L('خروج','Sign out')}</button>`;
+  else body=`<h2>${L('اختار كلمة سر جديدة','Choose a new password')}</h2><p class="muted small">${L('ده أول دخول ليك، أو الأدمن عمل لك كلمة سر مؤقتة. اختار كلمة سر خاصة بيك.','First sign-in, or an admin set a temporary password. Choose your own.')}</p>
+    <form onsubmit="setNewPw(event)"><label>${L('كلمة السر الجديدة','New password')}<input name="p1" type="password" autocomplete="new-password" minlength="8" required dir="ltr"></label>
+    <label>${L('اكتبها تاني','Repeat it')}<input name="p2" type="password" autocomplete="new-password" required dir="ltr"></label><div class="err"></div><button class="btn pri">${L('حفظ والدخول','Save & continue')}</button></form>
+    <p class="small" style="margin-top:12px"><a href="javascript:signOut()">⎋ ${L('خروج','Sign out')}</a></p>`;
+  el.innerHTML=`<div class="login">${head}<div style="float:inline-end;margin-top:-34px">${langs}</div>${body}</div>`;
+}
+
+/* ---- photos in central storage ---- */
+const phPending=()=>Array.isArray(P.phPending)?P.phPending:(P.phPending=[]);
+function phQueue(id){if(!CLOUD)return;const q=phPending();if(!q.includes(id))q.push(id);savePref();setTimeout(phUploadAll,500)}
+let PH_BUSY=false;
+async function phUploadAll(){if(!CLOUD||!SB||!SESSION||PH_BUSY||!navigator.onLine)return;const q=phPending();if(!q.length)return;PH_BUSY=true;
+  for(const id of [...q]){try{const d=await phGet(id);if(!d){q.splice(q.indexOf(id),1);continue}
+    const blob=await (await fetch(d)).blob();const {error}=await SB.storage.from('photos').upload(id+'.jpg',blob,{upsert:true,contentType:'image/jpeg'});
+    if(!error||/exists/i.test(error.message))q.splice(q.indexOf(id),1);else if(isNetErr(error))break}catch(e){break}}
+  savePref();PH_BUSY=false}
+async function phFetchRemote(id){if(!CLOUD||!SB||!SESSION||!navigator.onLine)return null;
+  try{const {data,error}=await SB.storage.from('photos').download(id+'.jpg');if(error||!data)return null;
+    const d=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(data)});await KV.set('ph:'+id,d);PHC.set(id,d);return d}catch(e){return null}}
+
+/* ---- users admin page ---- */
+const UA={rows:null,loading:false,err:''};
+async function loadUsers(){UA.loading=true;const {data,error}=await SB.from('profiles').select('*').order('created_at');UA.loading=false;UA.rows=error?[]:data;UA.err=error?error.message:'';render()}
+async function adminFn(body){const {data,error}=await SB.functions.invoke('admin-users',{body});
+  if(error){let m=error.message;try{const j=await error.context.json();m=j.error||m}catch(e){}throw new Error(m)}if(data&&data.error)throw new Error(data.error);return data}
+function tempPw(){const c='ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';const a=new Uint32Array(10);crypto.getRandomValues(a);return [...a].map(x=>c[x%c.length]).join('')}
+function viewUsers(v){$('#title').textContent=L('المستخدمين','Users');
+  if(!UA.rows){v.innerHTML=`<div class="empty">${L('جاري التحميل…','Loading…')}</div>`;if(!UA.loading)loadUsers();return}
+  const cnt=r=>UA.rows.filter(u=>u.role===r&&u.active).length;
+  v.innerHTML=`<div class="grid kpis" style="margin-bottom:16px">${kpi(roleName('technician'),cnt('technician'),'')}${kpi(roleName('leader'),cnt('leader'),'')}${kpi(roleName('admin'),cnt('admin'),'')}${kpi(L('موقوف','Disabled'),UA.rows.filter(u=>!u.active).length,'')}</div>
+  <div class="filters"><span class="small muted">${L('الفني بيشوف ويعدّل مواقع مناطقه بس. قائد الفريق بيضيف ويحذف وحدات ومواقع في مناطقه. الأدمن ليه كل الصلاحيات.','Technicians see and edit their regions only. Team leaders also add/delete units and sites in their regions. Admins can do everything.')}</span><span style="flex:1"></span>
+   <button class="btn" onclick="UA.rows=null;render()">⟳</button><button class="btn pri" onclick="userModal()">＋ ${L('إضافة مستخدم','Add user')}</button></div>
+  ${UA.err?`<div class="warnbox">${esc(UA.err)}</div>`:''}
+  <div class="tbl"><table><thead><tr><th>${L('الاسم','Name')}</th><th>${L('الإيميل','Email')}</th><th>${L('الدور','Role')}</th><th>${L('المناطق','Regions')}</th><th>${L('الحالة','Status')}</th><th></th></tr></thead><tbody>
+  ${UA.rows.map((u,i)=>`<tr style="${u.active?'':'opacity:.55'}"><td><b>${esc(u.full_name||'—')}</b>${u.id===SESSION.user.id?` <span class="badge info">${L('انت','you')}</span>`:''}</td><td class="ltr small">${esc(u.email)}</td>
+   <td><span class="badge ${u.role==='admin'?'bad':u.role==='leader'?'warn':'info'}">${roleName(u.role)}</span></td>
+   <td><div class="chips">${(u.regions||[]).map(r=>`<span class="chip">${esc(r)}</span>`).join('')||`<span class="small muted">${u.role==='technician'?L('ولا منطقة','none'):L('كل المناطق','all')}</span>`}</div></td>
+   <td>${u.active?(u.must_change_pw?`<span class="badge warn">${L('لسه ما غيّرش كلمة السر','temp password')}</span>`:`<span class="badge ok">${L('نشط','Active')}</span>`):`<span class="badge">${L('موقوف','Disabled')}</span>`}</td>
+   <td style="white-space:nowrap"><button class="btn sm" onclick="userModal(${i})">✎ ${L('تعديل','Edit')}</button></td></tr>`).join('')}</tbody></table></div>`}
+function userModal(i){const u=i!=null?UA.rows[i]:null;const rs=uniq([...regionsAll(),...((u&&u.regions)||[])]);const self=u&&u.id===SESSION.user.id;const pw=tempPw();
+  modal(u?L('تعديل مستخدم','Edit user'):L('إضافة مستخدم','Add user'),`<div class="form c2">
+   ${u?'':`<label class="full">${L('الإيميل','Email')}<input name="email" type="email" dir="ltr" required></label>`}
+   <label>${L('الاسم','Name')}<input name="full_name" value="${esc(u?u.full_name:'')}"></label>
+   <label>${L('الدور','Role')}<select name="role" ${self?'disabled':''}>${['technician','leader','admin'].map(r=>`<option value="${r}" ${(u?u.role:'technician')===r?'selected':''}>${roleName(r)}</option>`).join('')}</select></label>
+   <div class="full" style="grid-column:1/-1"><div class="small muted" style="margin-bottom:6px">${L('المناطق (الفني لازم يكون له منطقة واحدة على الأقل، وقائد الفريق من غير مناطق بيشوف الكل)','Regions (technicians need at least one; a leader with none sees all)')}</div>
+    <div class="chips" style="gap:10px">${rs.map(r=>`<label style="display:flex;gap:5px;align-items:center"><input type="checkbox" class="ureg" value="${esc(r)}" ${u&&(u.regions||[]).includes(r)?'checked':''}> ${esc(r)}</label>`).join('')}</div>
+    <input class="ureg-new" placeholder="${L('منطقة جديدة (اختياري)','New region (optional)')}" style="margin-top:8px"></div>
+   ${u?'':`<label class="full">${L('كلمة سر مؤقتة — ابعتها للفني، وهيغيّرها أول ما يدخل','Temporary password — give it to the user; they change it at first sign-in')}<input name="password" value="${pw}" dir="ltr" class="ltr" style="font-family:Consolas,monospace"></label>`}
+   ${u&&!self?`<label class="full"><span><input type="checkbox" name="active" ${u.active?'checked':''} style="vertical-align:middle"> ${L('الحساب نشط','Account active')}</span></label>`:''}
+  </div>${u&&!self?`<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" onclick="resetPw(${i})">🔑 ${L('كلمة سر مؤقتة جديدة','New temporary password')}</button><button class="btn sm danger" onclick="delUser(${i})">🗑 ${L('حذف الحساب','Delete account')}</button></div>`:''}`,
+  async()=>{const m=$('#modal');const regs=[...m.querySelectorAll('.ureg:checked')].map(x=>x.value);const nr=n0(m.querySelector('.ureg-new').value);if(nr&&!regs.includes(nr))regs.push(nr);
+    const g=n=>m.querySelector(`[name=${n}]`);const roleV=g('role').value;
+    if(roleV==='technician'&&!regs.length)return alert(L('اختار منطقة واحدة على الأقل للفني','Pick at least one region for a technician'));
+    const b=$('#mSave');b.disabled=true;
+    try{if(u){const patch={full_name:g('full_name').value.trim(),regions:regs};if(!self){patch.role=roleV;patch.active=g('active').checked}
+        const {error}=await SB.from('profiles').update(patch).eq('id',u.id);if(error)throw error;Object.assign(u,patch);toast(L('تم الحفظ','Saved'))}
+      else{const email=g('email').value.trim(),password=g('password').value;if(!email)throw new Error(L('اكتب الإيميل','Enter the email'));
+        await adminFn({action:'create',email,password,full_name:g('full_name').value.trim(),role:roleV,regions:regs});
+        closeModal();UA.rows=null;render();
+        modal(L('تم إنشاء الحساب','Account created'),`<p>${L('ابعت البيانات دي للمستخدم. أول ما يدخل هيطلب منه يغيّر كلمة السر.','Send these to the user. They will be asked to change the password at first sign-in.')}</p>
+          <pre class="ltr" style="background:var(--panel2);padding:12px;border-radius:8px;user-select:all">${esc(location.origin+location.pathname)}\n${esc(email)}\n${esc(password)}</pre>`);return}
+      closeModal();render()}catch(e){b.disabled=false;alert(e.message||e)}})}
+async function resetPw(i){const u=UA.rows[i];const pw=tempPw();if(!confirm(L(`عمل كلمة سر مؤقتة جديدة لـ ${u.email}؟`,`Set a new temporary password for ${u.email}?`)))return;
+  try{await adminFn({action:'reset_password',id:u.id,password:pw});u.must_change_pw=true;closeModal();render();
+    modal(L('كلمة سر مؤقتة','Temporary password'),`<pre class="ltr" style="background:var(--panel2);padding:12px;border-radius:8px;user-select:all">${esc(u.email)}\n${esc(pw)}</pre>`)}catch(e){alert(e.message)}}
+async function delUser(i){const u=UA.rows[i];if(!confirm(L(`حذف حساب ${u.email} نهائيًا؟ تعديلاته هتفضل في سجل التعديلات.`,`Permanently delete ${u.email}? Their edits stay in the audit log.`)))return;
+  try{await adminFn({action:'delete',id:u.id});closeModal();UA.rows=null;render();toast(L('تم حذف الحساب','Account deleted'))}catch(e){alert(e.message)}}
+
+/* ---- audit log page ---- */
+const AU={rows:null,loading:false,err:'',ent:'',q:'',user:''};
+async function loadAudit(){AU.loading=true;let q=SB.from('audit_log').select('*').order('at',{ascending:false}).limit(500);if(AU.ent)q=q.eq('entity',AU.ent);
+  const {data,error}=await q;AU.loading=false;AU.rows=error?[]:data;AU.err=error?error.message:'';render()}
+const ENT_T={sites:['موقع','Site'],assets:['وحدة UPS','UPS unit'],net_reports:['تقرير شبكة','Network report'],pm_reports:['تقرير PM','PM report'],pm_history:['سجل PM','PM history'],profiles:['مستخدم','User']};
+function auditTarget(r){const x=r.after||r.before||{};const site=DB.sites.find(s=>s.id===(r.site_id||x.site_id));const sn=site?site.name:(x.name||r.site_id||'');
+  if(r.entity==='assets'||r.entity==='pm_reports'||r.entity==='pm_history'){const aid=x.asset_id||x.id;const loc=findAsset(aid);return `${sn} · UPS ${loc?loc.a.upsSn:((x.data||{}).upsSn||'')}${r.entity==='pm_history'?' · '+(x.visit_date||''):''}`}
+  if(r.entity==='profiles')return x.email||'';return sn}
+function auditChanges(r){if(r.action!=='UPDATE')return [];const out=[];const skip=['updated_at','updated_by','created_at','saved_at'];
+  const cmp=(X,Y,pre,depth)=>{Object.keys({...(X||{}),...(Y||{})}).forEach(k=>{if(skip.includes(k))return;const a=(X||{})[k],b=(Y||{})[k];if(JSON.stringify(a)===JSON.stringify(b))return;
+    if(a&&b&&typeof a==='object'&&typeof b==='object'&&!Array.isArray(a)&&depth<4)cmp(a,b,pre+k+'.',depth+1);else out.push([(pre+k).replace(/^data\./,''),a,b])})};
+  cmp(r.before,r.after,'',0);return out}
+const shortV=v=>{if(v==null||v==='')return '∅';const s=typeof v==='object'?JSON.stringify(v):String(v);return s.length>60?s.slice(0,57)+'…':s};
+function viewAudit(v){$('#title').textContent=L('سجل التعديلات','Audit log');
+  if(!AU.rows){v.innerHTML=`<div class="empty">${L('جاري التحميل…','Loading…')}</div>`;if(!AU.loading)loadAudit();return}
+  const q=AU.q.toLowerCase();const users=uniq(AU.rows.map(r=>r.user_email||''));
+  const rows=AU.rows.filter(r=>(!AU.user||r.user_email===AU.user)&&(!q||(auditTarget(r)+' '+(r.user_email||'')+' '+JSON.stringify(auditChanges(r))).toLowerCase().includes(q)));
+  v.innerHTML=`<div class="filters"><input type="search" placeholder="${L('بحث بالموقع أو الحقل…','Search site or field…')}" value="${esc(AU.q)}" oninput="AU.q=this.value;rerenderKeepFocus(this)">
+   <select onchange="AU.ent=this.value;AU.rows=null;render()"><option value="">${L('كل الأنواع','All types')}</option>${Object.entries(ENT_T).map(([k,t])=>`<option value="${k}" ${AU.ent===k?'selected':''}>${L(t[0],t[1])}</option>`).join('')}</select>
+   <select onchange="AU.user=this.value;render()">${selOpts(users,AU.user,L('كل المستخدمين','All users'))}</select>
+   <span style="flex:1"></span><span class="small muted">${L('آخر 500 تعديل','Last 500 changes')}</span><button class="btn" onclick="AU.rows=null;render()">⟳</button></div>
+  ${AU.err?`<div class="warnbox">${esc(AU.err)}</div>`:''}
+  <div class="tbl"><table><thead><tr><th>${L('الوقت','Time')}</th><th>${L('المستخدم','User')}</th><th>${L('العملية','Action')}</th><th>${L('النوع','Type')}</th><th>${L('على','Target')}</th><th>${L('التغييرات','Changes')}</th></tr></thead><tbody>
+  ${rows.map(r=>{const ch=auditChanges(r);return `<tr><td class="ltr small" style="white-space:nowrap">${esc(new Date(r.at).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}))}</td><td class="small ltr">${esc(r.user_email||'—')}</td>
+    <td><span class="badge ${r.action==='DELETE'?'bad':r.action==='INSERT'?'ok':'info'}">${r.action==='DELETE'?L('حذف','Deleted'):r.action==='INSERT'?L('إضافة','Added'):L('تعديل','Changed')}</span></td>
+    <td class="small">${L(...(ENT_T[r.entity]||[r.entity,r.entity]))}</td><td class="small">${esc(auditTarget(r))}</td>
+    <td class="chg ltr" style="white-space:normal;min-width:260px">${ch.slice(0,6).map(([k,a,b])=>`<div><b>${esc(k)}</b>: <del>${esc(shortV(a))}</del> → <ins>${esc(shortV(b))}</ins></div>`).join('')}${ch.length>6?`<div class="muted">+${ch.length-6}</div>`:''}</td></tr>`}).join('')||`<tr><td colspan="6" class="empty">${L('مفيش تعديلات','No changes')}</td></tr>`}</tbody></table></div>`}
+
+/* ================= Urdu / Chinese UI text (keyed by the English text; report forms stay in English) ================= */
+const TRX=[
+["Dashboard","ڈیش بورڈ","仪表板"],["Sites","سائٹس","站点"],["UPS Units","UPS یونٹس","UPS 设备"],["PM Schedule","PM شیڈول","PM 计划"],["Reports","رپورٹس","报告"],
+["Corrective Plan","اصلاحی منصوبہ","整改计划"],["Data & Quality","ڈیٹا اور معیار","数据与质量"],["Users","صارفین","用户"],["Audit log","تبدیلیوں کا ریکارڈ","修改记录"],
+["Technician","ٹیکنیشن","技术员"],["Team Leader","ٹیم لیڈر","组长"],["Admin","ایڈمن","管理员"],["No access","رسائی نہیں","无权限"],
+["Sign in","سائن ان","登录"],["Sign out","سائن آؤٹ","退出"],["Email","ای میل","邮箱"],["Password","پاس ورڈ","密码"],["Wrong email or password","ای میل یا پاس ورڈ غلط ہے","邮箱或密码错误"],
+["No internet connection","انٹرنیٹ کنکشن نہیں","无网络连接"],["Accounts are created by an admin. Ask yours if you do not have one.","اکاؤنٹ ایڈمن بناتا ہے۔ اگر آپ کا اکاؤنٹ نہیں ہے تو ایڈمن سے رابطہ کریں۔","账号由管理员创建。如没有账号，请联系管理员。"],
+["Choose a new password","نیا پاس ورڈ منتخب کریں","设置新密码"],["First sign-in, or an admin set a temporary password. Choose your own.","یہ پہلا لاگ ان ہے یا ایڈمن نے عارضی پاس ورڈ دیا ہے۔ اپنا پاس ورڈ منتخب کریں۔","首次登录或管理员设置了临时密码，请设置您自己的密码。"],
+["New password","نیا پاس ورڈ","新密码"],["Repeat it","دوبارہ لکھیں","再次输入"],["Save & continue","محفوظ کریں اور جاری رکھیں","保存并继续"],["At least 8 characters","کم از کم 8 حروف","至少 8 个字符"],
+["Passwords do not match","پاس ورڈ ایک جیسے نہیں","两次密码不一致"],["Password changed","پاس ورڈ تبدیل ہو گیا","密码已修改"],["Change password","پاس ورڈ تبدیل کریں","修改密码"],
+["Account disabled","اکاؤنٹ بند ہے","账号已停用"],["An admin disabled this account. Contact them if this is a mistake.","ایڈمن نے یہ اکاؤنٹ بند کیا ہے۔ اگر یہ غلطی ہے تو ان سے رابطہ کریں۔","管理员已停用此账号，如有误请联系管理员。"],
+["Account not set up","اکاؤنٹ تیار نہیں","账号未设置"],["This account has no access to the app. Contact an admin.","اس اکاؤنٹ کو ایپ تک رسائی نہیں۔ ایڈمن سے رابطہ کریں۔","此账号无权使用本应用，请联系管理员。"],
+["Cannot reach the server","سرور تک رسائی نہیں","无法连接服务器"],["Open the app once while online so it can load; after that it works offline.","ایک بار انٹرنیٹ کے ساتھ ایپ کھولیں، اس کے بعد یہ آف لائن بھی چلے گی۔","请先在联网状态下打开一次，之后可离线使用。"],
+["Retry","دوبارہ کوشش","重试"],["Loading…","لوڈ ہو رہا ہے…","加载中…"],["Loading data…","ڈیٹا لوڈ ہو رہا ہے…","正在加载数据…"],
+["No sites in your regions","آپ کے علاقوں میں کوئی سائٹ نہیں","您的区域内没有站点"],["Ask an admin to assign your regions.","ایڈمن سے اپنے علاقے مقرر کروائیں۔","请让管理员为您分配区域。"],
+["Synced","ہم آہنگ","已同步"],["Syncing…","ہم آہنگی جاری…","同步中…"],["Offline","آف لائن","离线"],["pending","زیر التوا","待上传"],["Connection error","کنکشن کی خرابی","连接错误"],["Refresh","ریفریش","刷新"],
+["All regions","تمام علاقے","所有区域"],["Region","علاقہ","区域"],["Regions","علاقے","区域"],
+["Welcome","خوش آمدید","欢迎"],["Welcome to the tracking dashboard","ٹریکنگ ڈیش بورڈ میں خوش آمدید","欢迎使用跟踪仪表板"],
+["Track the PM & CM plan and link every site to its UPS, network, PDU and grounding verification report","PM اور CM منصوبے کو ٹریک کریں اور ہر سائٹ کو اس کی UPS، نیٹ ورک، PDU اور گراؤنڈنگ رپورٹ سے جوڑیں","跟踪 PM 和 CM 计划，并将每个站点与其 UPS、网络、PDU 和接地检查报告关联"],
+["Add new site","نئی سائٹ شامل کریں","添加新站点"],["New site","نئی سائٹ","新站点"],["Edit site","سائٹ میں ترمیم","编辑站点"],["Delete site","سائٹ حذف کریں","删除站点"],["Site deleted","سائٹ حذف ہو گئی","站点已删除"],
+["Site","سائٹ","站点"],["Site name","سائٹ کا نام","站点名称"],["Category","زمرہ","类别"],["All categories","تمام زمرے","所有类别"],["Sites by category","زمرہ کے لحاظ سے سائٹس","按类别统计站点"],
+["Click a category to see its sites","سائٹس دیکھنے کے لیے زمرہ پر کلک کریں","点击类别查看站点"],["View sites →","سائٹس دیکھیں ←","查看站点 →"],["sites","سائٹس","个站点"],["units","یونٹس","台设备"],
+["UPS units","UPS یونٹس","UPS 设备"],["UPS count","UPS تعداد","UPS 数量"],["PM completion","PM تکمیل","PM 完成率"],["Network verification","نیٹ ورک تصدیق","网络核查"],["PM service reports","PM سروس رپورٹس","PM 服务报告"],
+["Open corrective items","کھلے اصلاحی نکات","未关闭整改项"],["PM overdue","PM تاخیر","PM 逾期"],["UPS alarms","UPS الارم","UPS 告警"],["closed","بند","已关闭"],["Closed","بند","已关闭"],["open","کھلا","未关闭"],["Open","کھلا","未关闭"],
+["complete","مکمل","已完成"],["started","شروع","已开始"],["total","کل","合计"],["of","میں سے","/"],["draft","مسودہ","草稿"],["Draft","مسودہ","草稿"],["Completed","مکمل","已完成"],["completed","مکمل","已完成"],
+["Progress by region","علاقے کے لحاظ سے پیش رفت","各区域进度"],["green = PM · teal = Checklist","سبز = PM · فیروزی = Checklist","绿色 = PM · 青色 = Checklist"],["Overall","مجموعی","总体"],["Remaining","باقی","剩余"],
+["By category","زمرہ کے لحاظ سے","按类别"],["Monthly PM (units)","ماہانہ PM (یونٹس)","每月 PM（台）"],["No PM dates","کوئی PM تاریخ نہیں","无 PM 日期"],["Engineers","انجینئرز","工程师"],
+["View all","سب دیکھیں","查看全部"],["No open items 👍","کوئی کھلا نکتہ نہیں 👍","没有未关闭项 👍"],["Units in alarm","الارم والے یونٹس","告警设备"],["No alarms 👍","کوئی الارم نہیں 👍","无告警 👍"],
+["Most frequent issues","سب سے زیادہ مسائل","最常见问题"],["open items","کھلے نکات","未关闭项"],["Open items by region","علاقے کے لحاظ سے کھلے نکات","各区域未关闭项"],
+["Recent sites","حالیہ سائٹس","最近站点"],["All sites","تمام سائٹس","所有站点"],["Quick start to open a site report","سائٹ رپورٹ کھولنے کا فوری راستہ","快速打开站点报告"],["Report","رپورٹ","报告"],["Last visit","آخری دورہ","最近巡检"],
+["Open","کھولیں","打开"],["Create","بنائیں","创建"],["Create report","رپورٹ بنائیں","创建报告"],["Open report","رپورٹ کھولیں","打开报告"],
+["Search name or engineer…","نام یا انجینئر تلاش کریں…","搜索名称或工程师…"],["Search all fields…","تمام فیلڈز میں تلاش…","搜索所有字段…"],["Search…","تلاش…","搜索…"],
+["Quick search site or unit… ( / )","سائٹ یا یونٹ تلاش کریں… ( / )","快速搜索站点或设备… ( / )"],["No results","کوئی نتیجہ نہیں","无结果"],["Clear filters","فلٹر صاف کریں","清除筛选"],
+["Site details","سائٹ کی تفصیل","站点详情"],["Site not found","سائٹ نہیں ملی","未找到站点"],["Back","واپس","返回"],["Log PM visit","PM دورہ درج کریں","登记 PM 巡检"],["Print","پرنٹ","打印"],
+["Add UPS","UPS شامل کریں","添加 UPS"],["Alarms","الارم","告警"],["no status","کوئی حالت نہیں","无状态"],["Network form","نیٹ ورک فارم","网络表单"],["Network","نیٹ ورک","网络"],
+["UPS Connected Network Devices Verification","UPS سے منسلک نیٹ ورک آلات کی تصدیق","UPS 连接网络设备核查"],["Updated","اپ ڈیٹ","更新于"],["network devices","نیٹ ورک آلات","网络设备"],
+["Not created yet — covers connected devices, PDU summary, cascading and grounding.","ابھی نہیں بنی — منسلک آلات، PDU، کیسکیڈنگ اور گراؤنڈنگ پر مشتمل۔","尚未创建 — 包括连接设备、PDU 汇总、级联和接地。"],
+["Site corrective plan","سائٹ اصلاحی منصوبہ","站点整改计划"],["No items","کوئی نکتہ نہیں","无项目"],["No units","کوئی یونٹ نہیں","无设备"],["PM report","PM رپورٹ","PM 报告"],["Print all PM reports","تمام PM رپورٹس پرنٹ کریں","打印全部 PM 报告"],
+["UPS #","UPS نمبر","UPS 编号"],["Building","عمارت","楼宇"],["Floor","منزل","楼层"],["Room","کمرہ","机房"],["Size","گنجائش","容量"],["Type","قسم","类型"],["Backup time","بیک اپ وقت","备电时间"],
+["Input power","ان پٹ پاور","输入电源"],["Load ratio","لوڈ تناسب","负载率"],["UPS status","UPS حالت","UPS 状态"],["PM status","PM حالت","PM 状态"],["PM date","PM تاریخ","PM 日期"],
+["Engineer","انجینئر","工程师"],["IT responsible","IT ذمہ دار","IT 负责人"],["Remarks","ریمارکس","备注"],["Status","حالت","状态"],
+["All engineers","تمام انجینئرز","所有工程师"],["Any status","کوئی بھی حالت","任意状态"],["OK","ٹھیک","正常"],["Alarm","الارم","告警"],["Unknown","نامعلوم","未知"],["All","سب","全部"],["Done","مکمل","已完成"],["Pending","زیر التوا","待处理"],
+["Location & equipment","مقام اور آلات","位置与设备"],["Readings","ریڈنگز","读数"],["Preventive maintenance","احتیاطی دیکھ بھال","预防性维护"],["Mark PM done today","آج PM مکمل نشان زد کریں","标记今天完成 PM"],
+["Source row","ماخذ قطار","来源行"],["Delete","حذف","删除"],["Delete this unit?","یہ یونٹ حذف کریں؟","删除此设备？"],["Deleted","حذف ہو گیا","已删除"],["Save","محفوظ کریں","保存"],["Saved","محفوظ ہو گیا","已保存"],["Cancel","منسوخ","取消"],
+["Enter a site name","سائٹ کا نام لکھیں","请输入站点名称"],["Log site PM visit","سائٹ PM دورہ درج کریں","登记站点 PM 巡检"],["Date","تاریخ","日期"],["Also mark Checklist done","Checklist بھی مکمل نشان زد کریں","同时标记 Checklist 完成"],
+["Selected units get PM = Done, the PM date, and the engineer (if empty).","منتخب یونٹس پر PM = Done، تاریخ اور انجینئر (اگر خالی ہو) لگ جائے گا۔","所选设备将标记 PM 完成、PM 日期和工程师（如为空）。"],
+["Upcoming PM","آنے والا PM","即将到期的 PM"],["PM interval","PM وقفہ","PM 周期"],["mo","ماہ","个月"],["Overdue","تاخیر شدہ","已逾期"],["Never done","کبھی نہیں ہوا","从未执行"],["Done, no date","ہوا، تاریخ نہیں","已完成，无日期"],
+["never done","کبھی نہیں ہوا","从未执行"],["Last PM","آخری PM","上次 PM"],["Next due","اگلی تاریخ","下次到期"],["Done today","آج مکمل","今天完成"],["today","آج","今天"],
+["Search site, UPS # or engineer…","سائٹ، UPS نمبر یا انجینئر تلاش کریں…","搜索站点、UPS 编号或工程师…"],["No units for this filter","اس فلٹر کے لیے کوئی یونٹ نہیں","此筛选下无设备"],
+["Upcoming and overdue preventive maintenance","آنے والی اور تاخیر شدہ احتیاطی دیکھ بھال","即将到期和逾期的预防性维护"],
+["Network devices verification (per site)","نیٹ ورک آلات کی تصدیق (فی سائٹ)","网络设备核查（每个站点）"],["PM service report — iMagic (per UPS)","PM سروس رپورٹ — iMagic (فی UPS)","PM 服务报告 — iMagic（每台 UPS）"],
+["Network verification — completed","نیٹ ورک تصدیق — مکمل","网络核查 — 已完成"],["PM reports — completed","PM رپورٹس — مکمل","PM 报告 — 已完成"],["Corrective plan →","اصلاحی منصوبہ ←","整改计划 →"],
+["None","کوئی نہیں","无"],["Report date","رپورٹ کی تاریخ","报告日期"],["Network devices","نیٹ ورک آلات","网络设备"],["Open items","کھلے نکات","未关闭项"],["Showing first 300 — use search/filters","پہلے 300 دکھائے جا رہے ہیں — تلاش/فلٹر استعمال کریں","仅显示前 300 条 — 请使用搜索/筛选"],
+["Save draft","مسودہ محفوظ کریں","保存草稿"],["Save & complete","محفوظ اور مکمل کریں","保存并完成"],["Print / PDF","پرنٹ / PDF","打印 / PDF"],["New","نیا","新建"],["Unsaved changes","غیر محفوظ تبدیلیاں","未保存的更改"],
+["Report saved as completed","رپورٹ مکمل کے طور پر محفوظ","报告已保存为完成"],[" — unit PM status updated"," — یونٹ کی PM حالت اپ ڈیٹ"," — 设备 PM 状态已更新"],["Draft saved","مسودہ محفوظ","草稿已保存"],
+["Delete this report? (undoable)","یہ رپورٹ حذف کریں؟ (واپس ہو سکتا ہے)","删除此报告？（可撤销）"],["Report deleted","رپورٹ حذف ہو گئی","报告已删除"],["Closed","بند","已关闭"],["Delete row","قطار حذف کریں","删除行"],
+["Unsaved report changes. Save as draft?","رپورٹ میں غیر محفوظ تبدیلیاں ہیں۔ مسودہ محفوظ کریں؟","报告有未保存的更改，保存为草稿？"],["Save changes before exporting?","ایکسپورٹ سے پہلے تبدیلیاں محفوظ کریں؟","导出前保存更改？"],
+["Unit not found","یونٹ نہیں ملا","未找到设备"],["PM Service Report","PM سروس رپورٹ","PM 服务报告"],["items","نکات","项"],["New PM cycle","نیا PM دور","新 PM 周期"],
+["Keeps this report in history and opens a new one for the next visit","یہ رپورٹ تاریخ میں رکھ کر اگلے دورے کے لیے نئی کھولتا ہے","将此报告存入历史，并为下次巡检新建报告"],
+["Auto-fill from sections","حصوں سے خودکار بھریں","根据各部分自动填写"],["Summary filled — review before saving","خلاصہ بھر دیا گیا — محفوظ کرنے سے پہلے دیکھ لیں","摘要已填写 — 保存前请检查"],
+["Readings outside the accepted range turn red and are added to the corrective plan automatically.","قبول شدہ حد سے باہر ریڈنگ سرخ ہو جاتی ہے اور خود بخود اصلاحی منصوبے میں شامل ہو جاتی ہے۔","超出允许范围的读数会变红，并自动加入整改计划。"],
+["Accepted: ","قابل قبول: ","允许范围："],["Reading history for this unit","اس یونٹ کی ریڈنگ تاریخ","此设备的读数历史"],["completed visits","مکمل دورے","次已完成巡检"],["current","موجودہ","当前"],["sheet","شیٹ","表格"],
+["Trend","رجحان","趋势"],["View","دیکھیں","查看"],
+["Each \"Save & complete\" records the readings here. On the next visit press \"New PM cycle\" to start a new report while the old one stays in history.","ہر \"محفوظ اور مکمل\" پر ریڈنگز یہاں درج ہوتی ہیں۔ اگلے دورے پر \"نیا PM دور\" دبائیں۔","每次“保存并完成”都会记录读数。下次巡检时点击“新 PM 周期”开始新报告，旧报告保留在历史中。"],
+["Save the current report first","پہلے موجودہ رپورٹ محفوظ کریں","请先保存当前报告"],["Report kept in history — start the new one","رپورٹ تاریخ میں محفوظ — نئی شروع کریں","报告已存入历史 — 开始新报告"],
+["Start a new PM cycle for this unit?\nThe current report is kept in the reading history and a new report opens with the device details only.","اس یونٹ کے لیے نیا PM دور شروع کریں؟\nموجودہ رپورٹ تاریخ میں رہے گی اور صرف آلے کی تفصیل کے ساتھ نئی رپورٹ کھلے گی۔","为此设备开始新的 PM 周期？\n当前报告将保留在读数历史中，新报告只带入设备信息。"],
+["Past PM report","پرانی PM رپورٹ","历史 PM 报告"],["Report not found","رپورٹ نہیں ملی","未找到报告"],["Delete from history","تاریخ سے حذف کریں","从历史中删除"],["Delete this visit from history? (undoable)","یہ دورہ تاریخ سے حذف کریں؟ (واپس ہو سکتا ہے)","从历史中删除此次巡检？（可撤销）"],
+["Print all site PM reports","سائٹ کی تمام PM رپورٹس پرنٹ کریں","打印站点全部 PM 报告"],["No PM reports for this site yet","اس سائٹ کی ابھی کوئی PM رپورٹ نہیں","此站点暂无 PM 报告"],["All site PM reports in one document","سائٹ کی تمام PM رپورٹس ایک دستاویز میں","站点全部 PM 报告合并为一个文件"],
+["Add photos","تصاویر شامل کریں","添加照片"],["Caption","کیپشن","说明"],["Delete photo?","تصویر حذف کریں؟","删除照片？"],["Photo not on this device","تصویر اس ڈیوائس پر نہیں","照片不在此设备上"],
+["Photos are resized automatically and saved with the report and in the backup.","تصاویر خود بخود چھوٹی ہو کر رپورٹ کے ساتھ محفوظ ہوتی ہیں۔","照片会自动压缩，并随报告和备份一起保存。"],
+["Signature","دستخط","签名"],["Click to sign","دستخط کے لیے کلک کریں","点击签名"],["Clear","صاف کریں","清除"],["Remove","ہٹائیں","移除"],["Draw the signature first","پہلے دستخط کریں","请先签名"],
+["Sign inside the box with the mouse or your finger","ماؤس یا انگلی سے خانے میں دستخط کریں","请用鼠标或手指在框内签名"],
+["Corrective Plan + UPS Connected Network Devices Verification","اصلاحی منصوبہ + UPS نیٹ ورک آلات کی تصدیق","整改计划 + UPS 连接网络设备核查"],["Items are collected automatically from network and PM reports","نکات نیٹ ورک اور PM رپورٹس سے خود بخود جمع ہوتے ہیں","项目会自动从网络和 PM 报告中汇总"],
+["Sites with open items","کھلے نکات والی سائٹس","有未关闭项的站点"],["By source","ماخذ کے لحاظ سے","按来源"],["Source","ماخذ","来源"],["Issue","مسئلہ","问题"],["Corrective action","اصلاحی اقدام","整改措施"],["Contractor response","ٹھیکیدار کا جواب","承包商回复"],
+["No items for this filter","اس فلٹر کے لیے کوئی نکتہ نہیں","此筛选下无项目"],["No items yet — they appear automatically from cascading, missing grounding, PDU free ports < 4, or Failed PM checks.","ابھی کوئی نکتہ نہیں — کیسکیڈنگ، گراؤنڈنگ، PDU پورٹس یا ناکام PM سے خود بخود آئیں گے۔","暂无项目 — 级联、接地缺失、PDU 空闲端口 < 4 或 PM 检查不合格时会自动出现。"],
+["Item closed","نکتہ بند","已关闭"],["Reopened","دوبارہ کھولا","已重新打开"],["Open items collected from all reports","تمام رپورٹس سے جمع کھلے نکات","汇总自所有报告的未关闭项"],
+["Backup & import","بیک اپ اور امپورٹ","备份与导入"],["Export JSON backup","JSON بیک اپ ایکسپورٹ","导出 JSON 备份"],["Import file","فائل امپورٹ","导入文件"],["Import sites & units from Excel / CSV","Excel / CSV سے سائٹس اور یونٹس امپورٹ","从 Excel / CSV 导入站点和设备"],
+["All data Excel","تمام ڈیٹا Excel","全部数据 Excel"],["Clear all data","تمام ڈیٹا صاف کریں","清除全部数据"],["or drop a JSON file here","یا JSON فائل یہاں چھوڑیں","或将 JSON 文件拖到这里"],["Export Excel","Excel ایکسپورٹ","导出 Excel"],["Backup","بیک اپ","备份"],
+["Data is stored in the central database; every change is recorded with its author in the audit log.","ڈیٹا مرکزی ڈیٹا بیس میں ہے؛ ہر تبدیلی کرنے والے کے نام کے ساتھ ریکارڈ ہوتی ہے۔","数据存储在中央数据库中，每次修改都会连同修改人记录在修改记录里。"],
+["Clean & normalize","صفائی اور یکسانیت","清理与规范化"],["Apply cleanup","صفائی لاگو کریں","执行清理"],["Can be undone","واپس ہو سکتا ہے","可撤销"],["Needs manual review","دستی جائزہ درکار","需要人工检查"],["Nothing to review 👍","جائزے کے لیے کچھ نہیں 👍","无需检查 👍"],["Fix","درست کریں","修正"],
+["Backup, import and data quality","بیک اپ، امپورٹ اور ڈیٹا کا معیار","备份、导入与数据质量"],["Undo","واپس","撤销"],["Undone","واپس کر دیا","已撤销"],["Install app","ایپ انسٹال کریں","安装应用"],["App installed 👍","ایپ انسٹال ہو گئی 👍","应用已安装 👍"],
+["Excel exported","Excel ایکسپورٹ ہو گیا","Excel 已导出"],["Backup exported","بیک اپ ایکسپورٹ ہو گیا","备份已导出"],["No data","کوئی ڈیٹا نہیں","无数据"],["No data yet","ابھی کوئی ڈیٹا نہیں","暂无数据"],
+["Only admins can import","صرف ایڈمن امپورٹ کر سکتا ہے","只有管理员可以导入"],["Import from Excel","Excel سے امپورٹ","从 Excel 导入"],["Import","امپورٹ","导入"],["Map columns","کالم ملائیں","映射列"],["Header row","ہیڈر قطار","标题行"],
+["site column found","سائٹ کالم مل گیا","已找到站点列"],["pick the site column","سائٹ کالم منتخب کریں","请选择站点列"],["Pick the site name column","سائٹ کے نام کا کالم منتخب کریں","请选择站点名称列"],["Result","نتیجہ","结果"],["new sites","نئی سائٹس","个新站点"],["new units","نئے یونٹس","台新设备"],["units updated","یونٹس اپ ڈیٹ","台设备已更新"],["values","قدریں","个值"],
+["rows","قطاریں","行"],["rows without a site skipped","بغیر سائٹ کی قطاریں چھوڑ دی گئیں","无站点的行已跳过"],["sheet name","شیٹ کا نام","工作表名称"],["none","کوئی نہیں","无"],
+["Existing data is kept: sites match by name and units by UPS #. New items are added and changed values updated.","موجودہ ڈیٹا محفوظ رہتا ہے: سائٹس نام سے اور یونٹس UPS نمبر سے ملتے ہیں۔","现有数据会保留：站点按名称匹配，设备按 UPS 编号匹配；新增项目会添加，变化的值会更新。"],
+["The file is empty","فائل خالی ہے","文件为空"],["Could not read the file: ","فائل نہیں پڑھی جا سکی: ","无法读取文件："],["Not valid JSON","درست JSON نہیں","不是有效的 JSON"],
+["Last backup","آخری بیک اپ","上次备份"],["Last edit","آخری ترمیم","上次修改"],["Back up now","ابھی بیک اپ کریں","立即备份"],["Remind me tomorrow","کل یاد دلائیں","明天提醒我"],["Enable auto-save","خودکار محفوظ فعال کریں","启用自动保存"],
+["Users","صارفین","用户"],["Technician accounts, roles and regions","ٹیکنیشن اکاؤنٹس، کردار اور علاقے","技术员账号、角色和区域"],["Add user","صارف شامل کریں","添加用户"],["Edit user","صارف میں ترمیم","编辑用户"],["Name","نام","姓名"],["Role","کردار","角色"],
+["Disabled","بند","已停用"],["Active","فعال","有效"],["temp password","عارضی پاس ورڈ","临时密码"],["you","آپ","您"],["all","سب","全部"],["Edit","ترمیم","编辑"],["Account active","اکاؤنٹ فعال","账号有效"],
+["Technicians see and edit their regions only. Team leaders also add/delete units and sites in their regions. Admins can do everything.","ٹیکنیشن صرف اپنے علاقے دیکھتا اور ترمیم کرتا ہے۔ ٹیم لیڈر اپنے علاقے میں یونٹس اور سائٹس بھی شامل/حذف کر سکتا ہے۔ ایڈمن سب کچھ کر سکتا ہے۔","技术员只能查看和编辑自己区域的数据；组长还可以在其区域内添加/删除设备和站点；管理员拥有全部权限。"],
+["Regions (technicians need at least one; a leader with none sees all)","علاقے (ٹیکنیشن کے لیے کم از کم ایک؛ بغیر علاقے کا لیڈر سب دیکھتا ہے)","区域（技术员至少一个；未设区域的组长可查看全部）"],["New region (optional)","نیا علاقہ (اختیاری)","新区域（可选）"],
+["Temporary password — give it to the user; they change it at first sign-in","عارضی پاس ورڈ — صارف کو دیں؛ وہ پہلی بار لاگ ان پر تبدیل کرے گا","临时密码 — 交给用户，首次登录时需修改"],["Pick at least one region for a technician","ٹیکنیشن کے لیے کم از کم ایک علاقہ منتخب کریں","请为技术员至少选择一个区域"],
+["Enter the email","ای میل لکھیں","请输入邮箱"],["Account created","اکاؤنٹ بن گیا","账号已创建"],["Send these to the user. They will be asked to change the password at first sign-in.","یہ معلومات صارف کو بھیجیں۔ پہلی بار لاگ ان پر پاس ورڈ تبدیل کرنا ہوگا۔","请将以下信息发给用户，首次登录时需修改密码。"],
+["New temporary password","نیا عارضی پاس ورڈ","新临时密码"],["Temporary password","عارضی پاس ورڈ","临时密码"],["Delete account","اکاؤنٹ حذف کریں","删除账号"],["Account deleted","اکاؤنٹ حذف ہو گیا","账号已删除"],
+["Who changed what, and when","کس نے کیا اور کب تبدیل کیا","谁在何时修改了什么"],["Search site or field…","سائٹ یا فیلڈ تلاش کریں…","搜索站点或字段…"],["All types","تمام اقسام","所有类型"],["All users","تمام صارفین","所有用户"],["Last 500 changes","آخری 500 تبدیلیاں","最近 500 条修改"],
+["Time","وقت","时间"],["User","صارف","用户"],["Action","عمل","操作"],["Target","ہدف","对象"],["Changes","تبدیلیاں","修改内容"],["Deleted","حذف","删除"],["Added","شامل","新增"],["Changed","تبدیل","修改"],["No changes","کوئی تبدیلی نہیں","无修改"],
+["UPS unit","UPS یونٹ","UPS 设备"],["Network report","نیٹ ورک رپورٹ","网络报告"],["PM history","PM تاریخ","PM 历史"],
+["Site units, reports and corrective plan","سائٹ یونٹس، رپورٹس اور اصلاحی منصوبہ","站点设备、报告和整改计划"],["All sites and their maintenance status","تمام سائٹس اور ان کی دیکھ بھال کی حالت","所有站点及维护状态"],["All UPS units with filters and export","تمام UPS یونٹس، فلٹر اور ایکسپورٹ کے ساتھ","全部 UPS 设备（可筛选和导出）"],
+["Network verification and PM service reports","نیٹ ورک تصدیق اور PM سروس رپورٹس","网络核查和 PM 服务报告"],["From the visit history","دوروں کی تاریخ سے","来自巡检历史"],["Huawei iMagic UPS — PM Service Report","Huawei iMagic UPS — PM سروس رپورٹ","Huawei iMagic UPS — PM 服务报告"],
+["Yes","ہاں","是"],["No","نہیں","否"],["N/A","N/A","不适用"],["Failed","ناکام","不合格"],["Abnormal","غیر معمولی","异常"],
+["Start by importing your backup file","بیک اپ فائل امپورٹ کر کے شروع کریں","请先导入备份文件"],["Choose file","فائل منتخب کریں","选择文件"],
+["A report has unsaved changes. Sign out?","رپورٹ میں غیر محفوظ تبدیلیاں ہیں۔ سائن آؤٹ کریں؟","报告有未保存的更改，确定退出？"],
+["Auto-save to a file","فائل میں خودکار محفوظ","自动保存到文件"],["Not enabled","فعال نہیں","未启用"],["Save now","ابھی محفوظ کریں","立即保存"],["Change file","فائل بدلیں","更换文件"],["Stop","روکیں","停止"],["Resume","دوبارہ شروع","继续"],["Pick another file","دوسری فائل منتخب کریں","选择其他文件"],["Choose auto-save file","خودکار محفوظ فائل منتخب کریں","选择自动保存文件"]
+];
+var TR={ur:{},zh:{}};TRX.forEach(([e,u,z])=>{TR.ur[e]=u;TR.zh[e]=z});
+
+render();afInit();if(CLOUD)cloudInit();
 </script>
 </body>
 </html>

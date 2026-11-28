@@ -1,7 +1,8 @@
-/* PM & CM Tracker — offline support.
+/* PM & CM Tracker â€” offline support.
    Pages: network first (so updates arrive as soon as you're online), cached copy when offline.
    Other files: cache first. Bump VERSION when publishing a new release. */
-const VERSION = 'pmcm-v1';
+const VERSION = 'pmcm-v5';
+const LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -16,6 +17,13 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   const req = e.request;
+  if (req.method === 'GET' && req.url === LIB) {   // database library: keep a copy for offline use
+    e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
+      if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
+      return res;
+    })));
+    return;
+  }
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   if (req.mode === 'navigate') {
     e.respondWith(fetch(req)
