@@ -28,7 +28,7 @@ if(/^https?:$/.test(location.protocol)){
       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})}).catch(()=>{}));
   }
 }
-const APP_VER='v15';
+const APP_VER='v16';
 </script>
 <style>
 :root{
@@ -688,15 +688,12 @@ function viewSite(v,id){
     <button class="btn" onclick="bulkPM('${sid}')">✔ ${L('تسجيل زيارة PM','Log PM visit')}</button>
     <button class="btn" onclick="window.print()">⎙ ${L('طباعة','Print')}</button>
     ${s.assets.some(a=>pmRep(a.id))?`<a class="btn" href="#/pmprint/${hid}">⎙ ${L('طباعة كل تقارير PM','Print all PM reports')}</a>`:''}
+    <button class="btn" onclick="siteNetImport('${sid}')">⤒ ${L('استيراد تقارير الشبكة (Excel)','Import network reports (Excel)')}</button>
+    ${nr?`<a class="btn ghost" href="#/netreport/${hid}">${L('تقرير الشبكة القديم','Old network report')}</a>`:''}
     <button class="btn pri" onclick="editAsset('${sid}')" ${can.addAsset()?'':'hidden'}>＋ ${L('إضافة UPS','Add UPS')}</button></div>
   <div class="grid kpis">${kpi('UPS',st.n,`${fmt(Math.round(st.kv))} kVA`)}${kpi('PM',st.pmP+'%',`${st.pm}/${st.n}`,'ok')}${kpi('Checklist',st.ckP+'%',`${st.ck}/${st.n}`)}${kpi(L('نموذج الشبكة','Network form'),pct(st.nf,st.nfApp)+'%',`${st.nf}/${st.nfApp}`)}${kpi(L('إنذارات','Alarms'),st.al,`${st.unk} ${L('بدون حالة','no status')}`,st.al?'bad':'')}${kpi(L('آخر زيارة','Last visit'),st.last?fmtDate(st.last):'—',esc(st.engs.join(', ')||'—'))}</div>
-  <div class="grid half no-print" style="margin-top:16px">
-    <div class="card"><h3>▤ ${L('التحقق من غرفة UPS','UPS room verification')}<span class="sp"></span><span class="badge ${s.assets.length&&s.assets.every(a=>(a.roomChk||{}).status==='Completed')?'ok':''}">${s.assets.filter(a=>(a.roomChk||{}).status==='Completed').length}/${s.assets.length}</span></h3>
-      ${rcSiteTable(s)}
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" onclick="siteNetImport('${sid}')">⤒ ${L('استيراد تقارير الشبكة من Excel','Import network reports from Excel')}</button>${nr?`<a class="btn ghost" href="#/netreport/${hid}">${L('تقرير الشبكة القديم للموقع','Old site network report')}</a>`:''}</div></div>
-    <div class="card"><h3>⚠ ${L('خطة التصحيح للموقع','Site corrective plan')}<span class="sp"></span><span class="badge ${cps.some(x=>!x.obj.closed)?'bad':'ok'}">${cps.filter(x=>!x.obj.closed).length} ${L('مفتوح','open')}</span></h3>
-      <div class="list">${cps.slice(0,4).map(x=>`<div class="it"><div class="grow"><div class="ell">UPS ${esc(x.ups||'—')} · ${esc(x.issue)}</div><div class="small muted ell">${esc(x.action||'—')}</div></div>${x.obj.closed?`<span class="badge ok">${L('مغلق','Closed')}</span>`:`<span class="badge bad">${L('مفتوح','Open')}</span>`}</div>`).join('')||`<div class="empty small" style="padding:14px">${L('لا توجد بنود','No items')}</div>`}</div></div>
-  </div>
+  <div class="card no-print" style="margin-top:16px"><h3>⚠ ${L('خطة التصحيح للموقع','Site corrective plan')}<span class="sp"></span><span class="badge ${cps.some(x=>!x.obj.closed)?'bad':'ok'}">${cps.filter(x=>!x.obj.closed).length} ${L('مفتوح','open')}</span>${cps.length>6?`<a class="btn sm ghost" href="#/corrective">${L('عرض الكل','View all')} (${cps.length})</a>`:''}</h3>
+    <div class="list">${cps.slice(0,6).map(x=>`<a class="it" href="${x.link}" style="text-decoration:none;color:inherit"><div class="grow"><div class="ell"><b class="ltr">UPS ${esc(x.ups||'—')}</b> · ${esc(x.issue)} <span class="tag">${esc(x.src)}</span></div><div class="small muted ell">${esc(x.action||'—')}</div></div>${x.obj.closed?`<span class="badge ok">${L('مغلق','Closed')}</span>`:`<span class="badge bad">${L('مفتوح','Open')}</span>`}</a>`).join('')||`<div class="empty small" style="padding:14px">${L('لا توجد بنود','No items')}</div>`}</div></div>
   <div class="tbl" style="margin-top:16px"><table><thead><tr><th>#</th><th>${fl('building')}</th><th>${fl('floor')}</th><th>${fl('room')}</th><th>${fl('size')}</th><th>${fl('type')}</th><th>${fl('backupTime')}</th><th>${fl('powerSource')}</th><th>${fl('loadRatio')}</th><th>${fl('upsStatus')}</th><th>PM</th><th>Checklist</th><th>${L('شبكة','Network')}</th><th>${fl('pmEngineer')}</th><th>${fl('remarks')}</th><th class="no-print">${L('تقرير PM','PM report')}</th><th class="no-print"></th></tr></thead>
   <tbody>${s.assets.map(a=>`<tr><td class="ltr"><b>${esc(a.upsSn)}</b></td><td>${esc(a.building)}</td><td>${esc(a.floor)}</td><td>${esc(a.room)}</td><td class="ltr">${esc(a.size)}</td><td>${esc(a.type)}</td><td class="ltr">${esc(a.backupTime)}</td><td class="ltr">${esc(a.powerSource)}</td><td class="ltr">${esc(a.loadRatio)}</td><td>${badgeUps(a)}</td><td>${badgeDone(a.pmStatus,pmDone(a))}${ISO.test(n0(a.pmDate))?`<div class="small muted ltr">${a.pmDate}</div>`:''}</td><td>${badgeDone(a.checklistStatus)}</td><td>${badgeDone(a.networkFormStatus)}</td><td>${esc(a.pmEngineer)}${a.itResponsible?`<div class="small muted ltr">☎ ${esc(a.itResponsible)}</div>`:''}</td><td style="white-space:normal;min-width:140px" class="small">${esc(a.remarks)}</td>
   <td class="no-print"><a class="btn sm" href="#/pmreport/${encodeURIComponent(a.id)}">${pmRep(a.id)?(pmRep(a.id).status==='Completed'?'✔ ':'✎ '):'＋ '}PM</a> <a class="btn sm" href="#/netunit/${encodeURIComponent(a.id)}">${nuRep(a.id)?(nuRep(a.id).status==='Completed'?'✔ ':'✎ '):'＋ '}${L('شبكة','Net')}</a> <a class="btn sm" href="#/roomchk/${encodeURIComponent(a.id)}">${a.roomChk?(a.roomChk.status==='Completed'?'✔ ':'✎ '):'＋ '}${L('الغرفة','Room')}</a></td>
