@@ -274,13 +274,15 @@ body.auth .app{display:none}body.auth #auth{display:grid;place-items:center;min-
   .photos{grid-template-columns:repeat(2,1fr)}.photos figure{page-break-inside:avoid;border-color:#999}.photos img{height:auto;max-height:240px;object-fit:contain;background:none}
   .rep{overflow:visible}.ft{min-width:0}
   .rt-wrap{overflow:visible}.ft th{min-width:0!important}
-  .net-ed{display:none!important}.print-only{display:block}
+  .net-ed,.nu-ed{display:none!important}.print-only{display:block}
+  .net-print.nu-print{page:nup;font-size:9px}
   .net-print{page:netl;font-size:8px;line-height:1.25;color:#000}
   .net-print .pt thead{display:table-header-group}.net-print .pt tr{page-break-inside:avoid}
   .net-print .pt-band,.net-print .pt thead th,.net-print .pt-title,.net-print .pt.kv th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .net-print .pt-band{page-break-after:avoid}
 }
 @page netl{size:A4 landscape;margin:8mm}
+@page nup{size:A4 portrait;margin:10mm}
 </style>
 </head>
 <body>
@@ -338,6 +340,7 @@ function loadDB(){try{const d=JSON.parse(localStorage.getItem(LS_DATA));if(d&&Ar
 function fixDB(d){d.reports=d.reports&&typeof d.reports==='object'&&!Array.isArray(d.reports)?d.reports:{};
   d.pmReports=d.pmReports&&typeof d.pmReports==='object'&&!Array.isArray(d.pmReports)?d.pmReports:{};
   d.pmHistory=d.pmHistory&&typeof d.pmHistory==='object'&&!Array.isArray(d.pmHistory)?d.pmHistory:{};
+  d.netReports=d.netReports&&typeof d.netReports==='object'&&!Array.isArray(d.netReports)?d.netReports:{};
   d.sites=Array.isArray(d.sites)?d.sites:[];d.sites.forEach(s=>{s.assets=Array.isArray(s.assets)?s.assets:[]});return d}
 function saveDB(){try{localStorage.setItem(LS_DATA,JSON.stringify(DB))}catch(e){alert(L('تعذر الحفظ في المتصفح: ','Could not save: ')+e.message)}scheduleAutoFile();if(CLOUD)cloudDiff()}
 function savePref(){localStorage.setItem(LS_PREF,JSON.stringify(P))}
@@ -349,7 +352,7 @@ const KV={db:null,
   open(){return this.db||(this.db=new Promise((res,rej)=>{const r=indexedDB.open('pmcm_pro',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))},
   async op(mode,fn){const db=await this.open();return new Promise((res,rej)=>{const tx=db.transaction('kv',mode);const rq=fn(tx.objectStore('kv'));tx.oncomplete=()=>res(rq&&rq.result);tx.onerror=()=>rej(tx.error)})},
   get(k){return this.op('readonly',s=>s.get(k))},set(k,v){return this.op('readwrite',s=>s.put(v,k))},del(k){return this.op('readwrite',s=>s.delete(k))}};
-const backupObj=()=>({sites:DB.sites,reports:DB.reports||{},pmReports:DB.pmReports||{},pmHistory:DB.pmHistory||{},createdAt:new Date().toISOString()});
+const backupObj=()=>({sites:DB.sites,reports:DB.reports||{},netReports:DB.netReports||{},pmReports:DB.pmReports||{},pmHistory:DB.pmHistory||{},createdAt:new Date().toISOString()});
 /* photos live in IndexedDB (too big for localStorage); the backup file carries them as data URLs */
 const PHC=new Map();
 async function phGet(id){if(PHC.has(id))return PHC.get(id);let v=null;try{v=await KV.get('ph:'+id)}catch(e){}if(v){PHC.set(id,v);return v}return CLOUD&&typeof phFetchRemote==='function'?await phFetchRemote(id):null}
@@ -483,6 +486,7 @@ function cats(){return uniq(DB.sites.map(s=>s.category))}
 function regions(){return uniq(DB.sites.map(s=>s.region))}
 function engineers(){return uniq(allAssets().map(x=>x.a.pmEngineer)).filter(v=>!/^(chass|rack)$/i.test(v)&&!/^\d/.test(v))}
 const netRep=id=>{const r=DB.reports[id];return r&&r.kind==='network'?r:null};
+const nuRep=aid=>(DB.netReports||{})[aid]||null;
 const pmRep=aid=>DB.pmReports[aid]||null;
 function repBadge(r){if(!r)return `<span class="badge">${L('لا يوجد','None')}</span>`;return r.status==='Completed'?`<span class="badge ok">${L('مكتمل','Completed')}</span>`:`<span class="badge warn">${L('مسودة','Draft')}</span>`}
 const kpi=(l,v,s,c='')=>`<div class="card kpi ${c}"><div class="l">${l}</div><div class="v ${String(v).length>8?'sm':'ltr'}">${v}</div><div class="s">${s}</div></div>`;
@@ -517,7 +521,7 @@ function renderInner(){
   const overdue=A.filter(({a})=>dueInfo(a).st==='overdue').length;
   $('#brandSub').textContent='Corrective Operations';
   $('#nav').innerHTML=ROUTES.filter(([k])=>routeAllowed(k)).map(([k,ar,en,ic])=>{const cnt=k==='sites'?DB.sites.length:k==='units'?A.length:k==='corrective'?openCP:k==='schedule'?overdue:'';
-    const on=r.name===k||(r.name==='site'&&k==='sites')||(['netreport','pmreport','pmprint','pmold'].includes(r.name)&&k==='reports');
+    const on=r.name===k||(r.name==='site'&&k==='sites')||(['netreport','netunit','pmreport','pmprint','pmold'].includes(r.name)&&k==='reports');
     return `<a href="#/${k}" class="${on?'on':''}"><span>${ic}</span>${L(ar,en)}${cnt?`<span class="cnt ${k==='corrective'||k==='schedule'?'red':''}">${cnt}</span>`:''}</a>`}).join('');
   const lb=lastBackupISO();
   if(CLOUD)$('#foot').innerHTML=cloudFootHtml();else
@@ -533,7 +537,7 @@ function renderInner(){
   $('#regionSel').innerHTML=`<option value="">${L('كل المناطق','All regions')}</option>`+rs.map(x=>`<option ${P.region===x?'selected':''} value="${esc(x)}">${esc(x)}</option>`).join('');
   $('#exportBtn').hidden=CLOUD&&!can.backup();
   const v=$('#view');
-  const map={dashboard:viewDashboard,sites:viewSites,site:viewSite,units:viewUnits,schedule:viewSchedule,reports:viewReports,corrective:viewCorrective,data:viewData,netreport:viewNetReport,pmreport:viewPmReport,pmprint:viewPmPrint,pmold:viewPmOld,users:viewUsers,audit:viewAudit};
+  const map={dashboard:viewDashboard,sites:viewSites,site:viewSite,units:viewUnits,schedule:viewSchedule,reports:viewReports,corrective:viewCorrective,data:viewData,netreport:viewNetReport,netunit:viewNetUnit,pmreport:viewPmReport,pmprint:viewPmPrint,pmold:viewPmOld,users:viewUsers,audit:viewAudit};
   if(!routeAllowed(r.name)&&map[r.name]){location.hash='#/dashboard';return}
   if(!DB.sites.length&&!['data','users','audit'].includes(r.name)){$('#title').textContent=L('مرحبًا','Welcome');$('#subtitle').textContent='';
     v.innerHTML=CLOUD&&!can.importJSON()?`<div class="drop"><div style="font-size:42px">⌂</div><h2>${CS.firstPull?L('مفيش مواقع في مناطقك','No sites in your regions'):L('جاري تحميل البيانات…','Loading data…')}</h2><p>${CS.firstPull?L('كلّم الأدمن عشان يحدد المناطق بتاعتك.','Ask an admin to assign your regions.'):''}</p></div>`:welcome();
@@ -547,7 +551,7 @@ const SUBT={dashboard:['Corrective Plan + UPS Connected Network Devices Verifica
   sites:['كل المواقع وحالة الصيانة في كل موقع','All sites and their maintenance status'],site:['وحدات الموقع وتقاريره وخطة التصحيح','Site units, reports and corrective plan'],
   units:['كل وحدات UPS مع الفلترة والتصدير','All UPS units with filters and export'],schedule:['مواعيد الصيانة الوقائية الجاية والمتأخرة','Upcoming and overdue preventive maintenance'],
   reports:['تقارير التحقق من الشبكة وتقارير PM','Network verification and PM service reports'],corrective:['البنود المفتوحة من كل التقارير','Open items collected from all reports'],
-  data:['النسخ الاحتياطي، الاستيراد، وجودة البيانات','Backup, import and data quality'],netreport:['UPS Connected Network Devices Verification','UPS Connected Network Devices Verification'],
+  data:['النسخ الاحتياطي، الاستيراد، وجودة البيانات','Backup, import and data quality'],netreport:['UPS Connected Network Devices Verification','UPS Connected Network Devices Verification'],netunit:['UPS Connected Network Devices Verification','UPS Connected Network Devices Verification'],
   pmreport:['Huawei iMagic UPS — PM Service Report','Huawei iMagic UPS — PM Service Report'],pmprint:['كل تقارير PM للموقع في ملف واحد','All site PM reports in one document'],pmold:['من سجل الزيارات السابقة','From the visit history'],
   users:['حسابات الفنيين والصلاحيات والمناطق','Technician accounts, roles and regions'],audit:['مين عدّل إيه وامتى','Who changed what, and when']};
 
@@ -562,7 +566,7 @@ function viewDashboard(v){
   let pm=0,ck=0,al=0,unk=0,kv=0;A.forEach(({a})=>{if(pmDone(a))pm++;if(isDone(a.checklistStatus))ck++;const s=upsState(a);if(s==='alarm')al++;if(s==='unknown')unk++;kv+=kva(a)});
   const stats=DB.sites.map(s=>({s,st:siteStats(s)}));
   const complete=stats.filter(x=>x.st.n&&x.st.pm===x.st.n).length,started=stats.filter(x=>x.st.pm>0||x.st.ck>0).length;
-  const netDone=DB.sites.filter(s=>{const r=netRep(s.id);return r&&r.status==='Completed'}).length,netAny=DB.sites.filter(s=>netRep(s.id)).length;
+  const netDone=A.filter(({a})=>(nuRep(a.id)||{}).status==='Completed').length,netAny=A.filter(({a})=>nuRep(a.id)).length;
   const pmReps=Object.keys(DB.pmReports).filter(k=>findAsset(k)).length;
   const cp=correctiveItems(),cpOpen=cp.filter(x=>!x.obj.closed).length;
   const grp=(key)=>{const m={};stats.forEach(({s,st})=>{const k=n0(s[key])||'—';m[k]=m[k]||{sites:0,n:0,pm:0,ck:0};m[k].sites++;m[k].n+=st.n;m[k].pm+=st.pm;m[k].ck+=st.ck});return Object.entries(m).sort((a,b)=>b[1].n-a[1].n)};
@@ -587,7 +591,7 @@ function viewDashboard(v){
     ${kpi(L('المواقع','Sites'),fmt(DB.sites.length),`${complete} ${L('مكتمل','complete')} · ${started} ${L('بدأ العمل بها','started')}`,'acc')}
     ${kpi(L('وحدات UPS','UPS units'),fmt(n),`${fmt(Math.round(kv))} kVA ${L('إجمالي','total')}`)}
     ${kpi(L('إنجاز PM','PM completion'),pct(pm,n)+'%',`${pm} / ${n} · Checklist ${pct(ck,n)}%`,'ok')}
-    ${kpi(L('تقارير التحقق من الشبكة','Network verification'),`${netDone}/${DB.sites.length}`,`${netAny-netDone} ${L('مسودة','draft')}`)}
+    ${kpi(L('تقارير التحقق من الشبكة','Network verification'),`${netDone}/${A.length}`,`${netAny-netDone} ${L('مسودة','draft')} · UPS`)}
     ${kpi(L('تقارير PM (iMagic)','PM service reports'),fmt(pmReps),`${L('من','of')} ${n} ${L('وحدة','units')}`)}
     ${kpi(L('بنود تصحيحية مفتوحة','Open corrective items'),cpOpen,`${al} ${L('إنذار UPS','UPS alarms')} · ${cp.length-cpOpen} ${L('مغلق','closed')}`,cpOpen||al?'bad':'')}
     ${(()=>{const c={overdue:0,soon:0,never:0};A.forEach(({a})=>{const s=dueInfo(a).st;if(c[s]!=null)c[s]++});return `<a href="#/schedule" style="color:inherit;text-decoration:none">${kpi(L('PM متأخرة','PM overdue'),c.overdue,`${c.soon} ${L(`خلال ${SOON_DAYS} يوم`,`due in ${SOON_DAYS} d`)} · ${c.never} ${L('لم تُنفذ','never done')}`,c.overdue?'bad':c.soon?'warn':'ok')}</a>`})()}
@@ -663,15 +667,15 @@ function viewSite(v,id){
     <button class="btn pri" onclick="editAsset('${sid}')" ${can.addAsset()?'':'hidden'}>＋ ${L('إضافة UPS','Add UPS')}</button></div>
   <div class="grid kpis">${kpi('UPS',st.n,`${fmt(Math.round(st.kv))} kVA`)}${kpi('PM',st.pmP+'%',`${st.pm}/${st.n}`,'ok')}${kpi('Checklist',st.ckP+'%',`${st.ck}/${st.n}`)}${kpi(L('نموذج الشبكة','Network form'),pct(st.nf,st.nfApp)+'%',`${st.nf}/${st.nfApp}`)}${kpi(L('إنذارات','Alarms'),st.al,`${st.unk} ${L('بدون حالة','no status')}`,st.al?'bad':'')}${kpi(L('آخر زيارة','Last visit'),st.last?fmtDate(st.last):'—',esc(st.engs.join(', ')||'—'))}</div>
   <div class="grid half no-print" style="margin-top:16px">
-    <div class="card"><h3>▤ ${L('تقرير التحقق من أجهزة الشبكة المتصلة بـ UPS','UPS Connected Network Devices Verification')}<span class="sp"></span>${repBadge(nr)}</h3>
-      <div class="small muted" style="margin-bottom:10px">${nr?`${L('آخر تحديث','Updated')} <span class="ltr">${esc((nr.updatedAt||'').slice(0,16).replace('T',' '))}</span> · ${netDevCount(nr.data)} ${L('جهاز شبكة','network devices')}`:L('لم يتم إنشاء التقرير بعد — يشمل الأجهزة المتصلة، ملخص PDU، Cascading والتأريض.','Not created yet — covers connected devices, PDU summary, cascading and grounding.')}</div>
-      <a class="btn pri" href="#/netreport/${hid}">${nr?'✎ '+L('فتح التقرير','Open report'):'＋ '+L('إنشاء التقرير','Create report')}</a></div>
+    <div class="card"><h3>▤ ${L('التحقق من أجهزة الشبكة — تقرير لكل UPS','Network devices verification — one report per UPS')}<span class="sp"></span><span class="badge ${s.assets.length&&s.assets.every(a=>(nuRep(a.id)||{}).status==='Completed')?'ok':''}">${s.assets.filter(a=>(nuRep(a.id)||{}).status==='Completed').length}/${s.assets.length}</span></h3>
+      <div class="list" style="max-height:250px;overflow:auto">${s.assets.map(a=>{const r=nuRep(a.id);return `<a class="it" href="#/netunit/${encodeURIComponent(a.id)}" style="text-decoration:none;color:inherit"><div class="grow"><div class="ell"><b class="ltr">UPS ${esc(a.upsSn)}</b> · ${esc([stripSite(a.building,s.name),floorTxt(a.floor),a.room].filter(n0).join(' - '))}</div><div class="small muted">${r?`${esc(r.data.date||'')} · ${netDevCount(r.data)} ${L('جهاز','devices')}`:L('لسه ما اتعملش','Not created yet')}</div></div>${repBadge(r)}</a>`}).join('')||`<div class="empty small" style="padding:14px">${L('لا توجد وحدات','No units')}</div>`}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" onclick="siteNetImport('${sid}')">⤒ ${L('استيراد تقارير من Excel (عدة ملفات)','Import reports from Excel (several files)')}</button>${nr?`<a class="btn ghost" href="#/netreport/${hid}">${L('تقرير الموقع القديم','Old site report')}</a>`:''}</div></div>
     <div class="card"><h3>⚠ ${L('خطة التصحيح للموقع','Site corrective plan')}<span class="sp"></span><span class="badge ${cps.some(x=>!x.obj.closed)?'bad':'ok'}">${cps.filter(x=>!x.obj.closed).length} ${L('مفتوح','open')}</span></h3>
       <div class="list">${cps.slice(0,4).map(x=>`<div class="it"><div class="grow"><div class="ell">UPS ${esc(x.ups||'—')} · ${esc(x.issue)}</div><div class="small muted ell">${esc(x.action||'—')}</div></div>${x.obj.closed?`<span class="badge ok">${L('مغلق','Closed')}</span>`:`<span class="badge bad">${L('مفتوح','Open')}</span>`}</div>`).join('')||`<div class="empty small" style="padding:14px">${L('لا توجد بنود','No items')}</div>`}</div></div>
   </div>
   <div class="tbl" style="margin-top:16px"><table><thead><tr><th>#</th><th>${fl('building')}</th><th>${fl('floor')}</th><th>${fl('room')}</th><th>${fl('size')}</th><th>${fl('type')}</th><th>${fl('backupTime')}</th><th>${fl('powerSource')}</th><th>${fl('loadRatio')}</th><th>${fl('upsStatus')}</th><th>PM</th><th>Checklist</th><th>${L('شبكة','Network')}</th><th>${fl('pmEngineer')}</th><th>${fl('remarks')}</th><th class="no-print">${L('تقرير PM','PM report')}</th><th class="no-print"></th></tr></thead>
   <tbody>${s.assets.map(a=>`<tr><td class="ltr"><b>${esc(a.upsSn)}</b></td><td>${esc(a.building)}</td><td>${esc(a.floor)}</td><td>${esc(a.room)}</td><td class="ltr">${esc(a.size)}</td><td>${esc(a.type)}</td><td class="ltr">${esc(a.backupTime)}</td><td class="ltr">${esc(a.powerSource)}</td><td class="ltr">${esc(a.loadRatio)}</td><td>${badgeUps(a)}</td><td>${badgeDone(a.pmStatus,pmDone(a))}${ISO.test(n0(a.pmDate))?`<div class="small muted ltr">${a.pmDate}</div>`:''}</td><td>${badgeDone(a.checklistStatus)}</td><td>${badgeDone(a.networkFormStatus)}</td><td>${esc(a.pmEngineer)}${a.itResponsible?`<div class="small muted ltr">☎ ${esc(a.itResponsible)}</div>`:''}</td><td style="white-space:normal;min-width:140px" class="small">${esc(a.remarks)}</td>
-  <td class="no-print"><a class="btn sm" href="#/pmreport/${encodeURIComponent(a.id)}">${pmRep(a.id)?(pmRep(a.id).status==='Completed'?'✔ ':'✎ '):'＋ '}PM</a></td>
+  <td class="no-print"><a class="btn sm" href="#/pmreport/${encodeURIComponent(a.id)}">${pmRep(a.id)?(pmRep(a.id).status==='Completed'?'✔ ':'✎ '):'＋ '}PM</a> <a class="btn sm" href="#/netunit/${encodeURIComponent(a.id)}">${nuRep(a.id)?(nuRep(a.id).status==='Completed'?'✔ ':'✎ '):'＋ '}${L('شبكة','Net')}</a></td>
   <td class="no-print"><button class="btn sm" onclick="editAsset('${sid}','${esc(a.id)}')">✎</button></td></tr>`).join('')||`<tr><td colspan="17" class="empty">${L('لا توجد وحدات','No units')}</td></tr>`}</tbody></table></div>`;
 }
 
@@ -704,15 +708,16 @@ function viewUnits(v){
 function viewReports(v){
   $('#title').textContent=L('التقارير','Reports');
   const q=RF.q.toLowerCase();
-  const netDone=DB.sites.filter(s=>(netRep(s.id)||{}).status==='Completed').length,netDraft=DB.sites.filter(s=>(netRep(s.id)||{}).status==='Draft').length;
-  const pmAll=allAssets(),pmDoneR=pmAll.filter(x=>(pmRep(x.a.id)||{}).status==='Completed').length,pmDraft=pmAll.filter(x=>(pmRep(x.a.id)||{}).status==='Draft').length;
+  const pmAll=allAssets(),netDone=pmAll.filter(x=>(nuRep(x.a.id)||{}).status==='Completed').length,netDraft=pmAll.filter(x=>(nuRep(x.a.id)||{}).status==='Draft').length;
+  const pmDoneR=pmAll.filter(x=>(pmRep(x.a.id)||{}).status==='Completed').length,pmDraft=pmAll.filter(x=>(pmRep(x.a.id)||{}).status==='Draft').length;
   const stf=r=>!RF.st||(RF.st==='none'?!r:RF.st==='draft'?r&&r.status!=='Completed':r&&r.status==='Completed');
   let body='';
   if(RF.tab==='net'){
-    const rows=DB.sites.filter(s=>(!RF.cat||s.category===RF.cat)&&(!q||s.name.toLowerCase().includes(q))&&stf(netRep(s.id)));
-    body=`<div class="tbl"><table><thead><tr><th>${L('الموقع','Site')}</th><th>${L('الفئة','Category')}</th><th>${L('المنطقة','Region')}</th><th>UPS</th><th>${L('الحالة','Status')}</th><th>${L('التاريخ','Date')}</th><th>${L('أجهزة الشبكة','Network devices')}</th><th>${L('بنود مفتوحة','Open items')}</th><th></th></tr></thead><tbody>
-    ${rows.map(s=>{const r=netRep(s.id);const d=r?r.data:{};const open=r?correctiveItems().filter(x=>x.s.id===s.id&&x.src.startsWith('PDU')||x.s.id===s.id&&x.src==='Grounding').filter(x=>!x.obj.closed).length:0;
-      return `<tr><td><b>${esc(s.name)}</b></td><td><span class="tag">${esc(s.category)}</span></td><td>${esc(s.region)}</td><td class="ltr">${s.assets.length}</td><td>${repBadge(r)}</td><td class="ltr small">${esc(d.date||'')}</td><td class="ltr">${r?netDevCount(d):'—'}</td><td>${open?`<span class="badge bad">${open}</span>`:'—'}</td><td><a class="btn sm ${r?'':'pri'}" href="#/netreport/${encodeURIComponent(s.id)}">${r?L('فتح','Open'):'＋ '+L('إنشاء','Create')}</a></td></tr>`}).join('')||`<tr><td colspan="9" class="empty">${L('لا نتائج','No results')}</td></tr>`}</tbody></table></div>`;
+    const rows=pmAll.filter(({a,s})=>(!RF.cat||s.category===RF.cat)&&(!q||(s.name+' '+a.building+' '+a.floor+' '+a.room).toLowerCase().includes(q))&&stf(nuRep(a.id)));
+    const cpAll=correctiveItems().filter(x=>!x.obj.closed&&x.aid);
+    body=`<div class="tbl"><table><thead><tr><th>${L('الموقع','Site')}</th><th>UPS</th><th>${L('المبنى / الدور / الغرفة','Building / floor / room')}</th><th>${L('الحالة','Status')}</th><th>${L('التاريخ','Date')}</th><th>${L('أجهزة الشبكة','Network devices')}</th><th>${L('بنود مفتوحة','Open items')}</th><th></th></tr></thead><tbody>
+    ${rows.slice(0,300).map(({a,s})=>{const r=nuRep(a.id);const d=r?r.data:{};const open=r?cpAll.filter(x=>x.aid===a.id).length:0;
+      return `<tr><td><b>${esc(s.name)}</b> <span class="tag">${esc(s.category)}</span></td><td class="ltr">${esc(a.upsSn)}</td><td class="small">${esc([stripSite(a.building,s.name),a.floor,a.room].filter(n0).join(' · '))}</td><td>${repBadge(r)}</td><td class="ltr small">${esc(d.date||'')}</td><td class="ltr">${r?netDevCount(d):'—'}</td><td>${open?`<span class="badge bad">${open}</span>`:'—'}</td><td><a class="btn sm ${r?'':'pri'}" href="#/netunit/${encodeURIComponent(a.id)}">${r?L('فتح','Open'):'＋ '+L('إنشاء','Create')}</a></td></tr>`}).join('')||`<tr><td colspan="8" class="empty">${L('لا نتائج','No results')}</td></tr>`}</tbody></table></div>${rows.length>300?`<p class="small muted">${L('يتم عرض أول 300 — استخدم البحث أو الفلاتر','Showing first 300 — use search/filters')}</p>`:''}`;
   }else{
     const rows=pmAll.filter(({a,s})=>(!RF.cat||s.category===RF.cat)&&(!q||(s.name+' '+a.building).toLowerCase().includes(q))&&stf(pmRep(a.id)));
     body=`<div class="tbl"><table><thead><tr><th>${L('الموقع','Site')}</th><th>UPS</th><th>${fl('building')}</th><th>${fl('size')}</th><th>${L('الحالة','Status')}</th><th>${L('تاريخ التقرير','Report date')}</th><th>${L('الفني','Technician')}</th><th>${L('بنود فاشلة','Failed')}</th><th></th></tr></thead><tbody>
@@ -720,12 +725,12 @@ function viewReports(v){
       return `<tr><td><b>${esc(s.name)}</b> <span class="tag">${esc(s.category)}</span></td><td class="ltr">${esc(a.upsSn)}</td><td class="ell" style="max-width:220px">${esc(a.building)}</td><td class="ltr">${esc(a.size)}</td><td>${repBadge(r)}</td><td class="ltr small">${esc(h.date||'')}</td><td>${esc(h.techs||'')}</td><td>${r?(fails?`<span class="badge bad">${fails}</span>`:'<span class="badge ok">0</span>'):'—'}</td><td><a class="btn sm ${r?'':'pri'}" href="#/pmreport/${encodeURIComponent(a.id)}">${r?L('فتح','Open'):'＋ '+L('إنشاء','Create')}</a></td></tr>`}).join('')||`<tr><td colspan="9" class="empty">${L('لا نتائج','No results')}</td></tr>`}</tbody></table></div>${rows.length>300?`<p class="small muted">${L('يتم عرض أول 300 — استخدم البحث أو الفلاتر','Showing first 300 — use search/filters')}</p>`:''}`;
   }
   v.innerHTML=`<div class="grid kpis" style="margin-bottom:16px">
-    ${kpi(L('تحقق الشبكة — مكتمل','Network verification — completed'),`${netDone}/${DB.sites.length}`,`${netDraft} ${L('مسودة','draft')}`,'ok')}
+    ${kpi(L('تحقق الشبكة — مكتمل','Network verification — completed'),`${netDone}/${pmAll.length}`,`${netDraft} ${L('مسودة','draft')}`,'ok')}
     ${kpi(L('تقارير PM — مكتمل','PM reports — completed'),`${pmDoneR}/${pmAll.length}`,`${pmDraft} ${L('مسودة','draft')}`,'acc')}
     ${kpi(L('بنود تصحيحية مفتوحة','Open corrective items'),correctiveItems().filter(x=>!x.obj.closed).length,'<a href="#/corrective">'+L('خطة التصحيح ←','Corrective plan →')+'</a>','bad')}
   </div>
   <div class="filters">
-    <div class="seg"><button class="${RF.tab==='net'?'on':''}" onclick="RF.tab='net';render()">▤ ${L('التحقق من أجهزة الشبكة (لكل موقع)','Network devices verification (per site)')}</button><button class="${RF.tab==='pm'?'on':''}" onclick="RF.tab='pm';render()">✔ ${L('تقرير PM — iMagic (لكل UPS)','PM service report — iMagic (per UPS)')}</button></div>
+    <div class="seg"><button class="${RF.tab==='net'?'on':''}" onclick="RF.tab='net';render()">▤ ${L('التحقق من أجهزة الشبكة (لكل UPS)','Network devices verification (per UPS)')}</button><button class="${RF.tab==='pm'?'on':''}" onclick="RF.tab='pm';render()">✔ ${L('تقرير PM — iMagic (لكل UPS)','PM service report — iMagic (per UPS)')}</button></div>
     <input type="search" placeholder="${L('بحث…','Search…')}" value="${esc(RF.q)}" oninput="RF.q=this.value;rerenderKeepFocus(this)">
     <select onchange="RF.cat=this.value;render()">${selOpts(cats(),RF.cat,L('كل الفئات','All categories'))}</select>
     <div class="seg">${[['',L('الكل','All')],['none',L('لا يوجد','None')],['draft',L('مسودة','Draft')],['done',L('مكتمل','Completed')]].map(([k,t])=>`<button class="${RF.st===k?'on':''}" onclick="RF.st='${k}';render()">${t}</button>`).join('')}</div>
@@ -752,6 +757,7 @@ function saveReport(status,silent){
   const data=clone(e.data);
   mutate(()=>{
     if(e.kind==='net'){const old=netRep(e.key);DB.reports[e.key]={kind:'network',siteId:e.key,status:st,createdAt:old?old.createdAt:now,updatedAt:now,data}}
+    else if(e.kind==='nu'){const old=nuRep(e.key);const loc=findAsset(e.key);DB.netReports[e.key]={kind:'netunit',assetId:e.key,siteId:loc?loc.s.id:'',status:st,createdAt:old?old.createdAt:now,updatedAt:now,data};if(st==='Completed'&&loc)loc.a.networkFormStatus='Done'}
     else{const loc=findAsset(e.key);const old=pmRep(e.key);DB.pmReports[e.key]={kind:'pm',assetId:e.key,siteId:loc?loc.s.id:'',status:st,createdAt:old?old.createdAt:now,updatedAt:now,data};
       if(st==='Completed')histAdd(e.key,data);
       if(st==='Completed'&&loc){const a=loc.a,h=data.header||{};a.pmStatus='Done';if(ISO.test(n0(h.date)))a.pmDate=h.date;a.checklistStatus='Done';if(!n0(a.pmEngineer)&&n0(h.techs))a.pmEngineer=n0(h.techs)}}
@@ -759,7 +765,7 @@ function saveReport(status,silent){
   if(ED===e){e.status=st;e.dirty=false;e.isNew=false;render()}
 }
 function deleteReport(){if(!ED||!confirm(L('حذف هذا التقرير نهائيًا؟ (يمكن التراجع)','Delete this report? (undoable)')))return;const e=ED;ED=null;
-  mutate(()=>{if(e.kind==='net')delete DB.reports[e.key];else delete DB.pmReports[e.key]},L('تم حذف التقرير','Report deleted'))}
+  mutate(()=>{if(e.kind==='net')delete DB.reports[e.key];else if(e.kind==='nu')delete DB.netReports[e.key];else delete DB.pmReports[e.key]},L('تم حذف التقرير','Report deleted'))}
 // delegated events for report forms
 document.addEventListener('input',e=>{const t=e.target;if(!ED||!t.dataset||!t.dataset.p||t.classList.contains('pill'))return;setPath(ED.data,t.dataset.p,t.value);markDirty();updateCalcs();
   if(ED.kind==='pm'){const p=t.dataset.p;if(RANGES[p])t.classList.toggle('oor',!!oor(p,t.value,ED.data));
@@ -848,7 +854,7 @@ const devFilled=d=>['cab','type','brand','model','serial','name'].some(k=>n0(d[k
 const netDevCount=D=>(D.devices||[]).filter(devFilled).length;
 const freeSum=(o,ks)=>{const filled=ks.some(k=>n0(o[k])!=='');return {filled,t:ks.reduce((a,k)=>a+num(o[k]),0)}};
 function updateCalcs(){
-  if(!ED||ED.kind!=='net')return;const D=ED.data;
+  if(!ED||!['net','nu'].includes(ED.kind))return;const D=ED.data;
   const ti=$('#totalDevIn');if(ti)ti.placeholder=netDevCount(D);
   const mark=(a,b,{filled,t})=>{if(a)a.textContent=filled?t:'';if(b)b.innerHTML=filled?(t>=4?'<span class="okc">✔ OK</span>':'<span class="badc">✖ No</span>'):''};
   (D.pdu||[]).forEach((p,i)=>mark(document.getElementById('calc-tf-'+i),document.getElementById('calc-min-'+i),freeSum(p,['f1','f2'])));
@@ -890,7 +896,7 @@ function netPrintHtml(D){
   ${tbl(['Sr. No.','UPS','Component','Grounding Connected (Yes / No)','Remarks / Corrective Action'+dt(D.remarksDate),'Contractor Response'+dt(D.responseDate)],(D.grounding||[]).map((g,i)=>`<tr><td class="c">${i+1}</td><td>${e(g.ups)}</td><td>${e(g.comp)}</td><td class="c ${g.conn==='No'?'bad':''}">${e(g.conn)}</td><td>${e(g.remarks)}</td><td>${e(g.response)}</td></tr>`).join(''))}
   <table class="pt kv" style="margin-top:14px"><tbody><tr><th>Network Representative</th><td>${e(D.rep)}</td><th>Signature</th><td style="height:34px;width:30%"></td></tr></tbody></table>`;
 }
-window.addEventListener('beforeprint',()=>{const el=$('#netPrint');if(el&&ED&&ED.kind==='net')el.innerHTML=netPrintHtml(ED.data)});
+window.addEventListener('beforeprint',()=>{const el=$('#netPrint');if(el&&ED&&ED.kind==='net')el.innerHTML=netPrintHtml(ED.data);const nu=$('#nuPrint');if(nu&&ED&&ED.kind==='nu')nu.innerHTML=nuPrintHtml(ED.data)});
 
 /* ---- import a filled network report from the Excel template ---- */
 function xlDate(v){if(typeof v==='number'&&v>20000){const d=new Date(Math.round((v-25569)*864e5));return d.toISOString().slice(0,10)}
@@ -933,6 +939,185 @@ function netImportXlsx(){
       toast(L('تم الاستيراد — راجع وبعدين اضغط حفظ','Imported — review, then press Save'));
     }catch(err){alert(L('تعذر قراءة الملف: ','Could not read the file: ')+err.message)}};
   inp.click();
+}
+
+/* ================= Network devices verification — one report per UPS ================= */
+const NU_GND=['UPS Earthing','Battery Earthing','IT Cabinet(s) Earthing','Active Network Devices Earthing'];
+function stripSite(b,site){const x=n0(b),s=n0(site);if(s&&x.toLowerCase().startsWith(s.toLowerCase())){const r=x.slice(s.length).replace(/^[\s\-–_:]+/,'');return r||x}return x}
+function floorTxt(f){const x=n0(f);return !x||/floor|طابق|دور|^f\d|^\d+f$/i.test(x)?x:x+' Floor'}
+function nuTitle(a,s){return [n0(s.name),stripSite(a.building,s.name),floorTxt(a.floor),n0(a.room)].filter(Boolean).join(' - ')}
+function nuInit(a,s){
+  const pr=pmRep(a.id);const f=(pr&&pr.data&&pr.data.f)||{};const ups='UPS-'+(n0(a.upsSn)||'1');
+  const loc=[floorTxt(a.floor),n0(a.room)].filter(Boolean).join(' ');
+  return {title:'',siteName:s.name,date:today(),contractorEng:n0(a.pmEngineer)||siteStats(s).engs[0]||'',seEng:'',building:stripSite(a.building,s.name),totalDev:'',
+    ups:{desc:`${ups}: ${n0(a.size)}${loc?' - '+loc:''}`,serial:n0(f.upsSn),load:[a.loadRatio,a.backupTime].filter(x=>n0(x)&&!isNA(x)).join(' / ')},
+    devices:[{},{},{}],
+    pdu:[{ups,size:n0(a.size),location:[floorTxt(a.floor),n0(a.room)].filter(Boolean).join(' - '),cab:'',d1:'',f1:'',d2:'',f2:''}],
+    cascade:['PDU-1','PDU-2'].map(p=>({ups,pdu:p,location:loc,casc:'',direct:'',remarks:'',response:''})),
+    grounding:NU_GND.map(c=>({ups,comp:c,conn:'',remarks:'',response:''})),
+    remarksDate:'',responseDate:'',rep:''};
+}
+const nuRemark=d=>n0(d.remarks)||(d.onUps==='Yes'?'Connected with UPS':d.onUps==='No'?'Not Connected with UPS':'');
+function viewNetUnit(v,aid){
+  const loc=findAsset(aid);if(!loc){v.innerHTML=`<div class="empty">${L('الوحدة غير موجودة','Unit not found')}</div>`;return}
+  const {a,s}=loc;
+  $('#title').textContent=L('التحقق من أجهزة الشبكة المتصلة بـ UPS','Network devices verification');
+  openEditor('nu','netunit',aid,nuRep(aid),()=>nuInit(a,s));
+  const D=ED.data;if(!D.ups||Array.isArray(D.ups))D.ups={};
+  const def=nuTitle(a,s);const T=n0(D.title)||def;
+  const sib=s.assets,i=sib.findIndex(x=>x.id===aid);const go=x=>`#/netunit/${encodeURIComponent(x.id)}`;
+  v.innerHTML=repBar(`<a class="btn" href="#/site/${encodeURIComponent(s.id)}">← ${esc(s.name)}</a>
+    ${i>0?`<a class="btn" href="${go(sib[i-1])}" title="${L('الـ UPS اللي قبله','Previous UPS')}">‹ UPS ${esc(sib[i-1].upsSn)}</a>`:''}<span class="badge ltr">UPS ${esc(a.upsSn)} · ${i+1}/${sib.length}</span>${i<sib.length-1?`<a class="btn" href="${go(sib[i+1])}" title="${L('الـ UPS اللي بعده','Next UPS')}">UPS ${esc(sib[i+1].upsSn)} ›</a>`:''}
+    <button class="btn" onclick="nuImportXlsx()">⤒ ${L('استيراد من Excel','Import from Excel')}</button>`)+`
+  <datalist id="dl-nurem"><option value="Connected with UPS"><option value="Not Connected with UPS"></datalist>
+  <div class="rep nu-ed">
+   <div class="band" id="nuBand" data-def="${esc(def)}" style="font-size:16px;border-radius:6px">UPS Connected Network Devices Verification - ${esc(T)}</div>
+   <table class="ft"><tbody>
+    <tr><th class="lab">${L('عنوان التقرير (الموقع - المبنى - الغرفة)','Report title (site - building - room)')}</th><td colspan="3">${tin('title',D.title,`placeholder="${esc(def)}"`)}</td></tr>
+    <tr><th class="lab">Site Name</th><td>${tin('siteName',D.siteName)}</td><th class="lab">Date</th><td>${tin('date',D.date,'type="date"')}</td></tr>
+    <tr><th class="lab">Contractor Engineer</th><td>${tin('contractorEng',D.contractorEng,'list="dl-eng"')}</td><th class="lab">SE Engineer</th><td>${tin('seEng',D.seEng)}</td></tr>
+   </tbody></table>
+   <div class="rsec"><div class="band">UPS INFORMATION</div>
+    <table class="ft"><tbody>
+     <tr><th class="lab">Building Name</th><td>${tin('building',D.building)}</td><th class="lab">Total Connected Devices</th><td>${tin('totalDev',D.totalDev,'id="totalDevIn" inputmode="numeric"')}</td></tr>
+     <tr><th class="lab">UPS Devices</th><td colspan="3">${tin('ups.desc',D.ups.desc)}</td></tr>
+     <tr><th class="lab">UPS Serial Number</th><td>${tin('ups.serial',D.ups.serial)}</td><th class="lab">UPS Load Rate (%) / Backup Time</th><td>${tin('ups.load',D.ups.load)}</td></tr>
+    </tbody></table></div>
+   <div class="rsec"><div class="band">CONNECTED NETWORK DEVICES</div>
+    ${rowsTable('devices',[{k:'type',l:'Device Type',w:150,dl:'dl-devtype'},{k:'brand',l:'Device Brand',w:110},{k:'model',l:'Model No.',w:130},{k:'serial',l:'Serial Number',w:140},{k:'onUps',l:'Connected with UPS',t:'yn'},{k:'remarks',l:'Remarks',w:170,dl:'dl-nurem'}],{more:`<button class="btn sm" data-add="devices" data-n="5">＋ 5</button>`})}
+    <p class="small muted no-print">${L('لو سبت خانة Remarks فاضية، هتتكتب في الطباعة حسب الاختيار: Connected with UPS أو Not Connected with UPS.','If Remarks is left empty, print shows "Connected with UPS" / "Not Connected with UPS" from the Yes/No choice.')}</p>
+   </div>
+   <div class="rsec"><div class="band">UPS &amp; PDU SUMMARY</div>
+    ${rowsTable('pdu',[{k:'ups',l:'UPS',w:60},{k:'size',l:'Size',w:65},{k:'location',l:'Location',w:150},{k:'cab',l:'No. of IT Cabinets',w:70},{k:'d1',l:'Devices at PDU-1',w:70},{k:'f1',l:'Free Ports PDU-1',w:70},{k:'d2',l:'Devices at PDU-2',w:70},{k:'f2',l:'Free Ports PDU-2',w:70},{k:'tf',l:'Total Free Ports',t:'calc',w:60},{k:'min',l:'Min. 4 Free Ports',t:'calc',w:60}])}
+   </div>
+   <div class="rsec"><div class="band">PDU CASCADING VERIFICATION</div>
+    <table class="ft no-print" style="margin-bottom:6px"><tbody><tr><th class="lab">Remarks / Corrective Action date</th><td>${tin('remarksDate',D.remarksDate,'type="date"')}</td><th class="lab">Contractor Response date</th><td>${tin('responseDate',D.responseDate,'type="date"')}</td></tr></tbody></table>
+    ${rowsTable('cascade',[{k:'ups',l:'UPS',w:60},{k:'pdu',l:'UPS PDU',w:75,dl:'dl-pdu'},{k:'location',l:'Location',w:130},{k:'casc',l:'Cascading Found',t:'yn'},{k:'direct',l:'PDU Fed Directly from UPS',t:'yn'},{k:'remarks',l:'Remarks / Corrective Action',t:'area',w:170},{k:'response',l:'Contractor Response',t:'area',w:160},{k:'closed',l:'Status',t:'chk',np:1}])}
+   </div>
+   <div class="rsec"><div class="band">GROUNDING VERIFICATION</div>
+    ${rowsTable('grounding',[{k:'ups',l:'UPS',w:60},{k:'comp',l:'Component',w:150,dl:'dl-comp'},{k:'conn',l:'Grounding Connected (Yes / No)',t:'yn'},{k:'remarks',l:'Remarks / Corrective Action',t:'area',w:180},{k:'response',l:'Contractor Response',t:'area',w:170},{k:'closed',l:'Status',t:'chk',np:1}])}
+   </div>
+   <table class="ft" style="margin-top:18px"><tbody><tr><th class="lab">Network Representative</th><td>${tin('rep',D.rep)}</td><th class="lab">Signature</th><td style="height:40px"></td></tr></tbody></table>
+  </div>
+  <div class="print-only net-print nu-print" id="nuPrint" dir="ltr"></div>`;
+  updateCalcs();nuBandUpd();
+}
+function nuBandUpd(){const b=$('#nuBand');if(b&&ED&&ED.kind==='nu')b.textContent='UPS Connected Network Devices Verification - '+(n0(ED.data.title)||b.dataset.def)}
+document.addEventListener('input',e=>{if(e.target&&e.target.dataset&&e.target.dataset.p==='title')nuBandUpd()});
+
+function nuPrintHtml(D){
+  const loc=ED&&findAsset(ED.key);const T=n0(D.title)||(loc?nuTitle(loc.a,loc.s):n0(D.siteName));
+  const e=x=>{const v=n0(x);return esc(v.length<=12?v.replace(/-/g,'‑'):v).replace(/\n/g,'<br>')};const hd=d=>d&&ISO.test(d)?d.split('-').reverse().join('/'):e(d);const dt=d=>d?` (${hd(d)})`:'';
+  const tbl=(head,body,n)=>`<table class="pt"><thead><tr>${head}</tr></thead><tbody>${body||`<tr><td colspan="${n}">—</td></tr>`}</tbody></table>`;
+  const H=a=>a.map(c=>`<th>${c}</th>`).join('');const U=D.ups||{};
+  const devs=(D.devices||[]).filter(devFilled);
+  const fs=p=>freeSum(p,['f1','f2']);
+  return `<h2 class="pt-title">UPS Connected Network Devices Verification - ${e(T)}</h2>
+  <table class="pt kv"><tbody><tr><th>Site Name</th><td>${e(D.siteName)}</td><th>Date</th><td>${hd(D.date)}</td></tr><tr><th>Contractor Engineer</th><td>${e(D.contractorEng)}</td><th>SE Engineer</th><td>${e(D.seEng)}</td></tr></tbody></table>
+  <div class="pt-band">UPS INFORMATION</div>
+  <table class="pt kv"><tbody><tr><th>Building Name</th><td colspan="3">${e(D.building)}</td><th>Total Connected Devices</th><td>${n0(D.totalDev)?e(D.totalDev):devs.length}</td></tr>
+   <tr><th>UPS Devices</th><td>${e(U.desc)}</td><th>UPS Serial Number</th><td>${e(U.serial)}</td><th>UPS Load Rate (%) / Backup Time</th><td>${e(U.load)}</td></tr></tbody></table>
+  <div class="pt-band">CONNECTED NETWORK DEVICES</div>
+  ${tbl(H(['Sr.No','Device Type','Device Brand','Model No.','Serial Number'])+'<th colspan="2">Remarks</th>',devs.map((d,i)=>`<tr><td class="c">${i+1}</td><td>${e(d.type)}</td><td>${e(d.brand)}</td><td>${e(d.model)}</td><td>${e(d.serial)}</td><td class="c ${d.onUps==='No'?'bad':''}">${e(d.onUps)}</td><td>${e(nuRemark(d))}</td></tr>`).join(''),7)}
+  <div class="pt-band">UPS &amp; PDU SUMMARY</div>
+  ${tbl(H(['UPS','Size','Location','No. of IT Cabinets','No. of Devices at PDU-1','Free Ports at PDU-1','No. of Devices at PDU-2','Free Ports at PDU-2','Total Free Ports','Min. 4 Free Ports']),(D.pdu||[]).map(p=>{const x=fs(p);return `<tr><td>${e(p.ups)}</td><td class="c">${e(p.size)}</td><td>${e(p.location)}</td><td class="c">${e(p.cab)}</td><td class="c">${e(p.d1)}</td><td class="c">${e(p.f1)}</td><td class="c">${e(p.d2)}</td><td class="c">${e(p.f2)}</td><td class="c">${x.filled?x.t:''}</td><td class="c ${x.filled&&x.t<4?'bad':''}">${x.filled?(x.t>=4?'OK':'No'):''}</td></tr>`}).join(''),10)}
+  <div class="pt-band">PDU CASCADING VERIFICATION</div>
+  ${tbl(H(['UPS','UPS PDU','Location','Cascading Found','PDU Fed Directly from UPS','Remarks / Corrective Action'+dt(D.remarksDate),'Contractor Response'+dt(D.responseDate)]),(D.cascade||[]).map(c=>`<tr><td>${e(c.ups)}</td><td>${e(c.pdu)}</td><td>${e(c.location)}</td><td class="c ${c.casc==='Yes'?'bad':''}">${e(c.casc)}</td><td class="c ${c.direct==='No'?'bad':''}">${e(c.direct)}</td><td>${e(c.remarks)}</td><td>${e(c.response)}</td></tr>`).join(''),7)}
+  <div class="pt-band">GROUNDING VERIFICATION</div>
+  ${tbl(H(['Sr.No','UPS','Component','Grounding Connected (Yes / No)','Remarks / Corrective Action'+dt(D.remarksDate),'Contractor Response'+dt(D.responseDate)]),(D.grounding||[]).map((g,i)=>`<tr><td class="c">${i+1}</td><td>${e(g.ups)}</td><td>${e(g.comp)}</td><td class="c ${g.conn==='No'?'bad':''}">${e(g.conn)}</td><td>${e(g.remarks)}</td><td>${e(g.response)}</td></tr>`).join(''),6)}
+  <table class="pt kv" style="margin-top:14px"><tbody><tr><th>Network Representative</th><td>${e(D.rep)}</td><th>Signature</th><td style="height:34px;width:30%"></td></tr></tbody></table>`;
+}
+
+/* read one per-UPS report sheet (the "Al Murooj" template) */
+function nuFromSheet(rows){
+  const T=x=>String(x==null?'':x).replace(/ /g,' ').trim();const U=x=>T(x).toUpperCase().replace(/\s+/g,' ');
+  const clean=x=>{const s=T(x);return isNA(s)?'':s};const yn=x=>/^(yes|y|ok|connected)$/i.test(T(x))?'Yes':/^(no|n|not connected)$/i.test(T(x))?'No':T(x);
+  const D={devices:[],pdu:[],cascade:[],grounding:[],ups:{}};let sec='',devCols=null;
+  const BANDS={'UPS INFORMATION':'ups','CONNECTED NETWORK DEVICES':'dev','UPS & PDU SUMMARY':'pdu','PDU CASCADING VERIFICATION':'casc','GROUNDING VERIFICATION':'gnd','CABINET, UPS & PDU SUMMARY':'skip'};
+  const dateIn=s=>{const m=T(s).match(/\(([\d.\/\-]+)\)/);return m?xlDate(m[1]):''};
+  for(const r of rows){if(!r)continue;const a=U(r[0]);
+    if(BANDS[a]){sec=BANDS[a];continue}
+    const tm=T(r[0]).match(/^UPS CONNECTED NETWORK DEVICES VERIFICATION\s*[-–]\s*(.+)$/i);if(tm){D.title=tm[1].trim();continue}
+    if(a==='SITE NAME'){D.siteName=T(r[2]);D.date=xlDate(r[8]);continue}
+    if(/^CONT(R)?ACTOR ENGINEER/.test(a)){D.contractorEng=T(r[2]);D.seEng=T(r[8]);continue}
+    if(/^NETWORK REPRESENTATIVE/.test(a)){D.rep=T(r[6])||T(r[2]);sec='';continue}
+    if(sec==='ups'){if(a==='BUILDING NAME'){D.building=T(r[2]);D.totalDev=T(r[8])}else if(a==='UPS DEVICES'&&!D.ups.desc)D.ups={desc:T(r[2]),serial:T(r[5]),load:T(r[8])};continue}
+    if(sec==='dev'){if(/^SR/.test(a)){const h=r.map(U);devCols={type:h.findIndex(x=>/DEVICE TYPE/.test(x)),brand:h.findIndex(x=>/BRAND/.test(x)),model:h.findIndex(x=>/MODEL/.test(x)),serial:h.findIndex(x=>/SERIAL/.test(x)),rem:h.findIndex(x=>/REMARK/.test(x))};continue}
+      if(!/^\d+$/.test(a))continue;const c=devCols||{type:2,brand:3,model:5,serial:6,rem:8};const g=i=>i>=0?T(r[i]):'';
+      const r1=g(c.rem),r2=c.rem>=0?T(r[c.rem+1]):'';const isYN=/^(yes|no)$/i.test(r1);
+      D.devices.push({type:g(c.type),brand:g(c.brand),model:g(c.model),serial:g(c.serial),onUps:isYN?yn(r1):(/not connected/i.test(r1+r2)?'No':/connected/i.test(r1+r2)?'Yes':''),remarks:isYN?r2:[r1,r2].filter(Boolean).join(' ')});continue}
+    if(sec==='pdu'){if(!a||a==='UPS')continue;D.pdu.push({ups:T(r[0]),size:T(r[1]),location:T(r[2]),cab:T(r[3]),d1:T(r[5]),f1:T(r[6]),d2:T(r[7]),f2:T(r[8])});continue}
+    if(sec==='casc'){if(a==='UPS'){D.remarksDate=dateIn(r[6]);D.responseDate=dateIn(r[9]);continue}if(!a)continue;
+      D.cascade.push({ups:T(r[0]),pdu:T(r[1]),location:T(r[2]),casc:yn(r[3]),direct:yn(r[5]),remarks:clean(r[6]),response:clean(r[9])});continue}
+    if(sec==='gnd'){if(/^SR/.test(a)){D.remarksDate=D.remarksDate||dateIn(r[5]);D.responseDate=D.responseDate||dateIn(r[8]);continue}if(!T(r[1]))continue;
+      D.grounding.push({ups:T(r[1]),comp:T(r[2]),conn:yn(r[3]),remarks:clean(r[5]),response:clean(r[8])});continue}
+  }
+  return D;
+}
+async function nuReadFile(f){const sheets=await readXlsx(await f.arrayBuffer());
+  const sh=sheets.find(s=>s.rows.some(r=>r&&/CONNECTED NETWORK DEVICES/i.test(String(r[0]||''))))||sheets[0];return nuFromSheet(sh.rows)}
+const nuSummary=N=>`${N.devices.length} ${L('جهاز','devices')} · ${N.grounding.length} ${L('صف تأريض','grounding rows')} · ${N.cascade.length} Cascading`;
+function nuImportXlsx(){
+  if(!ED||ED.kind!=='nu')return;
+  if(typeof DecompressionStream!=='function')return alert(L('المتصفح ده قديم — افتح التطبيق من Chrome أو Edge','Browser too old — use Chrome or Edge'));
+  const inp=document.createElement('input');inp.type='file';inp.accept='.xlsx';
+  inp.onchange=async()=>{const f=inp.files[0];if(!f)return;
+    try{const N=await nuReadFile(f);
+      if(!N.devices.length&&!N.ups.desc)return alert(L('الملف ده مش بنفس فورمات تقرير الشبكة','This file is not in the network report format'));
+      if(!confirm(L(`هيتم استبدال محتوى التقرير بالملف:\n${N.title||f.name}\n${nuSummary(N)}\n\nكمّل؟ (مش هيتحفظ غير لما تضغط حفظ)`,`The report content will be replaced from:\n${N.title||f.name}\n${nuSummary(N)}\n\nContinue? (nothing is saved until you press Save)`)))return;
+      ED.data={...ED.data,...N};markDirty();render();toast(L('تم الاستيراد — راجع وبعدين اضغط حفظ','Imported — review, then press Save'));
+    }catch(err){alert(L('تعذر قراءة الملف: ','Could not read the file: ')+err.message)}};
+  inp.click();
+}
+/* bulk: several Excel files → match each to a UPS of the site */
+function nuNorm(x){return ' '+String(x||'').toLowerCase().replace(/[_\-–,.:()]+/g,' ')
+  .replace(/\b(tower|bld|bldg|building|block|blk)\s*([a-z0-9])\b/g,' bld$2 ')
+  .replace(/\b(1st|ff|first)\b/g,' first ').replace(/\b(2nd|sf|second)\b/g,' second ').replace(/\b(3rd|thf|tf|third)\b/g,' third ').replace(/\b(4th|fourth)\b/g,' fourth ').replace(/\b(gf|ground)\b/g,' ground ')
+  .replace(/\s+/g,' ')+' '}
+function nuGuess(N,s,used){
+  const ft=nuNorm([N.title,N.building,(N.ups||{}).desc,N._file].join(' '));let best=null,bs=0;
+  s.assets.forEach(a=>{let sc=0;const pr=pmRep(a.id);const ser=n0(pr&&pr.data&&pr.data.f&&pr.data.f.upsSn);
+    if(ser&&n0((N.ups||{}).serial)&&ser.toLowerCase()===n0(N.ups.serial).toLowerCase())sc+=100;
+    const b=(nuNorm(stripSite(a.building,s.name)).match(/ bld\w /)||[''])[0];if(b&&ft.includes(b))sc+=10;
+    const fl=nuNorm(a.floor).trim();if(fl&&ft.includes(' '+fl+' '))sc+=10;
+    const rm=nuNorm(a.room).trim();if(rm&&ft.includes(' '+rm+' '))sc+=2;
+    const kv=kva(a);if(kv&&ft.includes(' '+kv+' kva '))sc+=1;
+    if(used.has(a.id))sc-=8;if(nuRep(a.id))sc-=1;
+    if(sc>bs){bs=sc;best=a}});
+  return bs>=10?best:null;
+}
+let NUB=null;
+function siteNetImport(sid){
+  const s=DB.sites.find(x=>x.id===sid);if(!s)return;
+  if(typeof DecompressionStream!=='function')return alert(L('المتصفح ده قديم — افتح التطبيق من Chrome أو Edge','Browser too old — use Chrome or Edge'));
+  const inp=document.createElement('input');inp.type='file';inp.accept='.xlsx';inp.multiple=true;
+  inp.onchange=async()=>{const files=[...inp.files];if(!files.length)return;const items=[];const used=new Set();
+    for(const f of files){try{const N=await nuReadFile(f);N._file=f.name;if(!N.devices.length&&!(N.ups||{}).desc){items.push({f:f.name,err:L('مش بنفس الفورمات','Not the report format')});continue}
+        const g=nuGuess(N,s,used);if(g)used.add(g.id);items.push({f:f.name,N,aid:g?g.id:''})}
+      catch(err){items.push({f:f.name,err:err.message})}}
+    NUB={sid,items};nuBulkModal()};
+  inp.click();
+}
+function nuBulkModal(){
+  const s=DB.sites.find(x=>x.id===NUB.sid);const opt=a=>`UPS ${a.upsSn} · ${[stripSite(a.building,s.name),floorTxt(a.floor),a.room,a.size].filter(n0).join(' - ')}${nuRep(a.id)?' ★':''}`;
+  const cnt={};NUB.items.forEach(it=>{if(it.aid)cnt[it.aid]=(cnt[it.aid]||0)+1});
+  modal(L(`استيراد ${NUB.items.length} تقرير شبكة — ${s.name}`,`Import ${NUB.items.length} network reports — ${s.name}`),`
+   <p class="small muted">${L('اتأكد إن كل ملف متوصّل بالـ UPS الصح (الاختيار التلقائي حسب المبنى والدور والسيريال). ★ = الـ UPS ده عنده تقرير وهيتستبدل.','Check each file is matched to the right UPS (auto-matched by building, floor and serial). ★ = this UPS already has a report and it will be replaced.')}</p>
+   <div class="tbl"><table><thead><tr><th>${L('الملف','File')}</th><th>${L('المحتوى','Content')}</th><th>UPS</th></tr></thead><tbody>
+   ${NUB.items.map((it,i)=>`<tr><td class="small wrapc" style="max-width:220px">${esc(it.N&&it.N.title||it.f)}</td><td class="small">${it.err?`<span class="badge bad">${esc(it.err)}</span>`:nuSummary(it.N)}</td>
+     <td>${it.err?'—':`<select onchange="NUB.items[${i}].aid=this.value;nuBulkModal()" style="width:100%;max-width:280px;min-width:180px" class="${it.aid&&cnt[it.aid]>1?'oor':''}"><option value="">${L('— تجاهل —','— skip —')}</option>${s.assets.map(a=>`<option value="${esc(a.id)}" ${it.aid===a.id?'selected':''}>${esc(opt(a))}</option>`).join('')}</select>${it.aid&&cnt[it.aid]>1?`<div class="small" style="color:var(--bad)">${L('نفس الـ UPS متختار لأكتر من ملف','Same UPS chosen for more than one file')}</div>`:''}`}</td></tr>`).join('')}
+   </tbody></table></div>
+   <label style="display:block;margin-top:10px"><input type="checkbox" id="nubDone" ${NUB.done!==false?'checked':''} onchange="NUB.done=this.checked"> ${L('احفظها كتقارير مكتملة','Save them as completed')}</label>`,nuBulkSave);
+}
+function nuBulkSave(){
+  const s=DB.sites.find(x=>x.id===NUB.sid);const done=$('#nubDone').checked;const sel=NUB.items.filter(it=>it.aid&&it.N);
+  if(!sel.length)return alert(L('مفيش ملفات متوصلة بـ UPS','No files matched to a UPS'));
+  const cnt={};sel.forEach(it=>cnt[it.aid]=(cnt[it.aid]||0)+1);if(Object.values(cnt).some(n=>n>1))return alert(L('فيه UPS متختار لأكتر من ملف — صلّحه الأول','A UPS is chosen for more than one file — fix it first'));
+  const now=new Date().toISOString();const st=done?'Completed':'Draft';
+  mutate(()=>{sel.forEach(it=>{const a=s.assets.find(x=>x.id===it.aid);if(!a)return;const {_file,...N}=it.N;const old=nuRep(a.id);
+    DB.netReports[a.id]={kind:'netunit',assetId:a.id,siteId:s.id,status:st,createdAt:old?old.createdAt:now,updatedAt:now,data:{...nuInit(a,s),...N}};
+    if(done)a.networkFormStatus='Done'})},L(`تم استيراد ${sel.length} تقرير`,`Imported ${sel.length} reports`));
+  NUB=null;closeModal();
 }
 
 /* ================= PM Service Report (Huawei iMagic checklist PDF) ================= */
@@ -1131,12 +1316,13 @@ document.addEventListener('click',e=>{if(ED&&ED.kind==='pm'&&e.target.closest('.
 /* ================= Corrective plan (aggregated from both reports) ================= */
 function correctiveItems(){
   const out=[];
-  DB.sites.forEach(s=>{const r=netRep(s.id);if(!r)return;const D=r.data||{};const link='#/netreport/'+encodeURIComponent(s.id);const date=D.date;
-    (D.cascade||[]).forEach(c=>{if(c.casc==='Yes'||c.direct==='No'||n0(c.remarks))out.push({s,ups:c.ups,src:'PDU Cascading',date,issue:[c.pdu,c.casc==='Yes'?'Cascading found':'',c.direct==='No'?'PDU not fed directly from UPS':''].filter(n0).join(' · '),action:c.remarks,resp:c.response,obj:c,link})});
-    (D.grounding||[]).forEach(g=>{if(g.conn==='No'||n0(g.remarks))out.push({s,ups:g.ups,src:'Grounding',date,issue:(g.conn==='No'?'Grounding not connected — ':'')+n0(g.comp),action:g.remarks,resp:g.response,obj:g,link})});
-    (D.pdu||[]).forEach(p=>{const filled=n0(p.f1)!==''||n0(p.f2)!=='';const t=num(p.f1)+num(p.f2);if(filled&&t<4)out.push({s,ups:p.ups,src:'PDU Free Ports',date,issue:`Total free ports ${t} (< 4)`,action:'',resp:'',obj:p,link})});
-    (D.cabs||[]).forEach(c=>{const {filled,t}=freeSum(c,['f1','f2','f3']);if(filled&&t<4)out.push({s,ups:c.ups,src:'PDU Free Ports',date,issue:`${n0(c.cab)}: total free ports ${t} (< 4)`,action:'',resp:'',obj:c,link})});
-  });
+  const netIssues=(D,s,link,a)=>{const date=D.date;const U=x=>a?a.upsSn:x;const aid=a?a.id:'';
+    (D.cascade||[]).forEach(c=>{if(c.casc==='Yes'||c.direct==='No'||n0(c.remarks))out.push({s,aid,ups:U(c.ups),src:'PDU Cascading',date,issue:[c.pdu,c.casc==='Yes'?'Cascading found':'',c.direct==='No'?'PDU not fed directly from UPS':''].filter(n0).join(' · '),action:c.remarks,resp:c.response,obj:c,link})});
+    (D.grounding||[]).forEach(g=>{if(g.conn==='No'||n0(g.remarks))out.push({s,aid,ups:U(g.ups),src:'Grounding',date,issue:(g.conn==='No'?'Grounding not connected — ':'')+n0(g.comp),action:g.remarks,resp:g.response,obj:g,link})});
+    (D.pdu||[]).forEach(p=>{const filled=n0(p.f1)!==''||n0(p.f2)!=='';const t=num(p.f1)+num(p.f2);if(filled&&t<4)out.push({s,aid,ups:U(p.ups),src:'PDU Free Ports',date,issue:`Total free ports ${t} (< 4)`,action:'',resp:'',obj:p,link})});
+    (D.cabs||[]).forEach(c=>{const {filled,t}=freeSum(c,['f1','f2','f3']);if(filled&&t<4)out.push({s,aid,ups:U(c.ups),src:'PDU Free Ports',date,issue:`${n0(c.cab)}: total free ports ${t} (< 4)`,action:'',resp:'',obj:c,link})})};
+  DB.sites.forEach(s=>{const r=netRep(s.id);if(r)netIssues(r.data||{},s,'#/netreport/'+encodeURIComponent(s.id),null);
+    s.assets.forEach(a=>{const u=nuRep(a.id);if(u)netIssues(u.data||{},s,'#/netunit/'+encodeURIComponent(a.id),a)})});
   Object.entries(DB.pmReports).forEach(([aid,r])=>{const loc=findAsset(aid);if(!loc||!r)return;const D=r.data||{};const link='#/pmreport/'+encodeURIComponent(aid);const date=(D.header||{}).date;
     PM_SCHEMA.forEach(sec=>{if(sec.type!=='checks'||sec.id==='att'||sec.id==='sum')return;Object.entries((D.c||{})[sec.id]||{}).forEach(([i,o])=>{if(o&&(o.v==='Failed'||o.v==='No')){const it=sec.items[i];out.push({s:loc.s,ups:loc.a.upsSn,src:'PM '+sec.sec.split(' ')[0],date,issue:Array.isArray(it)?it[0]:it,action:o.r,resp:'',obj:o,link})}})});
     const elec=PM_SCHEMA.find(x=>x.id==='elec');
@@ -1305,7 +1491,7 @@ function editAsset(siteId,assetId){
     mutate(()=>{if(a)Object.assign(a,v);else{let i=s.assets.length+1;while(s.assets.some(x=>x.id===`${s.id}-ups-${i}`))i++;s.assets.push(Object.assign({id:`${s.id}-ups-${i}`},Object.fromEntries(FIELDS.map(f=>[f[0],''])),v,{sourceRow:null}))}},L('تم الحفظ','Saved'));closeModal();
   },a&&can.delAsset()?`<button class="btn danger" onclick="delAsset('${esc(s.id)}','${esc(a.id)}')">🗑 ${L('حذف','Delete')}</button>`:'');
 }
-function delAsset(sid,aid){if(!confirm(L('حذف هذه الوحدة؟','Delete this unit?')))return;const s=DB.sites.find(x=>x.id===sid);mutate(()=>{s.assets=s.assets.filter(a=>a.id!==aid);delete DB.pmReports[aid];delete DB.pmHistory[aid]},L('تم الحذف','Deleted'));closeModal()}
+function delAsset(sid,aid){if(!confirm(L('حذف هذه الوحدة؟','Delete this unit?')))return;const s=DB.sites.find(x=>x.id===sid);mutate(()=>{s.assets=s.assets.filter(a=>a.id!==aid);delete DB.pmReports[aid];delete DB.pmHistory[aid];delete DB.netReports[aid]},L('تم الحذف','Deleted'));closeModal()}
 function editSite(id){
   const s=id?DB.sites.find(x=>x.id===id):null;const b=s||{category:SF.cat||'',region:SF.region||''};
   modal(s?L('تعديل الموقع','Edit site'):L('موقع جديد','New site'),`<div class="form c2">
@@ -1317,7 +1503,7 @@ function editSite(id){
   },s&&can.delSite()?`<button class="btn danger" onclick="delSite('${esc(s.id)}')">🗑 ${L('حذف الموقع','Delete site')}</button>`:'');
 }
 function delSite(id){const s=DB.sites.find(x=>x.id===id);if(!confirm(L(`حذف "${s.name}" وكل وحداته (${s.assets.length})؟`,`Delete "${s.name}" and its ${s.assets.length} units?`)))return;
-  mutate(()=>{s.assets.forEach(a=>{delete DB.pmReports[a.id];delete DB.pmHistory[a.id]});delete DB.reports[id];DB.sites=DB.sites.filter(x=>x.id!==id)},L('تم حذف الموقع','Site deleted'));closeModal();location.hash='#/sites'}
+  mutate(()=>{s.assets.forEach(a=>{delete DB.pmReports[a.id];delete DB.pmHistory[a.id];delete DB.netReports[a.id]});delete DB.reports[id];DB.sites=DB.sites.filter(x=>x.id!==id)},L('تم حذف الموقع','Site deleted'));closeModal();location.hash='#/sites'}
 function bulkPM(id){
   const s=DB.sites.find(x=>x.id===id);
   modal(L('تسجيل زيارة PM للموقع','Log site PM visit'),`<p class="muted small">${L('سيتم تعليم الوحدات المختارة: PM = Done، تاريخ PM، والمهندس (إن كان فارغًا).','Selected units get PM = Done, the PM date, and the engineer (if empty).')}</p>
@@ -1360,6 +1546,13 @@ function excelSheets(siteFilter){
   const sites=DB.sites.filter(s=>!siteFilter||s.id===siteFilter);const sh=[];
   sh.push({name:'Sites',rows:[['Site','Category','Region','UPS Count','PM Done','PM %','Checklist Done','Last Visit','Engineer','Network Report','PM Reports'],...sites.map(s=>{const st=siteStats(s);const nr=netRep(s.id);return [s.name,s.category,s.region,st.n,st.pm,st.pmP,st.ck,st.last,st.engs.join(', '),nr?nr.status:'None',s.assets.filter(a=>pmRep(a.id)).length]})]});
   sh.push({name:'UPS Units',rows:[['Category','Region','Site',...FIELDS.map(f=>f[2]),'PM Report'],...sites.flatMap(s=>s.assets.map(a=>[s.category,s.region,s.name,...FIELDS.map(f=>f[0]==='upsSn'&&/^\d+$/.test(n0(a.upsSn))?+a.upsSn:n0(a[f[0]])),(pmRep(a.id)||{}).status||'None']))]});
+  const nu=sites.flatMap(s=>s.assets.map(a=>({s,a,r:nuRep(a.id)}))).filter(x=>x.r);
+  if(nu.length){const T=({s,a,r})=>n0(r.data.title)||nuTitle(a,s);const base=x=>[x.s.name,+x.a.upsSn||n0(x.a.upsSn),T(x)];
+    sh.push({name:'Network Reports',rows:[['Site','UPS #','Report Title','Status','Date','Contractor Engineer','SE Engineer','Building','UPS Devices','UPS Serial Number','Load Rate / Backup Time','Total Connected Devices','Network Representative'],...nu.map(x=>{const D=x.r.data,U=D.ups||{};return [...base(x),x.r.status,n0(D.date),n0(D.contractorEng),n0(D.seEng),n0(D.building),n0(U.desc),n0(U.serial),n0(U.load),n0(D.totalDev)||netDevCount(D),n0(D.rep)]})]});
+    sh.push({name:'Network Devices (UPS)',rows:[['Site','UPS #','Report Title','Sr.No','Device Type','Device Brand','Model No.','Serial Number','Connected with UPS','Remarks'],...nu.flatMap(x=>(x.r.data.devices||[]).filter(devFilled).map((d,i)=>[...base(x),i+1,n0(d.type),n0(d.brand),n0(d.model),n0(d.serial),n0(d.onUps),nuRemark(d)]))]});
+    sh.push({name:'PDU Summary (UPS)',rows:[['Site','UPS #','Report Title','UPS','Size','Location','No. of IT Cabinets','Devices at PDU-1','Free Ports PDU-1','Devices at PDU-2','Free Ports PDU-2','Total Free Ports','Min. 4 Free Ports'],...nu.flatMap(x=>(x.r.data.pdu||[]).map(p=>{const f=freeSum(p,['f1','f2']);return [...base(x),n0(p.ups),n0(p.size),n0(p.location),n0(p.cab),n0(p.d1),n0(p.f1),n0(p.d2),n0(p.f2),f.filled?f.t:'',f.filled?(f.t>=4?'OK':'No'):'']}))]});
+    sh.push({name:'Cascading (UPS)',rows:[['Site','UPS #','Report Title','UPS PDU','Location','Cascading Found','PDU Fed Directly from UPS','Remarks / Corrective Action','Contractor Response','Status'],...nu.flatMap(x=>(x.r.data.cascade||[]).map(c=>[...base(x),n0(c.pdu),n0(c.location),n0(c.casc),n0(c.direct),n0(c.remarks),n0(c.response),c.closed?'Closed':'Open']))]});
+    sh.push({name:'Grounding (UPS)',rows:[['Site','UPS #','Report Title','Component','Grounding Connected','Remarks / Corrective Action','Contractor Response','Status'],...nu.flatMap(x=>(x.r.data.grounding||[]).map(g=>[...base(x),n0(g.comp),n0(g.conn),n0(g.remarks),n0(g.response),g.closed?'Closed':'Open']))]})}
   const net=sites.map(s=>({s,r:netRep(s.id)})).filter(x=>x.r);
   net.forEach(({r})=>netMigrate(r.data));
   sh.push({name:'Network Devices',rows:[['Site','Report Date','Contractor Engineer','SE Engineer','Sr.No','Cabinet Name (No.)','Device Type','Brand Type','Model No.','Serial Number','Input Power Supply Type','Grounding Status','Device Plug Remarks (UPS)','Device Plug Remarks (Main)','No. of PDUs (In Cabinet)'],...net.flatMap(({s,r})=>(r.data.devices||[]).filter(devFilled).map((d,i)=>[s.name,r.data.date,r.data.contractorEng,r.data.seEng,i+1,n0(d.cab),n0(d.type),n0(d.brand),n0(d.model),n0(d.serial),n0(d.input),n0(d.gnd),n0(d.plugUps),n0(d.plugMain),n0(d.pdus)]))]});
@@ -1546,8 +1739,8 @@ const CS={st:'idle',err:'',flushing:false,pulling:false,firstPull:false,last:'',
 const OUTBOX_KEY='pmcm_outbox_v1';
 let OUTBOX=[];try{OUTBOX=JSON.parse(localStorage.getItem(OUTBOX_KEY)||'[]')}catch(e){OUTBOX=[]}
 let SNAP=new Map();
-const T_ORDER=['sites','assets','net_reports','pm_reports','pm_history'];
-const PK={sites:'id',assets:'id',net_reports:'site_id',pm_reports:'asset_id',pm_history:'id'};
+const T_ORDER=['sites','assets','net_reports','pm_reports','pm_history','net_unit_reports'];
+const PK={sites:'id',assets:'id',net_reports:'site_id',pm_reports:'asset_id',pm_history:'id',net_unit_reports:'asset_id'};
 const role=()=>CLOUD?((ME&&ME.active&&ME.role)||'none'):'admin';
 const isLead=()=>['leader','admin'].includes(role());
 const can={editSite:isLead,delSite:()=>role()==='admin',addAsset:isLead,delAsset:isLead,delReport:isLead,importJSON:()=>role()==='admin',importXls:isLead,
@@ -1566,6 +1759,7 @@ function dbRows(src){const D=src||DB;const R=new Map();const put=(t,id,row)=>R.s
   const ca=x=>x?{created_at:x}:{};
   Object.entries(D.reports||{}).forEach(([sid,r])=>{if(!r||r.kind!=='network'||reg[sid]==null)return;put('net_reports',sid,{site_id:sid,region:reg[sid],status:r.status||'Draft',data:r.data||{},...ca(r.createdAt)})});
   Object.entries(D.pmReports||{}).forEach(([aid,r])=>{if(!r||reg['a:'+aid]==null)return;put('pm_reports',aid,{asset_id:aid,site_id:sof[aid],region:reg['a:'+aid],status:r.status||'Draft',data:r.data||{},...ca(r.createdAt)})});
+  Object.entries(D.netReports||{}).forEach(([aid,r])=>{if(!r||reg['a:'+aid]==null)return;put('net_unit_reports',aid,{asset_id:aid,site_id:sof[aid],region:reg['a:'+aid],status:r.status||'Draft',data:r.data||{},...ca(r.createdAt)})});
   Object.entries(D.pmHistory||{}).forEach(([aid,H])=>{if(reg['a:'+aid]==null)return;(H||[]).forEach(h=>{const id=aid+'|'+h.date;put('pm_history',id,{id,asset_id:aid,site_id:sof[aid],region:reg['a:'+aid],visit_date:h.date,data:h.data||{},...(h.savedAt?{saved_at:h.savedAt}:{})})})});
   return R}
 const snapOf=src=>new Map([...dbRows(src)].map(([k,v])=>[k,JSON.stringify(v.row)]));
@@ -1601,16 +1795,17 @@ async function pullAll(force){
   if(!navigator.onLine){setCS();return}
   CS.pulling=true;setCS();
   try{
-    const get=async t=>{let out=[],from=0;for(;;){const {data,error}=await SB.from(t).select('*').range(from,from+999);if(error)throw error;out=out.concat(data);if(data.length<1000)break;from+=1000}return out};
-    const [S,A,N,PR,H]=await Promise.all(T_ORDER.map(get));
+    const get=async t=>{let out=[],from=0;for(;;){const {data,error}=await SB.from(t).select('*').range(from,from+999);if(error){if(t==='net_unit_reports'&&/does not exist|schema cache|not find/i.test(error.message||''))return [];throw error}out=out.concat(data);if(data.length<1000)break;from+=1000}return out};
+    const [S,A,N,PR,H,NU]=await Promise.all(T_ORDER.map(get));
     if(OUTBOX.length&&!force){CS.pulling=false;return setTimeout(()=>pullAll(),500)}
-    const nd=fixDB({sites:[],reports:{},pmReports:{},pmHistory:{}});const sm={};
+    const nd=fixDB({sites:[],reports:{},netReports:{},pmReports:{},pmHistory:{}});const sm={};
     S.sort((a,b)=>String(a.category).localeCompare(String(b.category))||String(a.name).localeCompare(String(b.name)))
      .forEach(r=>{const s=Object.assign({},r.data||{},{id:r.id,name:r.name,category:r.category,region:r.region,assets:[]});sm[r.id]=s;nd.sites.push(s)});
     A.sort((x,y)=>(parseInt((x.data||{}).upsSn)||0)-(parseInt((y.data||{}).upsSn)||0)||String(x.id).localeCompare(String(y.id)))
      .forEach(r=>{const s=sm[r.site_id];if(s)s.assets.push(Object.assign({},r.data||{},{id:r.id}))});
     N.forEach(r=>{nd.reports[r.site_id]={kind:'network',siteId:r.site_id,status:r.status,createdAt:r.created_at,updatedAt:r.updated_at,updatedBy:r.updated_by,data:r.data||{}}});
     PR.forEach(r=>{nd.pmReports[r.asset_id]={kind:'pm',assetId:r.asset_id,siteId:r.site_id,status:r.status,createdAt:r.created_at,updatedAt:r.updated_at,updatedBy:r.updated_by,data:r.data||{}}});
+    NU.forEach(r=>{nd.netReports[r.asset_id]={kind:'netunit',assetId:r.asset_id,siteId:r.site_id,status:r.status,createdAt:r.created_at,updatedAt:r.updated_at,updatedBy:r.updated_by,data:r.data||{}}});
     H.forEach(r=>{(nd.pmHistory[r.asset_id]=nd.pmHistory[r.asset_id]||[]).push({date:r.visit_date,savedAt:r.saved_at,data:r.data||{}})});
     Object.values(nd.pmHistory).forEach(h=>h.sort((a,b)=>String(a.date).localeCompare(String(b.date))));
     const ns=snapOf(nd);const cur=snapOf(DB);let changed=ns.size!==cur.size;if(!changed)for(const [k,v] of ns)if(cur.get(k)!==v){changed=true;break}
@@ -1767,7 +1962,7 @@ async function delUser(i){const u=UA.rows[i];if(!confirm(L(`حذف حساب ${u.
 const AU={rows:null,loading:false,err:'',ent:'',q:'',user:''};
 async function loadAudit(){AU.loading=true;let q=SB.from('audit_log').select('*').order('at',{ascending:false}).limit(500);if(AU.ent)q=q.eq('entity',AU.ent);
   const {data,error}=await q;AU.loading=false;AU.rows=error?[]:data;AU.err=error?error.message:'';render()}
-const ENT_T={sites:['موقع','Site'],assets:['وحدة UPS','UPS unit'],net_reports:['تقرير شبكة','Network report'],pm_reports:['تقرير PM','PM report'],pm_history:['سجل PM','PM history'],profiles:['مستخدم','User']};
+const ENT_T={sites:['موقع','Site'],assets:['وحدة UPS','UPS unit'],net_reports:['تقرير شبكة (موقع)','Network report (site)'],net_unit_reports:['تقرير شبكة','Network report'],pm_reports:['تقرير PM','PM report'],pm_history:['سجل PM','PM history'],profiles:['مستخدم','User']};
 function auditTarget(r){const x=r.after||r.before||{};const site=DB.sites.find(s=>s.id===(r.site_id||x.site_id));const sn=site?site.name:(x.name||r.site_id||'');
   if(r.entity==='assets'||r.entity==='pm_reports'||r.entity==='pm_history'){const aid=x.asset_id||x.id;const loc=findAsset(aid);return `${sn} · UPS ${loc?loc.a.upsSn:((x.data||{}).upsSn||'')}${r.entity==='pm_history'?' · '+(x.visit_date||''):''}`}
   if(r.entity==='profiles')return x.email||'';return sn}
