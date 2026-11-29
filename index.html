@@ -28,7 +28,7 @@ if(/^https?:$/.test(location.protocol)){
       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})}).catch(()=>{}));
   }
 }
-const APP_VER='v13';
+const APP_VER='v14';
 </script>
 <style>
 :root{
@@ -74,6 +74,7 @@ main{min-width:0}
 .btn:disabled{opacity:.45;cursor:default}
 #view{padding:22px 24px 60px;max-width:1500px}
 .grid{display:grid;gap:16px}
+.grid>*{min-width:0}
 .kpis{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:16px}
 .card h3{margin:0 0 12px;font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px}
@@ -254,6 +255,13 @@ body.auth .app{display:none}body.auth #auth{display:grid;place-items:center;min-
   .filters>*{flex:1 1 100%}.filters .seg{overflow-x:auto}
   .hero h2{font-size:19px}.hero .btn{width:100%;justify-content:center}
   .rep{overflow-x:auto}.ft:has(thead){min-width:560px}.ft .pills{flex-wrap:wrap}
+  .list .it .ell{white-space:normal;overflow-wrap:anywhere}
+  /* phones: header scrolls away with the page, desktop-only buttons hidden */
+  .top{position:static!important;padding:10px 12px!important;gap:8px}
+  .top #subtitle,#xlsBtn,#exportBtn{display:none!important}
+  .top h1{font-size:16px}
+  .head{flex-wrap:wrap;gap:8px}.head .btn{flex:1 1 auto;justify-content:center}
+  #view{padding:12px 10px 40px!important}.rep{padding:12px 10px}
   .repbar{gap:6px}.repbar .btn{padding:6px 9px;font-size:12px}
   .dlg{width:96vw!important;max-width:96vw!important}
   .photos{grid-template-columns:repeat(2,1fr)}
