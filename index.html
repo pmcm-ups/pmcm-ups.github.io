@@ -28,7 +28,7 @@ if(/^https?:$/.test(location.protocol)){
       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})}).catch(()=>{}));
   }
 }
-const APP_VER='v11';
+const APP_VER='v12';
 </script>
 <style>
 :root{
@@ -855,7 +855,7 @@ function viewNetReport(v,id){
    <div class="rsec"><div class="band">GROUNDING VERIFICATION</div>
     ${rowsTable('grounding',[{k:'ups',l:'UPS',w:55,dl:'dl-ups'},{k:'comp',l:'Component',w:120,dl:'dl-comp'},{k:'conn',l:'Grounding Connected (Yes / No)',t:'yn'},{k:'remarks',l:`Remarks / Corrective Action${D.remarksDate?' ('+esc(D.remarksDate)+')':''}`,t:'area',w:180},{k:'response',l:`Contractor Response${D.responseDate?' ('+esc(D.responseDate)+')':''}`,t:'area',w:170},{k:'closed',l:'Status',t:'chk',np:1}])}
    </div>
-   <table class="ft" style="margin-top:18px"><tbody><tr><th class="lab">Network Representative</th><td>${tin('rep',D.rep)}</td><th class="lab">Signature</th><td style="height:40px"></td></tr></tbody></table>
+   <table class="ft" style="margin-top:18px"><tbody><tr><th class="lab">Network Representative</th><td>${tin('rep',D.rep)}</td><th class="lab">Signature</th>${sigCell(D,'repSig','Network Representative')}</tr></tbody></table>
   </div>
   <div class="print-only net-print" id="netPrint" dir="ltr"></div>`;
   updateCalcs();
@@ -910,7 +910,7 @@ function netPrintHtml(D){
   ${tbl(['UPS','UPS PDU','Location','Cascading Found','PDU Fed Directly from UPS','Remarks / Corrective Action'+dt(D.remarksDate),'Contractor Response'+dt(D.responseDate)],(D.cascade||[]).map(c=>`<tr><td>${e(c.ups)}</td><td>${e(c.pdu)}</td><td>${e(c.location)}</td><td class="c ${c.casc==='Yes'?'bad':''}">${e(c.casc)}</td><td class="c ${c.direct==='No'?'bad':''}">${e(c.direct)}</td><td>${e(c.remarks)}</td><td>${e(c.response)}</td></tr>`).join(''))}
   <div class="pt-band">GROUNDING VERIFICATION</div>
   ${tbl(['Sr. No.','UPS','Component','Grounding Connected (Yes / No)','Remarks / Corrective Action'+dt(D.remarksDate),'Contractor Response'+dt(D.responseDate)],(D.grounding||[]).map((g,i)=>`<tr><td class="c">${i+1}</td><td>${e(g.ups)}</td><td>${e(g.comp)}</td><td class="c ${g.conn==='No'?'bad':''}">${e(g.conn)}</td><td>${e(g.remarks)}</td><td>${e(g.response)}</td></tr>`).join(''))}
-  <table class="pt kv" style="margin-top:14px"><tbody><tr><th>Network Representative</th><td>${e(D.rep)}</td><th>Signature</th><td style="height:34px;width:30%"></td></tr></tbody></table>`;
+  <table class="pt kv" style="margin-top:14px"><tbody><tr><th>Network Representative</th><td>${e(D.rep)}</td><th>Signature</th><td style="height:34px;width:30%;text-align:center">${n0(D.repSig)?`<img src="${esc(D.repSig)}" alt="signature" style="max-height:50px;max-width:100%">`:''}</td></tr></tbody></table>`;
 }
 window.addEventListener('beforeprint',()=>{const el=$('#netPrint');if(el&&ED&&ED.kind==='net')el.innerHTML=netPrintHtml(ED.data);const nu=$('#nuPrint');if(nu&&ED&&ED.kind==='nu')nu.innerHTML=nuPrintHtml(ED.data)});
 
@@ -1013,7 +1013,7 @@ function viewNetUnit(v,aid){
    <div class="rsec"><div class="band">GROUNDING VERIFICATION</div>
     ${rowsTable('grounding',[{k:'ups',l:'UPS',w:60},{k:'comp',l:'Component',w:150,dl:'dl-comp'},{k:'conn',l:'Grounding Connected (Yes / No)',t:'yn'},{k:'remarks',l:'Remarks / Corrective Action',t:'area',w:180},{k:'response',l:'Contractor Response',t:'area',w:170},{k:'closed',l:'Status',t:'chk',np:1}])}
    </div>
-   <table class="ft" style="margin-top:18px"><tbody><tr><th class="lab">Network Representative</th><td>${tin('rep',D.rep)}</td><th class="lab">Signature</th><td style="height:40px"></td></tr></tbody></table>
+   <table class="ft" style="margin-top:18px"><tbody><tr><th class="lab">Network Representative</th><td>${tin('rep',D.rep)}</td><th class="lab">Signature</th>${sigCell(D,'repSig','Network Representative')}</tr></tbody></table>
   </div>
   <div class="print-only net-print nu-print" id="nuPrint" dir="ltr"></div>`;
   updateCalcs();nuBandUpd();
@@ -1041,7 +1041,7 @@ function nuPrintHtml(D){
   ${tbl(H(['UPS','UPS PDU','Location','Cascading Found','PDU Fed Directly from UPS','Remarks / Corrective Action'+dt(D.remarksDate),'Contractor Response'+dt(D.responseDate)]),(D.cascade||[]).map(c=>`<tr><td>${e(c.ups)}</td><td>${e(c.pdu)}</td><td>${e(c.location)}</td><td class="c ${c.casc==='Yes'?'bad':''}">${e(c.casc)}</td><td class="c ${c.direct==='No'?'bad':''}">${e(c.direct)}</td><td>${e(c.remarks)}</td><td>${e(c.response)}</td></tr>`).join(''),7)}
   <div class="pt-band">GROUNDING VERIFICATION</div>
   ${tbl(H(['Sr.No','UPS','Component','Grounding Connected (Yes / No)','Remarks / Corrective Action'+dt(D.remarksDate),'Contractor Response'+dt(D.responseDate)]),(D.grounding||[]).map((g,i)=>`<tr><td class="c">${i+1}</td><td>${e(g.ups)}</td><td>${e(g.comp)}</td><td class="c ${g.conn==='No'?'bad':''}">${e(g.conn)}</td><td>${e(g.remarks)}</td><td>${e(g.response)}</td></tr>`).join(''),6)}
-  <table class="pt kv" style="margin-top:14px"><tbody><tr><th>Network Representative</th><td>${e(D.rep)}</td><th>Signature</th><td style="height:34px;width:30%"></td></tr></tbody></table>`;
+  <table class="pt kv" style="margin-top:14px"><tbody><tr><th>Network Representative</th><td>${e(D.rep)}</td><th>Signature</th><td style="height:34px;width:30%;text-align:center">${n0(D.repSig)?`<img src="${esc(D.repSig)}" alt="signature" style="max-height:50px;max-width:100%">`:''}</td></tr></tbody></table>`;
 }
 
 /* read one per-UPS report sheet (the "Al Murooj" template) */
@@ -1311,10 +1311,13 @@ function photosBlock(D,ro){const ph=D.photos||[];if(ro&&!ph.length)return '';
    ${!ro&&!ph.length?`<div class="small muted no-print">${L('الصور بتتصغّر لوحدها عشان ما تاخدش مساحة، وبتتحفظ مع التقرير وفي النسخة الاحتياطية.','Photos are resized automatically and saved with the report and in the backup.')}</div>`:''}</div>`}
 
 /* ---- hand-drawn signature ---- */
-function signPad(i){if(!ED)return;const party=PM_SCHEMA.find(x=>x.id==='sign').parties[i];const has=getPath(ED.data,`sign.${i}.sig`);
-  modal(`✍ ${L('توقيع','Signature')} — ${esc(party)}`,`<canvas id="sigc" class="sigpad" width="1000" height="380"></canvas><p class="small muted" style="text-align:center">${L('وقّع بالماوس أو بصباعك جوه المربع','Sign inside the box with the mouse or your finger')}</p>`,
-   ()=>{const c=$('#sigc');if(!c._drawn){alert(L('ارسم التوقيع الأول','Draw the signature first'));return}setPath(ED.data,`sign.${i}.sig`,trimCanvas(c));markDirty();closeModal();render()},
-   `<button class="btn" onclick="sigClear()">↺ ${L('مسح','Clear')}</button>${has?`<button class="btn danger" onclick="setPath(ED.data,'sign.${i}.sig','');markDirty();closeModal();render()">🗑 ${L('حذف التوقيع','Remove')}</button>`:''}`);
+function signPad(i){if(!ED)return;sigModal(`sign.${i}.sig`,PM_SCHEMA.find(x=>x.id==='sign').parties[i])}
+/* generic: draw a signature into any report field (path inside ED.data) */
+const sigCell=(D,path,label)=>{const sg=getPath(D,path);return `<td class="sigcell" onclick="sigModal('${path}','${esc(label)}')" title="${L('اضغط للتوقيع','Click to sign')}">${sg?`<img src="${esc(sg)}" alt="signature">`:`<span class="small muted no-print">✍ ${L('اضغط للتوقيع','Click to sign')}</span>`}</td>`};
+function sigModal(path,label){if(!ED)return;const has=getPath(ED.data,path);
+  modal(`✍ ${L('توقيع','Signature')} — ${esc(label)}`,`<canvas id="sigc" class="sigpad" width="1000" height="380"></canvas><p class="small muted" style="text-align:center">${L('وقّع بالماوس أو بصباعك جوه المربع','Sign inside the box with the mouse or your finger')}</p>`,
+   ()=>{const c=$('#sigc');if(!c._drawn){alert(L('ارسم التوقيع الأول','Draw the signature first'));return}setPath(ED.data,path,trimCanvas(c));markDirty();closeModal();render()},
+   `<button class="btn" onclick="sigClear()">↺ ${L('مسح','Clear')}</button>${has?`<button class="btn danger" onclick="setPath(ED.data,'${path}','');markDirty();closeModal();render()">🗑 ${L('حذف التوقيع','Remove')}</button>`:''}`);
   const c=$('#sigc'),x=c.getContext('2d');x.lineWidth=5;x.lineCap='round';x.lineJoin='round';x.strokeStyle=x.fillStyle='#0b2a6b';let dn=false,lx=0,ly=0;
   const pt=e=>{const r=c.getBoundingClientRect();return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
   c.onpointerdown=e=>{e.preventDefault();dn=true;c.setPointerCapture(e.pointerId);[lx,ly]=pt(e);x.beginPath();x.arc(lx,ly,2.5,0,7);x.fill();c._drawn=1};
