@@ -28,7 +28,7 @@ if(/^https?:$/.test(location.protocol)){
       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})}).catch(()=>{}));
   }
 }
-const APP_VER='v12';
+const APP_VER='v13';
 </script>
 <style>
 :root{
@@ -1860,9 +1860,9 @@ async function cloudInit(){
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SESSION)pullSoon(300)});
   setInterval(()=>{if(SESSION)pullAll()},5*60*1000);
 }
-async function loadMe(){const uid=SESSION.user.id;
+async function loadMe(){const uid=SESSION.user.id;CS.meLoading=true;
   try{const {data,error}=await SB.from('profiles').select('*').eq('id',uid).maybeSingle();if(error)throw error;ME=data;P.me=data;savePref()}
-  catch(e){ME=(P.me&&P.me.id===uid)?P.me:null;if(!ME)CS.err=e.message||String(e)}}
+  catch(e){ME=(P.me&&P.me.id===uid)?P.me:null;if(!ME)CS.err=e.message||String(e)}finally{CS.meLoading=false;CS.meTried=true}}
 async function afterLogin(){
   const uid=SESSION.user.id;
   if(P.cloudUid&&P.cloudUid!==uid){DB=fixDB({sites:[],reports:{},pmReports:{},pmHistory:{}});OUTBOX=[];saveOutbox();localStorage.removeItem(LS_DATA);HIST.length=0;ED=null}
@@ -1907,6 +1907,7 @@ function viewAuth(el){
     <form onsubmit="signIn(event)"><label>${L('الإيميل','Email')}<input name="email" type="email" autocomplete="username" required dir="ltr"></label>
     <label>${L('كلمة السر','Password')}<input name="password" type="password" autocomplete="current-password" required dir="ltr"></label>
     <div class="err"></div><button class="btn pri">${L('دخول','Sign in')}</button></form>`;
+  else if(!ME&&(CS.meLoading||!CS.meTried))body=`<p class="muted">${L('جاري التحميل…','Loading…')}</p>`;
   else if(!ME)body=`<h2>${L('حسابك مش متفعّل','Account not set up')}</h2><p class="muted">${esc(CS.err||L('الحساب ده مالوش صلاحيات في التطبيق. كلّم الأدمن.','This account has no access to the app. Contact an admin.'))}</p><button class="btn" onclick="signOut()">⎋ ${L('خروج','Sign out')}</button>`;
   else if(!ME.active)body=`<h2>${L('الحساب موقوف','Account disabled')}</h2><p class="muted">${L('الأدمن وقّف الحساب ده. كلّمه لو ده غلط.','An admin disabled this account. Contact them if this is a mistake.')}</p><button class="btn" onclick="signOut()">⎋ ${L('خروج','Sign out')}</button>`;
   else body=`<h2>${L('اختار كلمة سر جديدة','Choose a new password')}</h2><p class="muted small">${L('ده أول دخول ليك، أو الأدمن عمل لك كلمة سر مؤقتة. اختار كلمة سر خاصة بيك.','First sign-in, or an admin set a temporary password. Choose your own.')}</p>
