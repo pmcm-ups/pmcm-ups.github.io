@@ -17,8 +17,18 @@ if(window.PMCM_CFG.url)document.write('<script src="https://cdn.jsdelivr.net/npm
 /* PWA bits only when served over http(s); opening the file directly still works as before */
 if(/^https?:$/.test(location.protocol)){
   document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">');
-  if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+  if('serviceWorker' in navigator){
+    // a new release takes over → reload once so everyone runs the latest version (unless a report has unsaved edits)
+    const hadCtl=!!navigator.serviceWorker.controller;let reloading=false;
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadCtl||reloading)return;
+      if(typeof ED!=='undefined'&&ED&&ED.dirty){window.UPDATE_PENDING=true;try{toast(L('فيه نسخة جديدة من التطبيق — احفظ التقرير وهتتحدث','A new version is ready — save the report and it will update'))}catch(e){}return}
+      reloading=true;location.reload()});
+    window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+      const chk=()=>reg.update().catch(()=>{});setInterval(chk,30*60*1000);
+      document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})}).catch(()=>{}));
+  }
 }
+const APP_VER='v10';
 </script>
 <style>
 :root{
@@ -526,6 +536,7 @@ function renderInner(){
   const lb=lastBackupISO();
   if(CLOUD)$('#foot').innerHTML=cloudFootHtml();else
   $('#foot').innerHTML=(DB.createdAt||DB.updatedAt?`${L('آخر نسخة احتياطية','Last backup')}: <span class="ltr">${lb?esc(lb.slice(0,16).replace('T',' ')):'—'}</span><br>${L('آخر تعديل','Last edit')}: <span class="ltr">${esc((DB.updatedAt||DB.createdAt||'').slice(0,16).replace('T',' '))}</span><br>${L('الحفظ تلقائي في المتصفح','Auto-saved in this browser')}`:L('لا توجد بيانات بعد','No data yet'))+`<div id="afStatus">${afStatusHtml()}</div>`;
+  $('#foot').insertAdjacentHTML('beforeend',`<div class="small" style="opacity:.6;margin-top:6px">${L('الإصدار','Version')} <span class="ltr">${APP_VER}</span></div>`);
   $('#gsearch').placeholder=L('بحث سريع عن موقع أو وحدة… ( / )','Quick search site or unit… ( / )');
   $('#undoBtn').textContent='↶ '+L('تراجع','Undo');$('#undoBtn').disabled=!HIST.length;
   $('#langSel').value=P.lang;
@@ -763,6 +774,7 @@ function saveReport(status,silent){
       if(st==='Completed'&&loc){const a=loc.a,h=data.header||{};a.pmStatus='Done';if(ISO.test(n0(h.date)))a.pmDate=h.date;a.checklistStatus='Done';if(!n0(a.pmEngineer)&&n0(h.techs))a.pmEngineer=n0(h.techs)}}
   },silent?null:(st==='Completed'?L('تم حفظ التقرير كمكتمل','Report saved as completed')+(e.kind==='pm'?L(' — وتم تحديث حالة PM للوحدة',' — unit PM status updated'):''):L('تم حفظ المسودة','Draft saved')));
   if(ED===e){e.status=st;e.dirty=false;e.isNew=false;render()}
+  if(window.UPDATE_PENDING)setTimeout(()=>location.reload(),1200);
 }
 function deleteReport(){if(!ED||!confirm(L('حذف هذا التقرير نهائيًا؟ (يمكن التراجع)','Delete this report? (undoable)')))return;const e=ED;ED=null;
   mutate(()=>{if(e.kind==='net')delete DB.reports[e.key];else if(e.kind==='nu')delete DB.netReports[e.key];else delete DB.pmReports[e.key]},L('تم حذف التقرير','Report deleted'))}

@@ -1,12 +1,13 @@
-/* PM & CM Tracker â€” offline support.
-   Pages: network first (so updates arrive as soon as you're online), cached copy when offline.
-   Other files: cache first. Bump VERSION when publishing a new release. */
-const VERSION = 'pmcm-v9';
+/* PM & CM Tracker - offline support.
+   Pages: network first, always revalidated with the server (so a new release shows on the next open),
+   cached copy only when offline. Other files: cache first. Bump VERSION when publishing a new release. */
+const VERSION = 'pmcm-v10';
 const LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  // cache: 'reload' skips the browser's HTTP cache so the new release is stored, not an old copy
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -26,8 +27,8 @@ self.addEventListener('fetch', e => {
   }
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req)
-      .then(res => { const copy = res.clone(); caches.open(VERSION).then(c => c.put('./index.html', copy)); return res; })
+    e.respondWith(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })
+      .then(res => { if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put('./index.html', copy)); } return res; })
       .catch(() => caches.match('./index.html')));
     return;
   }
