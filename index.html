@@ -28,7 +28,7 @@ if(/^https?:$/.test(location.protocol)){
       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})}).catch(()=>{}));
   }
 }
-const APP_VER='v16';
+const APP_VER='v17';
 </script>
 <style>
 :root{
@@ -696,7 +696,7 @@ function viewSite(v,id){
     <div class="list">${cps.slice(0,6).map(x=>`<a class="it" href="${x.link}" style="text-decoration:none;color:inherit"><div class="grow"><div class="ell"><b class="ltr">UPS ${esc(x.ups||'—')}</b> · ${esc(x.issue)} <span class="tag">${esc(x.src)}</span></div><div class="small muted ell">${esc(x.action||'—')}</div></div>${x.obj.closed?`<span class="badge ok">${L('مغلق','Closed')}</span>`:`<span class="badge bad">${L('مفتوح','Open')}</span>`}</a>`).join('')||`<div class="empty small" style="padding:14px">${L('لا توجد بنود','No items')}</div>`}</div></div>
   <div class="tbl" style="margin-top:16px"><table><thead><tr><th>#</th><th>${fl('building')}</th><th>${fl('floor')}</th><th>${fl('room')}</th><th>${fl('size')}</th><th>${fl('type')}</th><th>${fl('backupTime')}</th><th>${fl('powerSource')}</th><th>${fl('loadRatio')}</th><th>${fl('upsStatus')}</th><th>PM</th><th>Checklist</th><th>${L('شبكة','Network')}</th><th>${fl('pmEngineer')}</th><th>${fl('remarks')}</th><th class="no-print">${L('تقرير PM','PM report')}</th><th class="no-print"></th></tr></thead>
   <tbody>${s.assets.map(a=>`<tr><td class="ltr"><b>${esc(a.upsSn)}</b></td><td>${esc(a.building)}</td><td>${esc(a.floor)}</td><td>${esc(a.room)}</td><td class="ltr">${esc(a.size)}</td><td>${esc(a.type)}</td><td class="ltr">${esc(a.backupTime)}</td><td class="ltr">${esc(a.powerSource)}</td><td class="ltr">${esc(a.loadRatio)}</td><td>${badgeUps(a)}</td><td>${badgeDone(a.pmStatus,pmDone(a))}${ISO.test(n0(a.pmDate))?`<div class="small muted ltr">${a.pmDate}</div>`:''}</td><td>${badgeDone(a.checklistStatus)}</td><td>${badgeDone(a.networkFormStatus)}</td><td>${esc(a.pmEngineer)}${a.itResponsible?`<div class="small muted ltr">☎ ${esc(a.itResponsible)}</div>`:''}</td><td style="white-space:normal;min-width:140px" class="small">${esc(a.remarks)}</td>
-  <td class="no-print"><a class="btn sm" href="#/pmreport/${encodeURIComponent(a.id)}">${pmRep(a.id)?(pmRep(a.id).status==='Completed'?'✔ ':'✎ '):'＋ '}PM</a> <a class="btn sm" href="#/netunit/${encodeURIComponent(a.id)}">${nuRep(a.id)?(nuRep(a.id).status==='Completed'?'✔ ':'✎ '):'＋ '}${L('شبكة','Net')}</a> <a class="btn sm" href="#/roomchk/${encodeURIComponent(a.id)}">${a.roomChk?(a.roomChk.status==='Completed'?'✔ ':'✎ '):'＋ '}${L('الغرفة','Room')}</a></td>
+  <td class="no-print"><a class="btn sm" href="#/pmreport/${encodeURIComponent(a.id)}">${pmRep(a.id)?(pmRep(a.id).status==='Completed'?'✔ ':'✎ '):'＋ '}PM</a> <a class="btn sm" href="#/netunit/${encodeURIComponent(a.id)}">${nuRep(a.id)?(nuRep(a.id).status==='Completed'?'✔ ':'✎ '):'＋ '}${L('شبكة','Net')}</a>${(()=>{const g=rcGroupOf(s,a.id);if(g[0]!==a)return '';const r=rcOf(g);return ` <a class="btn sm" href="#/roomchk/${encodeURIComponent(a.id)}" title="${g.length>1?esc(L('غرفة واحدة لـ UPS ','One room for UPS ')+rcUps(g)):''}">${r?(r.status==='Completed'?'✔ ':'✎ '):'＋ '}${L('الغرفة','Room')}${g.length>1?`<span class="ltr" style="opacity:.7"> ×${g.length}</span>`:''}</a>`})()}</td>
   <td class="no-print"><button class="btn sm" onclick="editAsset('${sid}','${esc(a.id)}')">✎</button></td></tr>`).join('')||`<tr><td colspan="17" class="empty">${L('لا توجد وحدات','No units')}</td></tr>`}</tbody></table></div>`;
 }
 
@@ -778,7 +778,7 @@ function saveReport(status,silent){
   const data=clone(e.data);
   mutate(()=>{
     if(e.kind==='net'){const old=netRep(e.key);DB.reports[e.key]={kind:'network',siteId:e.key,status:st,createdAt:old?old.createdAt:now,updatedAt:now,data}}
-    else if(e.kind==='rc'){const loc=findAsset(e.key);if(loc){const old=loc.a.roomChk;loc.a.roomChk={status:st,createdAt:old&&old.createdAt||now,updatedAt:now,data}}}
+    else if(e.kind==='rc'){const loc=findAsset(e.key);if(loc){const g=rcGroupOf(loc.s,e.key);const old=rcOf(g);g.forEach(x=>{if(x!==loc.a)delete x.roomChk});loc.a.roomChk={status:st,createdAt:old&&old.createdAt||now,updatedAt:now,data}}}
     else if(e.kind==='nu'){const old=nuRep(e.key);const loc=findAsset(e.key);DB.netReports[e.key]={kind:'netunit',assetId:e.key,siteId:loc?loc.s.id:'',status:st,createdAt:old?old.createdAt:now,updatedAt:now,data};if(st==='Completed'&&loc)loc.a.networkFormStatus='Done'}
     else{const loc=findAsset(e.key);const old=pmRep(e.key);DB.pmReports[e.key]={kind:'pm',assetId:e.key,siteId:loc?loc.s.id:'',status:st,createdAt:old?old.createdAt:now,updatedAt:now,data};
       if(st==='Completed')histAdd(e.key,data);
@@ -788,7 +788,7 @@ function saveReport(status,silent){
   if(window.UPDATE_PENDING)setTimeout(()=>location.reload(),1200);
 }
 function deleteReport(){if(!ED||!confirm(L('حذف هذا التقرير نهائيًا؟ (يمكن التراجع)','Delete this report? (undoable)')))return;const e=ED;ED=null;
-  mutate(()=>{if(e.kind==='net')delete DB.reports[e.key];else if(e.kind==='nu')delete DB.netReports[e.key];else if(e.kind==='rc'){const loc=findAsset(e.key);if(loc)delete loc.a.roomChk}else delete DB.pmReports[e.key]},L('تم حذف التقرير','Report deleted'))}
+  mutate(()=>{if(e.kind==='net')delete DB.reports[e.key];else if(e.kind==='nu')delete DB.netReports[e.key];else if(e.kind==='rc'){const loc=findAsset(e.key);if(loc)rcGroupOf(loc.s,e.key).forEach(x=>delete x.roomChk)}else delete DB.pmReports[e.key]},L('تم حذف التقرير','Report deleted'))}
 // delegated events for report forms
 document.addEventListener('input',e=>{const t=e.target;if(!ED||!t.dataset||!t.dataset.p||t.classList.contains('pill'))return;setPath(ED.data,t.dataset.p,t.value);markDirty();updateCalcs();
   if(ED.kind==='pm'){const p=t.dataset.p;if(RANGES[p])t.classList.toggle('oor',!!oor(p,t.value,ED.data));
@@ -1152,8 +1152,16 @@ const RC_ITEMS=[
  {k:'light',ar:'إنارة',en:'Lighting',bad:'No'},
  {k:'water',ar:'مواسير مياه داخل/فوق الغرفة',en:'Water Pipes Inside / Above the Room',bad:'Yes'},
  {k:'photo',ar:'مسموح بالتصوير',en:'Photography Allowed',bad:''}];
-function rcInit(a,s){return {title:'',siteName:s.name,date:today(),eng:n0(a.pmEngineer)||siteStats(s).engs[0]||'',building:stripSite(a.building,s.name),room:[floorTxt(a.floor),n0(a.room)].filter(Boolean).join(' - '),
-  ups:`UPS-${n0(a.upsSn)}: ${n0(a.size)}`,items:{},remarks:'',rep:''}}
+/* UPS units in the same building + floor + room share ONE room sheet, stored on the first unit of the group */
+const rcNorm=x=>n0(x).toLowerCase().replace(/[^a-z0-9؀-ۿ]+/g,' ').trim();
+const rcKey=a=>[a.building,a.floor,a.room].map(rcNorm).join('|');
+function rcGroups(s){const m=new Map();s.assets.forEach(a=>{const k=rcKey(a);if(!m.has(k))m.set(k,[]);m.get(k).push(a)});return [...m.values()]}
+function rcGroupOf(s,aid){return rcGroups(s).find(g=>g.some(a=>a.id===aid))||[]}
+function rcOf(g){const p=g[0];if(p&&p.roomChk)return p.roomChk;   // older sheets saved on another unit of the same room
+  const o=g.filter(x=>x.roomChk).sort((x,y)=>String(y.roomChk.updatedAt||'').localeCompare(String(x.roomChk.updatedAt||'')))[0];return o?o.roomChk:null}
+const rcUps=g=>g.map(a=>n0(a.upsSn)).join(', ');
+function rcInit(a,s,g){g=g&&g.length?g:[a];return {title:'',siteName:s.name,date:today(),eng:n0(a.pmEngineer)||siteStats(s).engs[0]||'',building:stripSite(a.building,s.name),room:[floorTxt(a.floor),n0(a.room)].filter(Boolean).join(' - '),
+  ups:g.map(x=>`UPS-${n0(x.upsSn)}: ${n0(x.size)}`).join(' , '),items:{},remarks:'',rep:''}}
 const rcVal=(a,k)=>(((a.roomChk||{}).data||{}).items||{})[k]||{};
 function rcSiteTable(s){
   if(!s.assets.length)return `<div class="empty small" style="padding:14px">${L('لا توجد وحدات','No units')}</div>`;
@@ -1163,12 +1171,13 @@ function rcSiteTable(s){
 }
 function viewRoomChk(v,aid){
   const loc=findAsset(aid);if(!loc){v.innerHTML=`<div class="empty">${L('الوحدة غير موجودة','Unit not found')}</div>`;return}
-  const {a,s}=loc;$('#title').textContent=L('التحقق من غرفة UPS','UPS room verification');
-  openEditor('rc','roomchk',aid,a.roomChk||null,()=>rcInit(a,s));
+  const {s}=loc;$('#title').textContent=L('التحقق من غرفة UPS','UPS room verification');
+  const G=rcGroups(s),gi=G.findIndex(g=>g.some(x=>x.id===aid)),grp=G[gi],a=grp[0];   // a = the room's first unit (holds the sheet)
+  openEditor('rc','roomchk',a.id,rcOf(grp),()=>rcInit(a,s,grp));
   const D=ED.data;D.items=D.items||{};const def=nuTitle(a,s);const T=n0(D.title)||def;
-  const sib=s.assets,i=sib.findIndex(x=>x.id===aid);const go=x=>`#/roomchk/${encodeURIComponent(x.id)}`;
+  const go=g=>`#/roomchk/${encodeURIComponent(g[0].id)}`;
   v.innerHTML=repBar(`<a class="btn" href="#/site/${encodeURIComponent(s.id)}">← ${esc(s.name)}</a>
-    ${i>0?`<a class="btn" href="${go(sib[i-1])}">‹ UPS ${esc(sib[i-1].upsSn)}</a>`:''}<span class="badge ltr">UPS ${esc(a.upsSn)} · ${i+1}/${sib.length}</span>${i<sib.length-1?`<a class="btn" href="${go(sib[i+1])}">UPS ${esc(sib[i+1].upsSn)} ›</a>`:''}`)+`
+    ${gi>0?`<a class="btn" href="${go(G[gi-1])}">‹ UPS ${esc(rcUps(G[gi-1]))}</a>`:''}<span class="badge ltr">UPS ${esc(rcUps(grp))} · ${L('غرفة','room')} ${gi+1}/${G.length}</span>${gi<G.length-1?`<a class="btn" href="${go(G[gi+1])}">UPS ${esc(rcUps(G[gi+1]))} ›</a>`:''}`)+`
   <div class="rep rc-ed">
    <div class="band" id="nuBand" data-def="${esc(def)}" style="font-size:16px;border-radius:6px">UPS Room Verification - ${esc(T)}</div>
    <table class="ft"><tbody>
@@ -1409,7 +1418,8 @@ function correctiveItems(){
     (D.cabs||[]).forEach(c=>{const {filled,t}=freeSum(c,['f1','f2','f3']);if(filled&&t<4)out.push({s,aid,ups:U(c.ups),src:'PDU Free Ports',date,issue:`${n0(c.cab)}: total free ports ${t} (< 4)`,action:'',resp:'',obj:c,link})})};
   DB.sites.forEach(s=>{const r=netRep(s.id);if(r)netIssues(r.data||{},s,'#/netreport/'+encodeURIComponent(s.id),null);
     s.assets.forEach(a=>{const u=nuRep(a.id);if(u)netIssues(u.data||{},s,'#/netunit/'+encodeURIComponent(a.id),a);
-      const rc=a.roomChk;if(rc&&rc.data){const D=rc.data,it=D.items||{};RC_ITEMS.forEach(x=>{const o=it[x.k];if(o&&x.bad&&o.v===x.bad)out.push({s,aid:a.id,ups:a.upsSn,src:'UPS Room',date:D.date,issue:x.bad==='Yes'?x.en+' — present':x.en+' — not available',action:o.r,resp:'',obj:o,link:'#/roomchk/'+encodeURIComponent(a.id)})})}})});
+    });
+    rcGroups(s).forEach(g=>{const rc=rcOf(g);if(rc&&rc.data){const D=rc.data,it=D.items||{};RC_ITEMS.forEach(x=>{const o=it[x.k];if(o&&x.bad&&o.v===x.bad)out.push({s,aid:g[0].id,ups:rcUps(g),src:'UPS Room',date:D.date,issue:x.bad==='Yes'?x.en+' — present':x.en+' — not available',action:o.r,resp:'',obj:o,link:'#/roomchk/'+encodeURIComponent(g[0].id)})})}})});
   Object.entries(DB.pmReports).forEach(([aid,r])=>{const loc=findAsset(aid);if(!loc||!r)return;const D=r.data||{};const link='#/pmreport/'+encodeURIComponent(aid);const date=(D.header||{}).date;
     PM_SCHEMA.forEach(sec=>{if(sec.type!=='checks'||sec.id==='att'||sec.id==='sum')return;Object.entries((D.c||{})[sec.id]||{}).forEach(([i,o])=>{if(o&&(o.v==='Failed'||o.v==='No')){const it=sec.items[i];out.push({s:loc.s,ups:loc.a.upsSn,src:'PM '+sec.sec.split(' ')[0],date,issue:Array.isArray(it)?it[0]:it,action:o.r,resp:'',obj:o,link})}})});
     const elec=PM_SCHEMA.find(x=>x.id==='elec');
@@ -1633,8 +1643,8 @@ function excelSheets(siteFilter){
   const sites=DB.sites.filter(s=>!siteFilter||s.id===siteFilter);const sh=[];
   sh.push({name:'Sites',rows:[['Site','Category','Region','UPS Count','PM Done','PM %','Checklist Done','Last Visit','Engineer','Network Report','PM Reports'],...sites.map(s=>{const st=siteStats(s);const nr=netRep(s.id);return [s.name,s.category,s.region,st.n,st.pm,st.pmP,st.ck,st.last,st.engs.join(', '),nr?nr.status:'None',s.assets.filter(a=>pmRep(a.id)).length]})]});
   sh.push({name:'UPS Units',rows:[['Category','Region','Site',...FIELDS.map(f=>f[2]),'PM Report'],...sites.flatMap(s=>s.assets.map(a=>[s.category,s.region,s.name,...FIELDS.map(f=>f[0]==='upsSn'&&/^\d+$/.test(n0(a.upsSn))?+a.upsSn:n0(a[f[0]])),(pmRep(a.id)||{}).status||'None']))]});
-  const rcs=sites.flatMap(s=>s.assets.filter(a=>a.roomChk&&a.roomChk.data).map(a=>({s,a,D:a.roomChk.data,st:a.roomChk.status})));
-  if(rcs.length)sh.push({name:'UPS Room Checks',rows:[['Site','UPS #','Report Title','Status','Date','Engineer','Building','Room / Floor',...RC_ITEMS.flatMap(x=>[x.en,x.en+' — Remarks']),'Remarks','Representative'],...rcs.map(({s,a,D,st})=>[s.name,+a.upsSn||n0(a.upsSn),n0(D.title)||nuTitle(a,s),st,n0(D.date),n0(D.eng),n0(D.building),n0(D.room),...RC_ITEMS.flatMap(x=>{const o=(D.items||{})[x.k]||{};return [n0(o.v),n0(o.r)]}),n0(D.remarks),n0(D.rep)])]});
+  const rcs=sites.flatMap(s=>rcGroups(s).map(g=>({s,g,a:g[0],r:rcOf(g)})).filter(x=>x.r&&x.r.data).map(({s,g,a,r})=>({s,a,g,D:r.data,st:r.status})));
+  if(rcs.length)sh.push({name:'UPS Room Checks',rows:[['Site','UPS #','Report Title','Status','Date','Engineer','Building','Room / Floor',...RC_ITEMS.flatMap(x=>[x.en,x.en+' — Remarks']),'Remarks','Representative'],...rcs.map(({s,a,g,D,st})=>[s.name,rcUps(g),n0(D.title)||nuTitle(a,s),st,n0(D.date),n0(D.eng),n0(D.building),n0(D.room),...RC_ITEMS.flatMap(x=>{const o=(D.items||{})[x.k]||{};return [n0(o.v),n0(o.r)]}),n0(D.remarks),n0(D.rep)])]});
   const nu=sites.flatMap(s=>s.assets.map(a=>({s,a,r:nuRep(a.id)}))).filter(x=>x.r);
   if(nu.length){const T=({s,a,r})=>n0(r.data.title)||nuTitle(a,s);const base=x=>[x.s.name,+x.a.upsSn||n0(x.a.upsSn),T(x)];
     sh.push({name:'Network Reports',rows:[['Site','UPS #','Report Title','Status','Date','Contractor Engineer','SE Engineer','Building','UPS Devices','UPS Serial Number','Load Rate / Backup Time','Total Connected Devices','Network Representative'],...nu.map(x=>{const D=x.r.data,U=D.ups||{};return [...base(x),x.r.status,n0(D.date),n0(D.contractorEng),n0(D.seEng),n0(D.building),n0(U.desc),n0(U.serial),n0(U.load),n0(D.totalDev)||netDevCount(D),n0(D.rep)]})]});
