@@ -28,7 +28,7 @@ if(/^https?:$/.test(location.protocol)){
       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})}).catch(()=>{}));
   }
 }
-const APP_VER='v10';
+const APP_VER='v11';
 </script>
 <style>
 :root{
@@ -280,10 +280,14 @@ body.auth .app{display:none}body.auth #auth{display:grid;place-items:center;min-
   .ft input,.ft textarea{border:0!important;padding:0;color:#000}
   .pill{border:0;background:none!important;color:#000!important;padding:0 6px 0 0}
   .pill::before{content:"\2610 "}.pill.on::before{content:"\2612 "}
-  .rsec{page-break-inside:avoid}.pgbreak{page-break-before:always}
+  .rsec{page-break-inside:auto}.rsec>h3,.rsec h4,.rsec .band,.pt-band{page-break-after:avoid;break-after:avoid}.pgbreak{page-break-before:always}
+  .ft thead{display:table-header-group}
   .photos{grid-template-columns:repeat(2,1fr)}.photos figure{page-break-inside:avoid;border-color:#999}.photos img{height:auto;max-height:240px;object-fit:contain;background:none}
   .rep{overflow:visible}.ft{min-width:0}
   .rt-wrap{overflow:visible}.ft th{min-width:0!important}
+  #view{padding:0 4px!important}.rep,.ft,.pt{box-sizing:border-box;max-width:100%}
+  .ft input[type=date][value=""],.ft input[type=month][value=""]{color:transparent!important}
+  .ft input::-webkit-calendar-picker-indicator{display:none}
   .net-ed,.nu-ed{display:none!important}.print-only{display:block}
   .net-print.nu-print{page:nup;font-size:9px}
   .net-print{page:netl;font-size:8px;line-height:1.25;color:#000}
