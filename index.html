@@ -28,7 +28,7 @@ if(/^https?:$/.test(location.protocol)){
       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})}).catch(()=>{}));
   }
 }
-const APP_VER='v17';
+const APP_VER='v18';
 </script>
 <style>
 :root{
@@ -155,6 +155,7 @@ table{width:100%;border-collapse:collapse}
 .list .it:last-child{border:0}
 .list .it .grow{flex:1;min-width:0}
 .ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qd{display:inline-flex;gap:3px;white-space:nowrap;direction:ltr}.qd i{font-style:normal;font-size:10px;font-weight:700;width:18px;height:18px;border-radius:5px;display:inline-grid;place-items:center;background:var(--panel2);color:var(--muted);border:1px solid var(--line)}.qd i.ok{background:var(--okBg);color:var(--ok);border-color:transparent}.qd i.bad{background:var(--badBg);color:var(--bad);border-color:transparent}
 .qrow{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .ltr{direction:ltr;unicode-bidi:isolate}
 .printhead{display:none}
@@ -336,7 +337,7 @@ body.auth .app{display:none}body.auth #auth{display:grid;place-items:center;min-
 <div id="toast"></div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <input type="file" id="xlsIn" accept=".xlsx,.csv" hidden>
-<datalist id="dl-eng"></datalist><datalist id="dl-type"></datalist><datalist id="dl-status"></datalist>
+<datalist id="dl-eng"></datalist><datalist id="dl-power"></datalist><datalist id="dl-space"></datalist><datalist id="dl-contractor"></datalist><datalist id="dl-type"></datalist><datalist id="dl-status"></datalist>
 <datalist id="dl-done"><option value="Done"><option value="Pending"><option value="N/A"></datalist>
 <datalist id="dl-floor"></datalist><datalist id="dl-room"></datalist><datalist id="dl-size"></datalist>
 <datalist id="dl-cat"></datalist><datalist id="dl-region"></datalist><datalist id="dl-building"></datalist>
@@ -438,7 +439,7 @@ function addMonths(iso,m){const d=new Date(iso+'T00:00');const day=d.getDate();d
 const dayDiff=(a,b)=>Math.round((new Date(b+'T00:00')-new Date(a+'T00:00'))/864e5);
 const pmInterval=()=>+P.pmIntervalQ||3;   // quarterly PM by default
 const SOON_DAYS=30;
-function dueInfo(a){const d=n0(a.pmDate);if(!ISO.test(d))return {st:pmDone(a)?'nodate':'never',nd:'',days:null};
+function dueInfo(a){const d=lastPm(a);if(!ISO.test(d))return {st:pmDone(a)?'nodate':'never',nd:'',days:null};
   const nd=addMonths(d,pmInterval()),days=dayDiff(todayL(),nd);return {st:days<0?'overdue':days<=SOON_DAYS?'soon':'ok',nd,days}}
 function dueBadge(x){
   if(x.st==='never')return `<span class="badge bad">${L('لم تُنفذ','Never done')}</span>`;
@@ -469,19 +470,37 @@ const slug=s=>n0(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''
 function getPath(o,p){return p.split('.').reduce((c,k)=>c==null?undefined:c[k],o)}
 function setPath(o,p,v){const ks=p.split('.');let c=o;for(let i=0;i<ks.length-1;i++){if(c[ks[i]]==null||typeof c[ks[i]]!=='object')c[ks[i]]={};c=c[ks[i]]}c[ks[ks.length-1]]=v}
 
+/* [key, Arabic, English (= Master Sheet column), type, datalist] — order follows the PP Master Sheet */
+const QN=[1,2,3,4];
 const FIELDS=[
- ['upsSn','رقم UPS','UPS #','',''],['building','المبنى','Building','','dl-building'],['floor','الدور','Floor','','dl-floor'],
- ['room','الغرفة','Room','','dl-room'],['size','القدرة','Size','','dl-size'],['type','النوع','Type','','dl-type'],
- ['backupTime','زمن الاحتياط','Backup time','',''],['powerSource','جهد الدخل','Input power','',''],['loadRatio','نسبة الحمل','Load ratio','',''],
- ['upsStatus','حالة UPS','UPS status','','dl-status'],['pmStatus','حالة PM','PM status','','dl-done'],['pmDate','تاريخ PM','PM date','date',''],
+ ['upsSn','رقم UPS','#','',''],['upsId','UPS ID','UPS ID','',''],['upsName','اسم UPS','UPS Name','',''],
+ ['building','المبنى','Building Name','','dl-building'],['floor','الدور / المكان','Location','','dl-floor'],['room','الغرفة','Room','','dl-room'],
+ ['powerSource','مصدر الكهرباء','Power Source','','dl-power'],['space','المساحة','Space','','dl-space'],['upsInstalled','UPS موجود','UPS','bool',''],
+ ['size','قدرة UPS','UPS Rating','','dl-size'],['model','موديل UPS','UPS Models','',''],['type','النوع','Type','','dl-type'],
+ ['loadRatio','نسبة الحمل','Load Percentage','',''],['backupMin','زمن الاحتياط (دقيقة)','Backup Time (M)','',''],['backupTime','زمن الاحتياط (ساعة)','Backup Time (H)','',''],
+ ['coveredCab','الكبائن المغطاة','Covered Cabinets','',''],['connectedCab','الكابينة المتصلة','UPS connected cabinet','',''],
+ ['nmsStatus','NMS','NMS Status','bool',''],['ip','عنوان IP','IP Address','',''],['nmsDate','تاريخ ربط NMS','NMS Connection Date','date',''],
+ ['lmDate','تاريخ LM','LM Date','date',''],['lmDocNo','رقم مستند LM','LM Document No.','',''],['contractor','المقاول','Contractor','','dl-contractor'],
+ ...QN.flatMap(q=>[[`q${q}s`,`PM Q${q} — تم`,`PM Q${q} Status`,'bool',''],[`q${q}d`,`PM Q${q} — التاريخ`,`PM Q${q} Date`,'date',''],[`q${q}r`,`PM Q${q} — التقرير`,`PM Q${q} Report`,'bool','']]),
+ ['cm','CM','CM','',''],
+ ['upsStatus','حالة UPS','UPS status','','dl-status'],['pmStatus','حالة PM','PM status','','dl-done'],['pmDate','تاريخ آخر PM','Last PM date','date',''],
  ['checklistStatus','Checklist','Checklist','','dl-done'],['networkFormStatus','نموذج الشبكة','Network form','','dl-done'],['pmEngineer','المهندس','Engineer','','dl-eng'],
  ['itResponsible','مسؤول IT','IT responsible','',''],['remarks','ملاحظات','Remarks','wide','']
 ];
+/* ---- quarterly PM (Q1–Q4 like the master sheet) ---- */
+const isTrue=v=>v===true||v===1||v==='1'||/^(true|yes|done|ok)$/i.test(String(v==null?'':v).trim());
+const curQ=()=>Math.floor(new Date().getMonth()/3)+1;
+const qOf=iso=>ISO.test(n0(iso))?Math.floor((+String(iso).slice(5,7)-1)/3)+1:0;
+const hasQ=a=>QN.some(q=>{const v=a['q'+q+'s'];return v!==undefined&&v!==''&&v!==null});
+function lastPm(a){let d=ISO.test(n0(a.pmDate))?n0(a.pmDate):'';QN.forEach(q=>{const x=n0(a['q'+q+'d']);if(ISO.test(x)&&x>d)d=x});return d}
+/* record a PM visit in the quarter of its date (and keep the legacy pmStatus/pmDate in sync) */
+function logPm(a,date,report){const q=qOf(date)||curQ();a['q'+q+'s']=true;a['q'+q+'d']=date;if(report)a['q'+q+'r']=true;a.pmStatus='Done';const l=lastPm(a);a.pmDate=l&&l>date?l:date}
 const fl=k=>{const f=FIELDS.find(x=>x[0]===k);return f?L(f[1],f[2]):k};
 
 function upsState(a){const v=low(a.upsStatus);if(!v)return 'unknown';if(['noalarm','noalaram','done','ok','normal'].includes(v))return 'ok';return 'alarm'}
 const isDone=v=>low(v)==='done';
-const pmDone=a=>isDone(a.pmStatus)||ISO.test(n0(a.pmDate));
+// quarterly data → "done" means the current quarter is done; older data keeps the old rule
+const pmDone=a=>hasQ(a)?isTrue(a['q'+curQ()+'s']):(isDone(a.pmStatus)||ISO.test(n0(a.pmDate)));
 const isNA=v=>['n/a','na'].includes(low(v));
 function kva(a){const s=n0(a.size).toLowerCase().replace(/o/g,'0');const m=s.match(/[\d.]+/);return m?parseFloat(m[0]):0}
 function allAssets(){const out=[];DB.sites.forEach(s=>s.assets.forEach(a=>out.push({a,s})));return out}
@@ -489,7 +508,7 @@ function findAsset(aid){for(const s of DB.sites){const a=s.assets.find(x=>x.id==
 function siteStats(s){
   const as=s.assets,n=as.length;let pm=0,ck=0,nf=0,nfApp=0,al=0,unk=0,kv=0,last='';const engs=new Set();
   as.forEach(a=>{if(pmDone(a))pm++;if(isDone(a.checklistStatus))ck++;if(!isNA(a.networkFormStatus)){nfApp++;if(isDone(a.networkFormStatus))nf++}
-    const st=upsState(a);if(st==='alarm')al++;if(st==='unknown')unk++;kv+=kva(a);const d=n0(a.pmDate);if(ISO.test(d)&&d>last)last=d;const e=n0(a.pmEngineer);if(e&&!/^\d/.test(e)&&!/^(chass|rack)$/i.test(e))engs.add(e)});
+    const st=upsState(a);if(st==='alarm')al++;if(st==='unknown')unk++;kv+=kva(a);const d=lastPm(a);if(ISO.test(d)&&d>last)last=d;const e=n0(a.pmEngineer);if(e&&!/^\d/.test(e)&&!/^(chass|rack)$/i.test(e))engs.add(e)});
   return {n,pm,ck,nf,nfApp,al,unk,kv,last,engs:[...engs],pmP:pct(pm,n),ckP:pct(ck,n)};
 }
 function uniq(arr){return [...new Set(arr.map(n0).filter(Boolean))].sort((a,b)=>a.localeCompare(b))}
@@ -499,12 +518,14 @@ function fillDatalists(){
   set('dl-eng',uniq(A.map(a=>a.pmEngineer)).filter(v=>!/^(chass|rack)$/i.test(v)));
   set('dl-type',['Chass','Rack','Centralized UPS',...uniq(A.map(a=>a.type))].filter((v,i,a)=>a.indexOf(v)===i));
   set('dl-status',['No Alarm','Alarm','Communication Failure','UPS Powered Off','Battery Fault','Over Voltage']);
-  set('dl-floor',uniq(A.map(a=>a.floor)));set('dl-room',uniq(A.map(a=>a.room)));set('dl-size',uniq(A.map(a=>a.size)));
+  set('dl-floor',uniq(A.map(a=>a.floor)));set('dl-room',uniq(A.map(a=>a.room)));set('dl-size',uniq(A.map(a=>a.size)));set('dl-power',uniq(['220V','110V','Not Confirmed','N/A',...A.map(a=>a.powerSource)]));set('dl-space',uniq(['Provided','Not Provided','Not Confirmed','N/A',...A.map(a=>a.space)]));set('dl-contractor',uniq(['CCS','STC',...A.map(a=>a.contractor)]));
   set('dl-building',uniq(A.map(a=>a.building)));set('dl-cat',uniq(DB.sites.map(s=>s.category)));set('dl-region',uniq(DB.sites.map(s=>s.region)));
 }
 function badgeUps(a){const s=upsState(a);if(s==='ok')return `<span class="badge ok">${L('سليم','OK')}</span>`;if(s==='alarm')return `<span class="badge bad" title="${esc(a.upsStatus)}">${esc(a.upsStatus)}</span>`;return `<span class="badge">—</span>`}
 function badgeDone(v,ok){const t=n0(v);if(isDone(t))return `<span class="badge ok">${L('تم','Done')}</span>`;if(isNA(t))return `<span class="badge">N/A</span>`;if(ok)return `<span class="badge ok">${L('تم','Done')}</span>`;if(!t)return `<span class="badge warn">${L('معلّق','Pending')}</span>`;return `<span class="badge info">${esc(t)}</span>`}
 function progBar(p){return `<div style="display:flex;align-items:center;gap:8px;min-width:100px"><div class="bar" style="flex:1"><i class="${p>=100?'ok':p>0?'':'warn'}" style="width:${p}%"></i></div><span class="small muted ltr">${p}%</span></div>`}
+/* Q1–Q4 chips: green = done, red = not done (quarter already started), grey = not recorded */
+function qDots(a){const cq=curQ();return `<span class="qd">${QN.map(q=>{const v=a['q'+q+'s'],d=n0(a['q'+q+'d']);const done=isTrue(v),no=v===false||v===0||v==='0'||/^false$/i.test(String(v));const cls=done?'ok':no&&q<=cq?'bad':'';return `<i class="${cls}" title="Q${q}${d?' · '+esc(d):''}${isTrue(a['q'+q+'r'])?' · report':''}">${q}</i>`}).join('')}</span>`}
 function cats(){return uniq(DB.sites.map(s=>s.category))}
 function regions(){return uniq(DB.sites.map(s=>s.region))}
 function engineers(){return uniq(allAssets().map(x=>x.a.pmEngineer)).filter(v=>!/^(chass|rack)$/i.test(v)&&!/^\d/.test(v))}
@@ -595,7 +616,7 @@ function viewDashboard(v){
   const cp=correctiveItems(),cpOpen=cp.filter(x=>!x.obj.closed).length;
   const grp=(key)=>{const m={};stats.forEach(({s,st})=>{const k=n0(s[key])||'—';m[k]=m[k]||{sites:0,n:0,pm:0,ck:0};m[k].sites++;m[k].n+=st.n;m[k].pm+=st.pm;m[k].ck+=st.ck});return Object.entries(m).sort((a,b)=>b[1].n-a[1].n)};
   const rowbars=(g)=>g.map(([k,x])=>`<div class="rowbar"><div class="n">${esc(k)} <span class="muted small">· ${x.sites} ${L('موقع','sites')}</span></div><div><div class="bar" title="PM"><i class="ok" style="width:${pct(x.pm,x.n)}%"></i></div><div class="bar" style="margin-top:4px;height:5px" title="Checklist"><i style="width:${pct(x.ck,x.n)}%"></i></div></div><div class="p ltr">${x.pm}/${x.n} · ${pct(x.pm,x.n)}%</div></div>`).join('');
-  const mon={};A.forEach(({a})=>{const d=n0(a.pmDate);if(ISO.test(d)){const k=d.slice(0,7);mon[k]=(mon[k]||0)+1}});
+  const mon={};A.forEach(({a})=>{new Set([n0(a.pmDate),...QN.map(q=>n0(a['q'+q+'d']))]).forEach(d=>{if(ISO.test(d)){const k=d.slice(0,7);mon[k]=(mon[k]||0)+1}})});
   const mk=Object.keys(mon).sort().slice(-12);const mx=Math.max(1,...mk.map(k=>mon[k]));
   const em={};DB.sites.forEach(s=>{const st=siteStats(s);st.engs.forEach(e=>{em[e]=em[e]||{sites:0,last:''};em[e].sites++;if(st.last>em[e].last)em[e].last=st.last})});
   const eng=Object.entries(em).sort((a,b)=>b[1].sites-a[1].sites);const emx=Math.max(1,...eng.map(e=>e[1].sites));
@@ -691,11 +712,11 @@ function viewSite(v,id){
     <button class="btn" onclick="siteNetImport('${sid}')">⤒ ${L('استيراد تقارير الشبكة (Excel)','Import network reports (Excel)')}</button>
     ${nr?`<a class="btn ghost" href="#/netreport/${hid}">${L('تقرير الشبكة القديم','Old network report')}</a>`:''}
     <button class="btn pri" onclick="editAsset('${sid}')" ${can.addAsset()?'':'hidden'}>＋ ${L('إضافة UPS','Add UPS')}</button></div>
-  <div class="grid kpis">${kpi('UPS',st.n,`${fmt(Math.round(st.kv))} kVA`)}${kpi('PM',st.pmP+'%',`${st.pm}/${st.n}`,'ok')}${kpi('Checklist',st.ckP+'%',`${st.ck}/${st.n}`)}${kpi(L('نموذج الشبكة','Network form'),pct(st.nf,st.nfApp)+'%',`${st.nf}/${st.nfApp}`)}${kpi(L('إنذارات','Alarms'),st.al,`${st.unk} ${L('بدون حالة','no status')}`,st.al?'bad':'')}${kpi(L('آخر زيارة','Last visit'),st.last?fmtDate(st.last):'—',esc(st.engs.join(', ')||'—'))}</div>
+  <div class="grid kpis">${kpi('UPS',st.n,`${fmt(Math.round(st.kv))} kVA`)}${kpi('PM Q'+curQ(),st.pmP+'%',`${st.pm}/${st.n}`,'ok')}${(()=>{const nm=s.assets.filter(a=>isTrue(a.nmsStatus)).length;return s.assets.some(a=>a.nmsStatus!==undefined&&a.nmsStatus!=='')?kpi('NMS',pct(nm,st.n)+'%',`${nm}/${st.n} ${L('متصل','connected')}`):kpi('Checklist',st.ckP+'%',`${st.ck}/${st.n}`)})()}${kpi(L('نموذج الشبكة','Network form'),pct(st.nf,st.nfApp)+'%',`${st.nf}/${st.nfApp}`)}${kpi(L('إنذارات','Alarms'),st.al,`${st.unk} ${L('بدون حالة','no status')}`,st.al?'bad':'')}${kpi(L('آخر زيارة','Last visit'),st.last?fmtDate(st.last):'—',esc(st.engs.join(', ')||'—'))}</div>
   <div class="card no-print" style="margin-top:16px"><h3>⚠ ${L('خطة التصحيح للموقع','Site corrective plan')}<span class="sp"></span><span class="badge ${cps.some(x=>!x.obj.closed)?'bad':'ok'}">${cps.filter(x=>!x.obj.closed).length} ${L('مفتوح','open')}</span>${cps.length>6?`<a class="btn sm ghost" href="#/corrective">${L('عرض الكل','View all')} (${cps.length})</a>`:''}</h3>
     <div class="list">${cps.slice(0,6).map(x=>`<a class="it" href="${x.link}" style="text-decoration:none;color:inherit"><div class="grow"><div class="ell"><b class="ltr">UPS ${esc(x.ups||'—')}</b> · ${esc(x.issue)} <span class="tag">${esc(x.src)}</span></div><div class="small muted ell">${esc(x.action||'—')}</div></div>${x.obj.closed?`<span class="badge ok">${L('مغلق','Closed')}</span>`:`<span class="badge bad">${L('مفتوح','Open')}</span>`}</a>`).join('')||`<div class="empty small" style="padding:14px">${L('لا توجد بنود','No items')}</div>`}</div></div>
-  <div class="tbl" style="margin-top:16px"><table><thead><tr><th>#</th><th>${fl('building')}</th><th>${fl('floor')}</th><th>${fl('room')}</th><th>${fl('size')}</th><th>${fl('type')}</th><th>${fl('backupTime')}</th><th>${fl('powerSource')}</th><th>${fl('loadRatio')}</th><th>${fl('upsStatus')}</th><th>PM</th><th>Checklist</th><th>${L('شبكة','Network')}</th><th>${fl('pmEngineer')}</th><th>${fl('remarks')}</th><th class="no-print">${L('تقرير PM','PM report')}</th><th class="no-print"></th></tr></thead>
-  <tbody>${s.assets.map(a=>`<tr><td class="ltr"><b>${esc(a.upsSn)}</b></td><td>${esc(a.building)}</td><td>${esc(a.floor)}</td><td>${esc(a.room)}</td><td class="ltr">${esc(a.size)}</td><td>${esc(a.type)}</td><td class="ltr">${esc(a.backupTime)}</td><td class="ltr">${esc(a.powerSource)}</td><td class="ltr">${esc(a.loadRatio)}</td><td>${badgeUps(a)}</td><td>${badgeDone(a.pmStatus,pmDone(a))}${ISO.test(n0(a.pmDate))?`<div class="small muted ltr">${a.pmDate}</div>`:''}</td><td>${badgeDone(a.checklistStatus)}</td><td>${badgeDone(a.networkFormStatus)}</td><td>${esc(a.pmEngineer)}${a.itResponsible?`<div class="small muted ltr">☎ ${esc(a.itResponsible)}</div>`:''}</td><td style="white-space:normal;min-width:140px" class="small">${esc(a.remarks)}</td>
+  <div class="tbl" style="margin-top:16px"><table><thead><tr><th>#</th><th>${fl('building')}</th><th>${fl('floor')}</th><th>${fl('room')}</th><th>${fl('size')}</th><th>UPS ID</th><th>${fl('backupTime')}</th><th>${fl('powerSource')}</th><th>${fl('loadRatio')}</th><th>${fl('upsStatus')}</th><th>PM Q${curQ()}</th><th>Q1–Q4</th><th>${L('شبكة','Network')}</th><th>${fl('pmEngineer')}</th><th>${fl('remarks')}</th><th class="no-print">${L('تقرير PM','PM report')}</th><th class="no-print"></th></tr></thead>
+  <tbody>${s.assets.map(a=>`<tr><td class="ltr"><b>${esc(a.upsSn)}</b></td><td>${esc(a.building)}</td><td>${esc(a.floor)}</td><td>${esc(a.room)}</td><td class="ltr">${esc(a.size)}</td><td class="ltr small">${esc(a.upsId||a.type||'')}</td><td class="ltr">${esc(a.backupTime)}</td><td class="ltr">${esc(a.powerSource)}</td><td class="ltr">${esc(a.loadRatio)}</td><td>${badgeUps(a)}</td><td>${badgeDone(hasQ(a)?'':a.pmStatus,pmDone(a))}${lastPm(a)?`<div class="small muted ltr">${lastPm(a)}</div>`:''}</td><td>${qDots(a)}</td><td>${badgeDone(a.networkFormStatus)}</td><td>${esc(a.pmEngineer)}${a.itResponsible?`<div class="small muted ltr">☎ ${esc(a.itResponsible)}</div>`:''}</td><td style="white-space:normal;min-width:140px" class="small">${esc(a.remarks)}</td>
   <td class="no-print"><a class="btn sm" href="#/pmreport/${encodeURIComponent(a.id)}">${pmRep(a.id)?(pmRep(a.id).status==='Completed'?'✔ ':'✎ '):'＋ '}PM</a> <a class="btn sm" href="#/netunit/${encodeURIComponent(a.id)}">${nuRep(a.id)?(nuRep(a.id).status==='Completed'?'✔ ':'✎ '):'＋ '}${L('شبكة','Net')}</a>${(()=>{const g=rcGroupOf(s,a.id);if(g[0]!==a)return '';const r=rcOf(g);return ` <a class="btn sm" href="#/roomchk/${encodeURIComponent(a.id)}" title="${g.length>1?esc(L('غرفة واحدة لـ UPS ','One room for UPS ')+rcUps(g)):''}">${r?(r.status==='Completed'?'✔ ':'✎ '):'＋ '}${L('الغرفة','Room')}${g.length>1?`<span class="ltr" style="opacity:.7"> ×${g.length}</span>`:''}</a>`})()}</td>
   <td class="no-print"><button class="btn sm" onclick="editAsset('${sid}','${esc(a.id)}')">✎</button></td></tr>`).join('')||`<tr><td colspan="17" class="empty">${L('لا توجد وحدات','No units')}</td></tr>`}</tbody></table></div>`;
 }
@@ -720,8 +741,8 @@ function viewUnits(v){
    <div class="seg">${[['','PM: '+L('الكل','All')],['done',L('تم','Done')],['pending',L('معلّق','Pending')]].map(([k,t])=>`<button class="${UF.pm===k?'on':''}" onclick="UF.pm='${k}';UF.page=1;render()">${t}</button>`).join('')}</div>
    <span style="flex:1"></span><span class="muted small">${rows.length} ${L('وحدة','units')}</span>
    <button class="btn" onclick="exportExcel('units')">⤓ Excel</button></div>
-  <div class="tbl"><table><thead><tr>${th('site',L('الموقع','Site'))}${th('region',L('المنطقة','Region'))}${th('','#')}${th('building',fl('building'))}${th('',fl('floor')+' / '+fl('room'))}${th('size',fl('size'))}${th('',fl('type'))}${th('status',fl('upsStatus'))}${th('pm','PM')}${th('','Checklist')}${th('date',fl('pmDate'))}${th('eng',fl('pmEngineer'))}${th('',L('تقرير PM','PM report'))}<th></th></tr></thead>
-  <tbody>${page.map(({a,s})=>`<tr><td class="wrapc" style="min-width:130px;max-width:230px"><a href="#/site/${encodeURIComponent(s.id)}"><b>${esc(s.name)}</b></a> <span class="tag">${esc(s.category)}</span></td><td>${esc(s.region)}</td><td class="ltr">${esc(a.upsSn)}</td><td class="wrapc" style="max-width:170px">${esc(a.building)}</td><td class="small wrapc" style="max-width:130px">${esc(a.floor)} · ${esc(a.room)}</td><td class="ltr">${esc(a.size)}</td><td>${esc(a.type)}</td><td>${badgeUps(a)}</td><td>${badgeDone(a.pmStatus,pmDone(a))}</td><td>${badgeDone(a.checklistStatus)}</td><td class="ltr small">${esc(a.pmDate)}</td><td>${esc(a.pmEngineer)}</td><td><a href="#/pmreport/${encodeURIComponent(a.id)}">${repBadge(pmRep(a.id))}</a></td><td><button class="btn sm" onclick="editAsset('${esc(s.id)}','${esc(a.id)}')">✎</button></td></tr>`).join('')||`<tr><td colspan="14" class="empty">${L('لا نتائج','No results')}</td></tr>`}</tbody></table></div>
+  <div class="tbl"><table><thead><tr>${th('site',L('الموقع','Site'))}${th('region',L('المنطقة','Region'))}${th('','#')}${th('building',fl('building'))}${th('',fl('floor')+' / '+fl('room'))}${th('size',fl('size'))}${th('','UPS ID')}${th('status',fl('upsStatus'))}${th('pm','PM Q'+curQ())}${th('','Q1–Q4')}${th('date',fl('pmDate'))}${th('eng',fl('pmEngineer'))}${th('',L('تقرير PM','PM report'))}<th></th></tr></thead>
+  <tbody>${page.map(({a,s})=>`<tr><td class="wrapc" style="min-width:130px;max-width:230px"><a href="#/site/${encodeURIComponent(s.id)}"><b>${esc(s.name)}</b></a> <span class="tag">${esc(s.category)}</span></td><td>${esc(s.region)}</td><td class="ltr">${esc(a.upsSn)}</td><td class="wrapc" style="max-width:170px">${esc(a.building)}</td><td class="small wrapc" style="max-width:130px">${esc(a.floor)} · ${esc(a.room)}</td><td class="ltr">${esc(a.size)}</td><td class="ltr small">${esc(a.upsId||a.type||'')}</td><td>${badgeUps(a)}</td><td>${badgeDone(hasQ(a)?'':a.pmStatus,pmDone(a))}</td><td>${qDots(a)}</td><td class="ltr small">${esc(lastPm(a))}</td><td>${esc(a.pmEngineer)}</td><td><a href="#/pmreport/${encodeURIComponent(a.id)}">${repBadge(pmRep(a.id))}</a></td><td><button class="btn sm" onclick="editAsset('${esc(s.id)}','${esc(a.id)}')">✎</button></td></tr>`).join('')||`<tr><td colspan="14" class="empty">${L('لا نتائج','No results')}</td></tr>`}</tbody></table></div>
   <div class="pager"><button class="btn sm" ${UF.page<=1?'disabled':''} onclick="UF.page--;render()">‹</button><span class="small muted">${UF.page} / ${pages}</span><button class="btn sm" ${UF.page>=pages?'disabled':''} onclick="UF.page++;render()">›</button></div>`;
 }
 
@@ -769,7 +790,9 @@ function repBar(extra){
    ${ED.dirty?`<span class="badge warn" id="dirtyB">${L('تغييرات غير محفوظة','Unsaved changes')}</span>`:`<span id="dirtyB">${ED.isNew?`<span class="badge">${L('جديد','New')}</span>`:repBadge({status:ED.status})}</span>`}
    <button class="btn" onclick="saveReport('Draft')">💾 ${L('حفظ كمسودة','Save draft')}</button>
    <button class="btn pri" onclick="saveReport('Completed')">✔ ${L('حفظ وإكمال','Save & complete')}</button>
-   <button class="btn" onclick="window.print()">⎙ ${L('طباعة / PDF','Print / PDF')}</button>
+   <button class="btn" onclick="window.print()">⎙ ${L('طباعة','Print')}</button>
+   <button class="btn" onclick="reportPdf()" title="${L('بيفتح الطباعة — اختار Save as PDF','Opens print — choose Save as PDF')}">⤓ PDF</button>
+   <button class="btn blue" onclick="reportExcel()">⤓ Excel</button>
    ${ED.isNew||!can.delReport()?'':`<button class="btn danger" onclick="deleteReport()">🗑</button>`}</div>`;
 }
 function markDirty(){if(!ED)return;ED.dirty=true;const b=$('#dirtyB');if(b)b.innerHTML=`<span class="badge warn">${L('تغييرات غير محفوظة','Unsaved changes')}</span>`}
@@ -782,7 +805,7 @@ function saveReport(status,silent){
     else if(e.kind==='nu'){const old=nuRep(e.key);const loc=findAsset(e.key);DB.netReports[e.key]={kind:'netunit',assetId:e.key,siteId:loc?loc.s.id:'',status:st,createdAt:old?old.createdAt:now,updatedAt:now,data};if(st==='Completed'&&loc)loc.a.networkFormStatus='Done'}
     else{const loc=findAsset(e.key);const old=pmRep(e.key);DB.pmReports[e.key]={kind:'pm',assetId:e.key,siteId:loc?loc.s.id:'',status:st,createdAt:old?old.createdAt:now,updatedAt:now,data};
       if(st==='Completed')histAdd(e.key,data);
-      if(st==='Completed'&&loc){const a=loc.a,h=data.header||{};a.pmStatus='Done';if(ISO.test(n0(h.date)))a.pmDate=h.date;a.checklistStatus='Done';if(!n0(a.pmEngineer)&&n0(h.techs))a.pmEngineer=n0(h.techs)}}
+      if(st==='Completed'&&loc){const a=loc.a,h=data.header||{};logPm(a,ISO.test(n0(h.date))?h.date:todayL(),true);a.checklistStatus='Done';if(!n0(a.pmEngineer)&&n0(h.techs))a.pmEngineer=n0(h.techs)}}
   },silent?null:(st==='Completed'?L('تم حفظ التقرير كمكتمل','Report saved as completed')+(e.kind==='pm'?L(' — وتم تحديث حالة PM للوحدة',' — unit PM status updated'):''):L('تم حفظ المسودة','Draft saved')));
   if(ED===e){e.status=st;e.dirty=false;e.isNew=false;render()}
   if(window.UPDATE_PENDING)setTimeout(()=>location.reload(),1200);
@@ -1257,9 +1280,11 @@ const oorAttr=(path,val,D)=>{const R=RANGES[path];if(!R)return '';return `${oor(
 function oorList(D){return Object.keys(RANGES).filter(p=>oor(p,getPath(D,p),D))}
 function pmInit(a,s){
   const k=kva(a);const cap=[3,6,10,15].includes(k)?k+' kVA':'';
-  const rd={};const lr=n0(a.loadRatio);if(lr&&!isNA(lr))rd[9]=lr;const bt=n0(a.backupTime);if(bt&&!isNA(bt))rd[12]=bt;
-  return {header:{project:'',crNo:'',date:ISO.test(n0(a.pmDate))?a.pmDate:today(),techs:n0(a.pmEngineer)||siteStats(s).engs.join(', '),techContact:''},
-    f:{siteName:s.name,building:a.building,room:[a.floor,a.room].filter(n0).join(' / '),contactNo:n0(a.itResponsible),capacity:cap,batType:'',tools:[],ppe:[],curAlarm:upsState(a)==='alarm'?'Alarm':'',curAlarm_o:upsState(a)==='alarm'?a.upsStatus:''},
+  const rd={};const lr=n0(a.loadRatio);if(lr&&!isNA(lr))rd[9]=lr;
+  // battery backup time in minutes: the master sheet's "Backup Time (M)", or hours × 60
+  const bm=n0(a.backupMin)&&!isNA(a.backupMin)?n0(a.backupMin):(num(a.backupTime)?String(Math.round(num(a.backupTime)*60)):'');if(bm)rd[12]=bm;
+  return {header:{project:'',crNo:'',date:today(),techs:n0(a.pmEngineer)||siteStats(s).engs.join(', '),techContact:''},
+    f:{siteName:s.name,building:a.building,room:[a.floor,a.room].filter(n0).join(' / '),contactNo:n0(a.itResponsible),capacity:cap,upsModel:isNA(a.model)?'':n0(a.model),upsIp:isNA(a.ip)?'':n0(a.ip),batType:'',tools:[],ppe:[],curAlarm:upsState(a)==='alarm'?'Alarm':'',curAlarm_o:upsState(a)==='alarm'?a.upsStatus:''},
     c:{},rd,findings:[{},{},{}],sign:[{},{},{}]};
 }
 function pmFailCount(D){let n=0;PM_SCHEMA.forEach(sec=>{if(sec.type!=='checks'||sec.id==='att')return;Object.values((D.c||{})[sec.id]||{}).forEach(o=>{if(o&&(o.v==='Failed'||(o.v==='No'&&sec.id!=='att')))n++})});return n}
@@ -1456,7 +1481,7 @@ const DUE_ORDER={overdue:0,never:1,nodate:2,soon:3,ok:4};
 /* one row per site: the site visit = latest PM date of its units; next due = that + interval */
 function siteScheduleRows(){
   return DB.sites.filter(s=>s.assets.length).map(s=>{
-    const dated=s.assets.map(a=>n0(a.pmDate)).filter(d=>ISO.test(d)).sort();const last=dated.length?dated[dated.length-1]:'';
+    const dated=s.assets.map(a=>lastPm(a)).filter(d=>ISO.test(d)).sort();const last=dated.length?dated[dated.length-1]:'';
     const done=s.assets.filter(pmDone).length;let d;
     if(last){const nd=addMonths(last,pmInterval()),days=dayDiff(todayL(),nd);d={st:days<0?'overdue':days<=SOON_DAYS?'soon':'ok',nd,days}}
     else d={st:done?'nodate':'never',nd:'',days:null};
@@ -1510,7 +1535,7 @@ function viewSchedule(v){
    ${rows.length>LIM?`<tr><td colspan="9" class="empty small">${L(`معروض أول ${LIM} — استخدم الفلاتر أو Excel للباقي`,`Showing first ${LIM} — use filters or Excel for the rest`)}</td></tr>`:''}</tbody></table></div>`}`;
 }
 function markPmToday(sid,aid){const s=DB.sites.find(x=>x.id===sid);const a=s&&s.assets.find(x=>x.id===aid);if(!a)return;
-  mutate(()=>{a.pmStatus='Done';a.pmDate=todayL()},L(`UPS ${a.upsSn}: تم تسجيل PM النهارده`,`UPS ${a.upsSn}: PM logged today`))}
+  mutate(()=>{logPm(a,todayL(),false)},L(`UPS ${a.upsSn}: تم تسجيل PM النهارده`,`UPS ${a.upsSn}: PM logged today`))}
 
 /* ================= Data & quality ================= */
 const RULES=[
@@ -1544,7 +1569,7 @@ function viewData(v){
    <div class="card"><h3>⛁ ${L('النسخ الاحتياطي والاستيراد','Backup & import')}</h3>
     <p class="muted small" style="line-height:1.8">${L('الملف المُصدَّر بنفس صيغة النظام الأصلي ({ sites, reports, createdAt }) مع إضافة pmReports لتقارير PM. يمكن استيراده مرة أخرى في أي وقت، وكل التعديلات تُحفظ تلقائيًا في هذا المتصفح.','Exports use the original format ({ sites, reports, createdAt }) plus pmReports for PM service reports. Re-import any time; every change auto-saves in this browser.')}</p>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(110px,1fr));margin:14px 0">${kpi(L('المواقع','Sites'),DB.sites.length,'')}${kpi('UPS',A.length,'')}${kpi(L('تقارير شبكة','Network'),nets,'')}${kpi(L('تقارير PM','PM'),pms,'')}</div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap">${can.backup()?`<button class="btn pri" onclick="exportBackup()">⤓ ${L('تصدير نسخة احتياطية JSON','Export JSON backup')}</button>`:''}${can.importJSON()?`<button class="btn" onclick="$('#fileIn').click()">⤒ ${L('استيراد ملف','Import file')}</button>`:''}${can.importXls()?`<button class="btn" onclick="$('#xlsIn').click()">⤒ ${L('استيراد مواقع ووحدات من Excel / CSV','Import sites & units from Excel / CSV')}</button>`:''}<button class="btn blue" onclick="exportExcel('all')">⤓ ${L('كل البيانات Excel','All data Excel')}</button>${can.wipe()?`<button class="btn danger" onclick="wipe()">🗑 ${L('مسح كل البيانات','Clear all data')}</button>`:''}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${can.backup()?`<button class="btn pri" onclick="exportBackup()">⤓ ${L('تصدير نسخة احتياطية JSON','Export JSON backup')}</button>`:''}${can.importJSON()?`<button class="btn" onclick="$('#fileIn').click()">⤒ ${L('استيراد ملف','Import file')}</button>`:''}${can.importXls()?`<button class="btn" onclick="$('#xlsIn').click()">⤒ ${L('استيراد مواقع ووحدات من Excel / CSV','Import sites & units from Excel / CSV')}</button>`:''}<button class="btn blue" onclick="exportExcel('all')">⤓ ${L('Master Sheet Excel (نفس الاستايل)','Master Sheet Excel (same style)')}</button><button class="btn" onclick="exportExcel('reports')">⤓ ${L('كل التقارير Excel','All reports Excel')}</button>${can.wipe()?`<button class="btn danger" onclick="wipe()">🗑 ${L('مسح كل البيانات','Clear all data')}</button>`:''}</div>
     ${CLOUD?`<p class="small muted" style="margin-top:10px">${L('البيانات متخزنة في قاعدة البيانات المركزية، وكل تعديل بيتسجل باسم اللي عمله في سجل التعديلات.','Data is stored in the central database; every change is recorded with its author in the audit log.')}</p>`:''}
     <div id="drop" class="drop" style="margin-top:14px;padding:24px">${L('أو اسحب ملف JSON هنا','or drop a JSON file here')}</div>
     <h3 style="margin-top:20px">💾 ${L('الحفظ التلقائي في ملف','Auto-save to a file')}</h3>
@@ -1577,14 +1602,19 @@ const formVals=()=>{const o={};document.querySelectorAll('#modal [name]').forEac
 function editAsset(siteId,assetId){
   const s=DB.sites.find(x=>x.id===siteId);if(!s)return;const a=s.assets.find(x=>x.id===assetId);
   const base=a||{upsSn:String(s.assets.reduce((m,x)=>Math.max(m,parseInt(x.upsSn)||0),0)+1)};
-  const groups=[[L('الموقع والمعدّة','Location & equipment'),['upsSn','building','floor','room','size','type']],[L('القراءات','Readings'),['backupTime','powerSource','loadRatio','upsStatus']],[L('الصيانة الوقائية','Preventive maintenance'),['pmStatus','pmDate','checklistStatus','networkFormStatus','pmEngineer','itResponsible','remarks']]];
-  const inp=k=>{const f=FIELDS.find(x=>x[0]===k);const val=n0(base[k]);const type=f[3]==='date'&&(ISO.test(val)||!val)?'date':'text';
+  const groups=[[L('الموقع والمعدّة','Location & equipment'),['upsSn','upsId','upsName','building','floor','room','powerSource','space','upsInstalled','size','model','type']],
+    [L('القراءات','Readings'),['loadRatio','backupMin','backupTime','coveredCab','connectedCab','upsStatus']],
+    ['NMS / LM',['nmsStatus','ip','nmsDate','lmDate','lmDocNo','contractor']],
+    [L('الصيانة الوقائية — ربع سنوي','Preventive maintenance — quarterly'),[...QN.flatMap(q=>[`q${q}s`,`q${q}d`,`q${q}r`]),'cm']],
+    [L('أخرى','Other'),['pmEngineer','checklistStatus','networkFormStatus','itResponsible','remarks']]];
+  const inp=k=>{const f=FIELDS.find(x=>x[0]===k);const raw=base[k];const val=n0(raw);const type=f[3]==='date'&&(ISO.test(val)||!val)?'date':'text';
+    if(f[3]==='bool'){const v=raw===''||raw==null?'':isTrue(raw)?'true':'false';return `<label>${L(f[1],f[2])}<select name="${k}"><option value="" ${v===''?'selected':''}>—</option><option value="true" ${v==='true'?'selected':''}>✔ ${L('نعم','Yes')}</option><option value="false" ${v==='false'?'selected':''}>✖ ${L('لا','No')}</option></select></label>`}
     return `<label class="${f[3]==='wide'?'full':''}">${L(f[1],f[2])}${f[3]==='wide'?`<textarea name="${k}" rows="2">${esc(val)}</textarea>`:`<input name="${k}" type="${type}" value="${esc(val)}" ${f[4]?`list="${f[4]}"`:''}>`}</label>`};
   const body=`<div class="small muted" style="margin-bottom:10px">${esc(s.name)} · <span class="tag">${esc(s.category)}</span> ${a&&a.sourceRow?`· ${L('صف المصدر','Source row')} ${a.sourceRow}`:''}</div>
    <div class="form">${groups.map(([g,ks])=>`<div class="sect">${g}</div>`+ks.map(inp).join('')).join('')}
-   <div class="full" style="grid-column:1/-1"><button type="button" class="btn sm" onclick="const f=document.querySelector('#modal');f.querySelector('[name=pmStatus]').value='Done';const d=f.querySelector('[name=pmDate]');d.type='date';if(!d.value)d.value='${today()}';f.querySelector('[name=checklistStatus]').value='Done'">✔ ${L('تعليم PM منجز اليوم','Mark PM done today')}</button></div></div>`;
+   <div class="full" style="grid-column:1/-1"><button type="button" class="btn sm" onclick="const f=document.querySelector('#modal');f.querySelector('[name=pmStatus]').value='Done';const d=f.querySelector('[name=pmDate]');d.type='date';d.value='${todayL()}';f.querySelector('[name=q${curQ()}s]').value='true';const qd=f.querySelector('[name=q${curQ()}d]');qd.type='date';qd.value='${todayL()}';f.querySelector('[name=checklistStatus]').value='Done'">✔ ${L(`تعليم PM منجز اليوم (Q${curQ()})`,`Mark PM done today (Q${curQ()})`)}</button></div></div>`;
   modal(a?L(`تعديل UPS #${esc(a.upsSn)}`,`Edit UPS #${esc(a.upsSn)}`):L('إضافة UPS','Add UPS'),body,()=>{
-    const v=formVals();
+    const v=formVals();FIELDS.forEach(f=>{if(f[3]==='bool'&&f[0] in v)v[f[0]]=v[f[0]]===''?'':v[f[0]]==='true'});
     mutate(()=>{if(a)Object.assign(a,v);else{let i=s.assets.length+1;while(s.assets.some(x=>x.id===`${s.id}-ups-${i}`))i++;s.assets.push(Object.assign({id:`${s.id}-ups-${i}`},Object.fromEntries(FIELDS.map(f=>[f[0],''])),v,{sourceRow:null}))}},L('تم الحفظ','Saved'));closeModal();
   },a&&can.delAsset()?`<button class="btn danger" onclick="delAsset('${esc(s.id)}','${esc(a.id)}')">🗑 ${L('حذف','Delete')}</button>`:'');
 }
@@ -1609,7 +1639,7 @@ function bulkPM(id){
   <div style="margin-top:12px;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 10px">${s.assets.map(a=>`<label style="display:flex;gap:8px;padding:4px 0;align-items:center"><input type="checkbox" class="bpm" value="${esc(a.id)}" ${pmDone(a)?'':'checked'}> #${esc(a.upsSn)} · ${esc(a.building)} · ${esc(a.room)} ${pmDone(a)?`<span class="badge ok">${L('تم','Done')}</span>`:''}</label>`).join('')}</div>`,()=>{
     const date=$('#modal [name=date]').value,eng=$('#modal [name=eng]').value.trim(),ck=$('#bpmCk').checked;const ids=[...document.querySelectorAll('.bpm:checked')].map(x=>x.value);
     if(!ids.length){closeModal();return}
-    mutate(()=>{s.assets.forEach(a=>{if(!ids.includes(a.id))return;a.pmStatus='Done';a.pmDate=date;if(eng&&!n0(a.pmEngineer))a.pmEngineer=eng;if(ck)a.checklistStatus='Done'})},L(`تم تسجيل ${ids.length} وحدة`,`${ids.length} units logged`));closeModal()});
+    mutate(()=>{s.assets.forEach(a=>{if(!ids.includes(a.id))return;logPm(a,date,false);if(eng&&!n0(a.pmEngineer))a.pmEngineer=eng;if(ck)a.checklistStatus='Done'})},L(`تم تسجيل ${ids.length} وحدة`,`${ids.length} units logged`));closeModal()});
 }
 
 /* ================= Excel (.xlsx) writer — no libraries ================= */
@@ -1668,8 +1698,10 @@ function excelSheets(siteFilter){
   sh.push({name:'Corrective Plan',rows:[['Site','Category','Region','UPS','Source','Date','Issue','Corrective Action','Contractor Response','Status'],...cp.map(x=>[x.s.name,x.s.category,x.s.region,n0(x.ups),x.src,x.date||'',x.issue,n0(x.action),n0(x.resp),x.obj.closed?'Closed':'Open'])]});
   return sh;
 }
-function exportExcel(mode,arg){
+function exportExcel(mode,arg,legacy){
   if(!DB.sites.length)return toast(L('لا توجد بيانات','No data'));
+  // all data / units → the PP Master Sheet layout (same style); falls back to the plain export if the template can't be loaded
+  if(!legacy&&(mode==='all'||mode==='units')){const ids=mode==='units'?new Set((window._unitRows||allAssets()).map(x=>x.a.id)):null;exportMaster(ids,mode==='units'?`PP_Master_Sheet_UPS_${todayL()}.xlsx`:null).then(ok=>{if(!ok)exportExcel(mode,arg,true)});return}
   let sheets,name;
   if(mode==='units'){const rows=window._unitRows||allAssets();sheets=[{name:'UPS Units',rows:[['Category','Region','Site',...FIELDS.map(f=>f[2])],...rows.map(({a,s})=>[s.category,s.region,s.name,...FIELDS.map(f=>n0(a[f[0]]))])]}];name=`UPS_Units_${today()}.xlsx`}
   else if(mode==='corrective'){sheets=excelSheets().filter(s=>s.name==='Corrective Plan');name=`Corrective_Plan_${today()}.xlsx`}
@@ -1684,6 +1716,200 @@ function exportExcel(mode,arg){
 
 /* ================= Import / export ================= */
 function download(name,content,type){const b=new Blob([content],{type});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+/* ================= Save the open report as PDF / Excel ================= */
+function reportTitle(){
+  if(!ED)return 'Report';const loc=findAsset(ED.key),D=ED.data||{};
+  if(ED.kind==='nu')return 'UPS Connected Network Devices Verification - '+(n0(D.title)||(loc?nuTitle(loc.a,loc.s):''));
+  if(ED.kind==='rc')return 'UPS Room Verification - '+(n0(D.title)||(loc?nuTitle(loc.a,loc.s):''));
+  if(ED.kind==='net'){const s=DB.sites.find(x=>x.id===ED.key);return 'UPS Connected Network Devices Verification - '+(n0(D.siteName)||(s?s.name:''))}
+  return 'PM Service Report - '+(loc?`${loc.s.name} - UPS ${loc.a.upsSn}`:'');
+}
+const fileSafe=s=>n0(s).replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim().slice(0,120)||'Report';
+function reportPdf(){const t=fileSafe(reportTitle()),old=document.title;document.title=t;window.addEventListener('afterprint',()=>{document.title=old},{once:true});
+  toast(L('في شاشة الطباعة اختار "Save as PDF" / "حفظ كـ PDF"','In the print dialog choose "Save as PDF"'));setTimeout(()=>window.print(),300)}
+/* turn the report (its print layout, or the PM form) into a styled one-sheet workbook */
+function reportExcel(){
+  if(!ED)return;let root;
+  if(['nu','rc','net'].includes(ED.kind)){root=document.createElement('div');root.innerHTML=ED.kind==='nu'?nuPrintHtml(ED.data):ED.kind==='rc'?rcPrintHtml(ED.data):netPrintHtml(ED.data)}
+  else{const live=document.querySelector('#view .rep');if(!live)return;
+    live.querySelectorAll('input,textarea,select').forEach(el=>{el.dataset.x=el.type==='checkbox'?(el.checked?'☑':'☐'):el.tagName==='SELECT'?(el.selectedOptions[0]?el.selectedOptions[0].text:''):el.value});
+    root=live.cloneNode(true)}
+  root.querySelectorAll('.no-print,button,datalist,script,.photos,figure').forEach(e=>e.remove());
+  root.querySelectorAll('.pills').forEach(p=>{p.replaceWith(document.createTextNode([...p.querySelectorAll('.pill.on')].map(x=>x.textContent.trim()).join(', ')))});
+  root.querySelectorAll('input,textarea,select').forEach(el=>el.replaceWith(document.createTextNode((el.type==='checkbox'?'  ':'')+(el.dataset.x||'')+' ')));
+  root.querySelectorAll('img').forEach(i=>i.replaceWith(document.createTextNode(/signature/i.test(i.alt||'')?'✍ (signed)':'')));
+  const txt=el=>(el.innerText!==undefined&&el.isConnected?el.innerText:el.textContent).replace(/\s+/g,' ').trim();
+  const T=el=>el.textContent.replace(/‑/g,'-').replace(/\s+/g,' ').trim();
+  const blocks=[];const BLOCK=/^(DIV|TABLE|H[1-6]|P|SECTION|UL|OL|FIGURE|FORM)$/;
+  (function walk(el){for(const ch of el.children){
+    if(ch.tagName==='TABLE'){blocks.push({t:'table',el:ch});continue}
+    if(/^H[1-2]$/.test(ch.tagName)||ch.classList.contains('pt-title')){const s=T(ch);if(s)blocks.push({t:'title',s});continue}
+    if(/^H[3-6]$/.test(ch.tagName)||ch.classList.contains('band')||ch.classList.contains('pt-band')){const s=T(ch);if(s)blocks.push({t:'band',s});continue}
+    if([...ch.children].some(c=>BLOCK.test(c.tagName)))walk(ch);else{const s=T(ch);if(s)blocks.push({t:'text',s})}}})(root);
+  // tables → grids (colspan / rowspan aware)
+  const tables=blocks.filter(b=>b.t==='table').map(b=>{const grid=[],merges=[];let r=0;
+    b.el.querySelectorAll(':scope>thead>tr,:scope>tbody>tr,:scope>tr').forEach(tr=>{grid[r]=grid[r]||[];let c=0;
+      [...tr.children].forEach(cell=>{while(grid[r][c]!==undefined)c++;const cs=+cell.colSpan||1,rs=+cell.rowSpan||1;
+        const kind=cell.tagName==='TH'?(cell.closest('thead')?'h':'lab'):(cell.classList.contains('bad')?'bad':'td');
+        for(let i=0;i<rs;i++){grid[r+i]=grid[r+i]||[];for(let j=0;j<cs;j++)grid[r+i][c+j]=(i||j)?null:{v:T(cell),k:kind}}
+        if(cs>1||rs>1)merges.push([r,c,r+rs-1,c+cs-1]);c+=cs});r++});
+    b.grid=grid;b.merges=merges;b.nc=Math.max(1,...grid.map(x=>x.length));return b});
+  const NC=Math.max(4,...tables.map(t=>t.nc));
+  const rows=[],merges=[],heights=[];let R=0;
+  blocks.forEach(b=>{
+    if(b.t!=='table'){rows[R]=[{v:b.s,k:b.t}];merges.push([R,0,R,NC-1]);R++;return}
+    b.grid.forEach((gr,ri)=>{rows[R+ri]=gr.slice();const lastIdx=gr.length-1;if(gr.length<NC&&lastIdx>=0){let li=lastIdx;while(li>0&&gr[li]===null)li--;
+        if(!b.merges.some(m=>m[0]<=ri&&m[2]>=ri&&m[3]>=lastIdx))merges.push([R+ri,li,R+ri,NC-1])}});
+    b.merges.forEach(m=>merges.push([R+m[0],m[1],R+m[2],gr2(m)]));function gr2(m){return m[3]===b.nc-1&&b.nc<NC?NC-1:m[3]}
+    R+=b.grid.length;rows[R]=[];R++});
+  // widths from unmerged cells
+  const W=[...Array(NC)].map(()=>10);rows.forEach(r=>(r||[]).forEach((c,ci)=>{if(c&&c.k!=='title'&&c.k!=='band'&&c.k!=='text')W[ci]=Math.min(45,Math.max(W[ci],Math.ceil(String(c.v).length*0.9)+2))}));
+  rows.forEach((r,ri)=>{let lines=1;(r||[]).forEach((c,ci)=>{if(!c)return;let w=W[ci];merges.forEach(m=>{if(m[0]===ri&&m[1]===ci)w=W.slice(m[1],m[3]+1).reduce((a,b)=>a+b,0)});lines=Math.max(lines,Math.ceil(String(c.v).length/Math.max(4,w*1.05)))});heights[ri]=c=>c;heights[ri]=Math.min(409,Math.max(16,lines*14+4))});
+  const X=s=>String(s??'').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const col=i=>{let s='';i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
+  const SI={title:1,band:2,h:3,td:4,lab:5,bad:6,text:7};const NS='http://schemas.openxmlformats.org/spreadsheetml/2006/main',RNS='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const covered=new Set();merges.forEach(m=>{for(let r=m[0];r<=m[2];r++)for(let c=m[1];c<=m[3];c++)if(r!==m[0]||c!==m[1])covered.add(r+','+c)});
+  const styleAt=(r,c)=>{for(const m of merges)if(r>=m[0]&&r<=m[2]&&c>=m[1]&&c<=m[3]){const o=rows[m[0]]&&rows[m[0]][m[1]];return o?SI[o.k]:4}return null};
+  const sd=rows.map((r,ri)=>{r=r||[];if(!r.length)return `<row r="${ri+1}"/>`;let cells='';
+    for(let ci=0;ci<NC;ci++){const c=r[ci];const ref=col(ci)+(ri+1);
+      if(c){const s=SI[c.k]||4;cells+=/^-?\d+(\.\d+)?$/.test(c.v)&&c.v.length<12?`<c r="${ref}" s="${s}"><v>${c.v}</v></c>`:`<c r="${ref}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${X(c.v)}</t></is></c>`}
+      else{const s=covered.has(ri+','+ci)?styleAt(ri,ci):null;if(s!=null)cells+=`<c r="${ref}" s="${s}"/>`}}
+    return `<row r="${ri+1}" ht="${heights[ri]}" customHeight="1">${cells}</row>`}).join('');
+  const wide=NC>8;
+  const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="${NS}" xmlns:r="${RNS}"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0" tabSelected="1"/></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${W.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${sd}</sheetData>${merges.length?`<mergeCells count="${merges.length}">${merges.map(m=>`<mergeCell ref="${col(m[1])}${m[0]+1}:${col(m[3])}${m[2]+1}"/>`).join('')}</mergeCells>`:''}<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="${wide?'landscape':'portrait'}" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+  const bd='<border><left style="thin"><color rgb="FF7F7F7F"/></left><right style="thin"><color rgb="FF7F7F7F"/></right><top style="thin"><color rgb="FF7F7F7F"/></top><bottom style="thin"><color rgb="FF7F7F7F"/></bottom><diagonal/></border>';
+  const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="${NS}"><fonts count="4"><font><sz val="10"/><name val="Calibri"/></font><font><b/><sz val="10"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font><font><b/><sz val="10"/><color rgb="FFC00000"/><name val="Calibri"/></font></fonts><fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF8DB3E2"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDCE6F1"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF2F2F2"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>${bd}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="8"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>`
+   +`<xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>`
+   +`<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>`
+   +`<xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>`
+   +`<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>`
+   +`<xf numFmtId="0" fontId="1" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>`
+   +`<xf numFmtId="0" fontId="3" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>`
+   +`<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const name=fileSafe(reportTitle());
+  const files=[{name:'[Content_Types].xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`},
+    {name:'_rels/.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RNS}/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+    {name:'xl/workbook.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="${NS}" xmlns:r="${RNS}"><sheets><sheet name="Report" sheetId="1" r:id="rId1"/></sheets></workbook>`},
+    {name:'xl/_rels/workbook.xml.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RNS}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${RNS}/styles" Target="styles.xml"/></Relationships>`},
+    {name:'xl/styles.xml',data:styles},{name:'xl/worksheets/sheet1.xml',data:sheet}];
+  const b=zipStore(files);const u=URL.createObjectURL(b);const el=document.createElement('a');el.href=u;el.download=name+'.xlsx';document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);
+  toast(L('تم حفظ التقرير كـ Excel','Report saved as Excel'));
+}
+
+/* ================= PP Master Sheet: import + export in the exact same style ================= */
+const M_SHEETS=['Power Plant PPT','Head offices','CSO-LO ','Other'];
+const M_HMAP={'s no.':'_sno','region':'_region','category':'_cat','site name':'_site','site name ( arabic)':'_siteAr','site name (arabic)':'_siteAr','#':'upsSn',
+ 'name':'building','building name':'building','location':'floor','power source':'powerSource','space':'space','ups':'upsInstalled','ups id':'upsId','ups rating':'size',
+ 'ups models':'model','load percentage':'loadRatio','backup time (m)':'backupMin','backup time (h)':'backupTime','covered cabinets':'coveredCab',
+ 'ups connected cabinet':'connectedCab','nms status':'nmsStatus','ip address':'ip','nms connection date':'nmsDate','lm date':'lmDate','lm document no.':'lmDocNo',
+ 'contractor':'contractor','cm':'cm','remarks':'remarks','ups name':'upsName'};
+QN.forEach(q=>{M_HMAP[`pm q${q} status`]=`q${q}s`;M_HMAP[`pm q${q} date`]=`q${q}d`;M_HMAP[`pm q${q} report`]=`q${q}r`});
+const mHead=h=>M_HMAP[String(h==null?'':h).replace(/\s+/g,' ').trim().toLowerCase()];
+const M_BOOL=new Set(['upsInstalled','nmsStatus',...QN.flatMap(q=>[`q${q}s`,`q${q}r`])]);
+const M_DATE=new Set(['nmsDate','lmDate',...QN.map(q=>`q${q}d`)]);
+const isMasterSheet=rows=>{const h=(rows[0]||[]).map(mHead);return h.includes('upsId')&&h.includes('_site')&&h.includes('q1s')};
+function mGroupOf(s){if(s.group&&M_SHEETS.includes(s.group))return s.group;const c=n0(s.category).toUpperCase();return c==='PPT'?M_SHEETS[0]:c==='HO'?M_SHEETS[1]:/^(CSO|CSB|LO)/.test(c)?M_SHEETS[2]:M_SHEETS[3]}
+function mVal(k,v){
+  if(v==null||v==='')return '';
+  if(M_BOOL.has(k)){if(typeof v==='number')return v!==0;const s=String(v).trim();return /^(true|1|yes)$/i.test(s)?true:/^(false|0|no)$/i.test(s)?false:s}
+  if(M_DATE.has(k)){if(typeof v==='number')return excelDate(v)||String(v);const s=String(v).trim();return xlDate(s)}
+  if(k==='loadRatio'){if(typeof v==='number')return (v<=1.5?Math.round(v*1000)/10:Math.round(v*10)/10)+'%';return String(v).trim()}
+  if(k==='backupTime'||k==='backupMin'){if(typeof v==='number')return String(Math.round(v*100)/100);return String(v).trim()}
+  if(typeof v==='number')return String(Math.round(v*1e6)/1e6);
+  return String(v).replace(/\s+/g,' ').trim();
+}
+/* read the 4 sheets into sites/units; the app's own fields and reports are carried over for units that match */
+function masterParse(sheets){
+  const sites=[],byKey={},ids=new Set();let rowsN=0;
+  sheets.forEach(sh=>{if(!isMasterSheet(sh.rows))return;const head=sh.rows[0].map(mHead);const grp=M_SHEETS.find(n=>n.trim().toLowerCase()===String(sh.name).trim().toLowerCase())||sh.name;
+    sh.rows.slice(1).forEach((r,ri)=>{if(!r)return;const o={};head.forEach((k,ci)=>{if(k)o[k]=r[ci]});const site=mVal('_site',o._site);if(!site)return;rowsN++;
+      const key=grp+'|'+n0(mVal('_region',o._region))+'|'+n0(mVal('_cat',o._cat))+'|'+site.toLowerCase();
+      let s=byKey[key];if(!s){let id=slug(n0(mVal('_cat',o._cat))+'-'+site);let k=id,i=2;while(ids.has(k))k=id+'-'+i++;ids.add(k);
+        s=byKey[key]={id:k,name:site,nameAr:mVal('_siteAr',o._siteAr),category:mVal('_cat',o._cat),region:mVal('_region',o._region),group:grp,assets:[]};sites.push(s)}
+      const a={};Object.keys(o).forEach(k=>{if(k[0]!=='_')a[k]=mVal(k,o[k])});
+      if(!n0(a.upsSn))a.upsSn=String(s.assets.length+1);
+      let aid=`${s.id}-ups-${slug(a.upsSn)}`,j=2;while(s.assets.some(x=>x.id===aid))aid=`${s.id}-ups-${slug(a.upsSn)}-${j++}`;a.id=aid;a.sourceRow=ri+2;
+      const lp=lastPm(a);if(lp){a.pmDate=lp}if(pmDone(a))a.pmStatus='Done';
+      s.assets.push(a)})});
+  return {sites,rowsN};
+}
+async function importMaster(sheets,fileName){
+  if(CLOUD&&!can.importJSON())return alert(L('الاستيراد للأدمن بس','Only admins can import'));
+  const {sites,rowsN}=masterParse(sheets);if(!sites.length)return alert(L('مش لاقي شيتات بفورمات الـ Master Sheet','No sheets in the Master Sheet format'));
+  // carry over: app-only fields + all reports, matched by site name + UPS #
+  const nk=x=>n0(x).toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g,'');const oldBy={},oldSite={};
+  DB.sites.forEach(s=>{oldSite[nk(s.name)]=s;s.assets.forEach(a=>{oldBy[nk(s.name)+'|'+nk(a.upsSn)]=a})});
+  const nd={sites,reports:{},netReports:{},pmReports:{},pmHistory:{},createdAt:DB.createdAt};let moved=0,keptAssets=0;
+  const KEEP=['room','type','upsStatus','checklistStatus','networkFormStatus','pmEngineer','itResponsible','roomChk'];
+  sites.forEach(s=>{const os=oldSite[nk(s.name)];if(os&&DB.reports[os.id]){nd.reports[s.id]=Object.assign({},DB.reports[os.id],{siteId:s.id});moved++}
+    s.assets.forEach(a=>{const o=oldBy[nk(s.name)+'|'+nk(a.upsSn)];if(!o)return;keptAssets++;
+      KEEP.forEach(k=>{if(o[k]!==undefined&&o[k]!==''&&(a[k]===undefined||a[k]===''))a[k]=o[k]});
+      if(DB.pmReports[o.id]){nd.pmReports[a.id]=Object.assign({},DB.pmReports[o.id],{assetId:a.id,siteId:s.id});moved++}
+      if(DB.netReports&&DB.netReports[o.id]){nd.netReports[a.id]=Object.assign({},DB.netReports[o.id],{assetId:a.id,siteId:s.id});moved++}
+      if(DB.pmHistory[o.id])nd.pmHistory[a.id]=DB.pmHistory[o.id]})});
+  const oldN=allAssets().length,oldR=Object.keys(DB.pmReports).length+Object.keys(DB.netReports||{}).length+Object.keys(DB.reports).length;
+  const nU=sites.reduce((t,s)=>t+s.assets.length,0);
+  const msg=L(`⚠ استبدال البيانات بالـ Master Sheet "${fileName}":\n\n• ${sites.length} موقع و ${nU} UPS (بدل ${DB.sites.length} موقع و ${oldN} UPS)\n• ${keptAssets} UPS متطابقة — بياناتها الإضافية اتنقلت\n• ${moved} تقرير اتنقل من أصل ${oldR}\n\nقبل الاستبدال هيتنزل ملف نسخة احتياطية كاملة من البيانات الحالية (فيه كل التقارير).${CLOUD?'\n\nالتغيير ده على قاعدة البيانات المركزية عند كل المستخدمين.':''}\n\nكمّل؟`,
+    `⚠ Replace the data with the Master Sheet "${fileName}":\n\n• ${sites.length} sites / ${nU} UPS (was ${DB.sites.length} sites / ${oldN} UPS)\n• ${keptAssets} UPS matched — their extra data was carried over\n• ${moved} of ${oldR} reports carried over\n\nA full backup of the current data (with all reports) downloads first.${CLOUD?'\n\nThis changes the CENTRAL database for all users.':''}\n\nContinue?`);
+  if(!confirm(msg))return;
+  if(DB.sites.length){try{const out=await backupFull();download(`PM_CM_Backup_before_master_${todayL()}.json`,JSON.stringify(out,null,2),'application/json')}catch(e){if(!confirm(L('تعذر تنزيل النسخة الاحتياطية. أكمل برضه؟','Could not download the backup. Continue anyway?')))return}}
+  ED=null;mutate(()=>{DB=fixDB(nd)},L(`تم استيراد ${sites.length} موقع و ${nU} UPS`,`Imported ${sites.length} sites, ${nU} UPS`));location.hash='#/dashboard';
+}
+
+/* export: fill the data-free template (master-template.xlsx = the master sheet's own styles, checkboxes, widths) */
+async function exportMaster(assetFilter,fileName){
+  let tget;try{const r=await fetch('master-template.xlsx',{cache:'no-cache'});if(!r.ok)throw new Error(r.status);tget=await unzipReader(await r.arrayBuffer())}
+  catch(e){toast(L('قالب الـ Master Sheet مش متاح هنا — اتصدّر بالشكل العادي','Master template not available here — exported in the plain format'));return false}
+  const X=s=>String(s??'').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const col=i=>{let s='';i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
+  const styles=await tget('xl/styles.xml');const xfs=[...styles.slice(styles.indexOf('<cellXfs'),styles.indexOf('</cellXfs>')).matchAll(/<xf [^>]*numFmtId="(\d+)"/g)].map(m=>+m[1]);
+  const pctFmt=new Set([9,10]);[...styles.matchAll(/<numFmt numFmtId="(\d+)" formatCode="([^"]*)"/g)].forEach(m=>{if(/%/.test(m[2]))pctFmt.add(+m[1])});
+  const serial=iso=>Math.round((Date.UTC(+iso.slice(0,4),+iso.slice(5,7)-1,+iso.slice(8,10))-Date.UTC(1899,11,30))/864e5);
+  const files=[];const names=['[Content_Types].xml','_rels/.rels','xl/_rels/workbook.xml.rels','xl/styles.xml','xl/theme/theme1.xml','xl/featurePropertyBag/featurePropertyBag.xml'];
+  for(const n of names){const d=await tget(n);if(d!=null)files.push({name:n,data:d})}
+  const defs=[];
+  for(let si=0;si<4;si++){
+    let xml=await tget(`xl/worksheets/sheet${si+1}.xml`);
+    const rows=[...xml.matchAll(/<row [^>]*?(?:\/>|>[\s\S]*?<\/row>)/g)].map(m=>m[0]);const hdrRow=rows[0];
+    const cellsOf=r=>[...r.matchAll(/<c r="([A-Z]+)\d+"([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)].map(m=>({c:colIdx(m[1]),attrs:m[2],inner:m[3]||''}));
+    const head=cellsOf(hdrRow).map(x=>({c:x.c,key:mHead((/<t[^>]*>([\s\S]*?)<\/t>/.exec(x.inner)||[])[1])}));
+    const st=r=>{const o={};cellsOf(r).forEach(x=>{const s=/ s="(\d+)"/.exec(x.attrs);o[x.c]={s:s?+s[1]:0,b:/ t="b"/.test(x.attrs)}});return o};
+    const S1=st(rows[1]),S2=st(rows[2]);const rowAttr=r=>(/<row ([^>]*?)\s*\/?>/.exec(r)||[])[1].replace(/\s*r="\d+"/,'').replace(/\s*spans="[^"]*"/,'');
+    const A1=rowAttr(rows[1]),A2=rowAttr(rows[2]);const lastC=Math.max(...head.map(h=>h.c));
+    const sites=DB.sites.filter(s=>mGroupOf(s)===M_SHEETS[si]).map(s=>({s,as:s.assets.filter(a=>!assetFilter||assetFilter.has(a.id))})).filter(x=>x.as.length);
+    let rn=1,sno=0;const out=[hdrRow.replace(/ hidden="1"/,'')];
+    sites.forEach(({s,as})=>{sno++;as.forEach((a,ai)=>{rn++;const S=ai===0?S1:S2;
+      const cells=head.map(h=>{const sty=(S[h.c]||{s:0,b:false});const ref=col(h.c)+rn;const sA=` s="${sty.s}"`;
+        let v;switch(h.key){case '_sno':v=ai===0?sno:'';break;case '_region':v=s.region;break;case '_cat':v=s.category;break;case '_site':v=s.name;break;case '_siteAr':v=s.nameAr||'';break;default:v=h.key?a[h.key]:''}
+        if(v===undefined||v===null||v==='')return `<c r="${ref}"${sA}/>`;
+        if(h.key&&M_BOOL.has(h.key)){if(typeof v==='boolean'||/^(true|false|1|0)$/i.test(String(v)))return `<c r="${ref}"${sA} t="b"><v>${isTrue(v)?1:0}</v></c>`}
+        if(h.key&&M_DATE.has(h.key)&&ISO.test(String(v)))return `<c r="${ref}"${sA}><v>${serial(String(v))}</v></c>`;
+        if(h.key==='loadRatio'&&/^-?\d+(\.\d+)?\s*%?$/.test(String(v).trim())){const p=parseFloat(v);return `<c r="${ref}"${sA}><v>${pctFmt.has(xfs[sty.s])?Math.round(p*10)/1000:p}</v></c>`}
+        if((h.key==='_sno'||h.key==='upsSn'||h.key==='backupTime'||h.key==='backupMin')&&/^-?\d+(\.\d+)?$/.test(String(v).trim()))return `<c r="${ref}"${sA}><v>${+v}</v></c>`;
+        return `<c r="${ref}"${sA} t="inlineStr"><is><t xml:space="preserve">${X(v)}</t></is></c>`}).join('');
+      out.push(`<row r="${rn}" spans="1:${lastC+1}" ${ai===0?A1:A2}>${cells}</row>`)})});
+    const L1=col(lastC),last=Math.max(rn,2);const cOf=k=>{const h=head.find(x=>x.key===k);return h?col(h.c):null};
+    let cf='',pr=1;const rule=(ref,inner)=>{cf+=`<conditionalFormatting sqref="${ref}">${inner}</conditionalFormatting>`};
+    const ps=cOf('powerSource');if(ps)rule(`${ps}2:${ps}${last}`,`<cfRule type="expression" dxfId="563" priority="${pr++}"><formula>LEFT(${ps}2,3)="220"</formula></cfRule><cfRule type="expression" dxfId="562" priority="${pr++}"><formula>LEFT(${ps}2,3)="110"</formula></cfRule>`);
+    const sp=cOf('space');if(sp)rule(`${sp}2:${sp}${last}`,`<cfRule type="expression" dxfId="561" priority="${pr++}"><formula>$${sp}2="Provided"</formula></cfRule><cfRule type="expression" dxfId="560" priority="${pr++}"><formula>$${sp}2="Not Provided"</formula></cfRule>`);
+    const bc=head.filter(h=>h.key&&M_BOOL.has(h.key)).map(h=>col(h.c));if(bc.length){const ref=bc.map(c=>`${c}2:${c}${last}`).join(' '),tl=bc[0]+'2';rule(ref,`<cfRule type="expression" dxfId="559" priority="${pr++}"><formula>${tl}=TRUE</formula></cfRule><cfRule type="expression" dxfId="558" priority="${pr++}"><formula>${tl}=FALSE</formula></cfRule>`)}
+    const ui=cOf('upsId');if(ui)rule(`${ui}2:${ui}${last}`,`<cfRule type="duplicateValues" dxfId="557" priority="${pr++}"/>`);
+    const ip=cOf('ip');if(ip)rule(`${ip}2:${ip}${last}`,`<cfRule type="duplicateValues" dxfId="556" priority="${pr++}"/>`);
+    let dv='';const dvs=[];if(ps)dvs.push(`<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" sqref="${ps}2:${ps}${last}"><formula1>"110V,220V,Not Confirmed,N/A"</formula1></dataValidation>`);
+    if(sp)dvs.push(`<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" sqref="${sp}2:${sp}${last}"><formula1>"Provided,Not Provided,Not Confirmed,N/A"</formula1></dataValidation>`);
+    if(dvs.length)dv=`<dataValidations count="${dvs.length}">${dvs.join('')}</dataValidations>`;
+    const sd0=xml.indexOf('<sheetData'),sd1=xml.indexOf('</sheetData>')+12;let tail=xml.slice(sd1);
+    const ins=tail.search(/<(printOptions|pageMargins|pageSetup|headerFooter)\b/);const extra=cf+dv;tail=ins<0?tail.replace('</worksheet>',extra+'</worksheet>'):tail.slice(0,ins)+extra+tail.slice(ins);
+    tail=`<autoFilter ref="A1:${L1}${last}"/>`+tail;
+    let headPart=xml.slice(0,sd0).replace(/<dimension ref="[^"]*"\/>/,`<dimension ref="A1:${L1}${last}"/>`);if(si!==0)headPart=headPart.replace(/ tabSelected="1"/,'');
+    files.push({name:`xl/worksheets/sheet${si+1}.xml`,data:headPart+'<sheetData>'+out.join('')+'</sheetData>'+tail});
+    defs.push(`<definedName name="_xlnm._FilterDatabase" localSheetId="${si}" hidden="1">'${X(M_SHEETS[si]).replace(/'/g,"''")}'!$A$1:$${L1}$${last}</definedName>`);
+  }
+  let wb=await tget('xl/workbook.xml');wb=wb.replace('</sheets>','</sheets><definedNames>'+defs.join('')+'</definedNames>');files.push({name:'xl/workbook.xml',data:wb});
+  const b=zipStore(files);const u=URL.createObjectURL(b);const el=document.createElement('a');el.href=u;el.download=fileName||`PP_Master_Sheet_${todayL()}.xlsx`;document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);
+  toast(L('تم تصدير الـ Master Sheet بنفس الاستايل','Master Sheet exported in the same style'));return true;
+}
+
 async function exportBackup(){if(!DB.sites.length)return toast(L('لا توجد بيانات','No data'));if(ED&&ED.dirty&&confirm(L('حفظ التقرير المفتوح قبل النسخ؟','Save the open report first?')))saveReport(null,true);
   const out=await backupFull();download(`PM_CM_Backup_${todayL()}.json`,JSON.stringify(out,null,2),'application/json');P.lastBackup=out.createdAt;P.snooze=0;savePref();render();toast(L('تم تصدير النسخة الاحتياطية','Backup exported'))}
 function importText(txt,name){
@@ -1747,6 +1973,7 @@ async function importSheetFile(f){
   try{let sheets;if(/\.csv$/i.test(f.name))sheets=[{name:f.name.replace(/\.csv$/i,''),rows:parseCSV(await f.text())}];
     else{if(typeof DecompressionStream!=='function')return alert(L('المتصفح ده قديم — افتح التطبيق من Chrome أو Edge','Browser too old — use Chrome or Edge'));sheets=await readXlsx(await f.arrayBuffer())}
     sheets=sheets.filter(s=>s.rows.some(r=>r.some(v=>n0(v))));if(!sheets.length)return alert(L('الملف فاضي','The file is empty'));
+    if(sheets.some(s=>isMasterSheet(s.rows)))return importMaster(sheets,f.name);
     IMP={file:f.name,cur:0,sheets:sheets.map(s=>{const hr=detectHeader(s.rows);const map=autoMap(s.rows[hr]||[]);return {name:s.name,rows:s.rows,hr,map,on:map.site!=null}})};
     if(!IMP.sheets.some(s=>s.on))IMP.sheets[0].on=true;IMP.cur=Math.max(0,IMP.sheets.findIndex(s=>s.on));impModal();
   }catch(e){alert(L('تعذر قراءة الملف: ','Could not read the file: ')+e.message)}}
