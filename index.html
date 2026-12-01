@@ -28,7 +28,7 @@ if(/^https?:$/.test(location.protocol)){
       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})}).catch(()=>{}));
   }
 }
-const APP_VER='v19';
+const APP_VER='v20';
 </script>
 <style>
 :root{
@@ -298,7 +298,19 @@ body.auth .app{display:none}body.auth #auth{display:grid;place-items:center;min-
   #view{padding:0 4px!important}.rep,.ft,.pt{box-sizing:border-box;max-width:100%}
   .ft input[type=date][value=""],.ft input[type=month][value=""]{color:transparent!important}
   .ft input::-webkit-calendar-picker-indicator{display:none}
-  .net-ed,.nu-ed,.rc-ed{display:none!important}.print-only{display:block}
+  .net-ed,.nu-ed,.rc-ed,.pm-ed{display:none!important}
+  .pm-print{page:pmp;font-family:Arial,Helvetica,sans-serif;color:#000}
+  .pm-pg{min-height:276mm;border:3px double #444;padding:7mm 9mm 6mm;display:flex;flex-direction:column;box-sizing:border-box;page-break-after:always;break-after:page}
+  .pm-pg:last-child{page-break-after:auto;break-after:auto}
+  .pm-hd{font-weight:700;font-size:9pt;margin-bottom:2mm}.pm-bd{flex:1}.pm-ft{text-align:center;font-size:9pt;margin-top:2mm}
+  .pm-print h1{font-size:15pt;margin:3.5mm 0 1.5mm}.pm-print h2{font-size:11.5pt;margin:3mm 0 1.5mm}.pm-print .intro,.pm-print .nt{font-size:9pt;margin:0 0 1mm}
+  .pp{width:100%;border-collapse:collapse;border:1.6px solid #000;font-size:9pt;margin-bottom:1mm}.pp th,.pp td{border:1px solid #555;padding:1.6mm 2mm;text-align:left;vertical-align:middle}
+  .pp.kv th{width:34%;font-weight:700;background:none}.pp.ck thead th{background:#8db3e2!important;color:#fff;font-weight:700;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .pp.ck{table-layout:fixed}.pp.ck th:first-child.no,.pp td.no{width:9mm;text-align:center}.pp.ck thead th:nth-child(2){width:37%}.pp.ck.sg thead th:nth-child(2){width:auto}.pp.ck thead th:first-child:not(.no){width:auto}.pp td.res{width:46mm;white-space:nowrap;text-align:center}.pp th.res{width:46mm}.pp th.lb{font-weight:700;background:none}.pp th.c{text-align:center}.pp td.bad{color:#c00;font-weight:700}
+  .pp .bx{white-space:nowrap}.pp.sg td,.pp.sg th{height:9mm}.pp .sgc img{max-height:12mm;max-width:100%}
+  .cls{color:#3a7d22;font-size:12pt}.cv1{text-align:center;font-weight:700;font-size:13pt;margin-top:8mm}.cv2{text-align:center;font-weight:700;font-size:25pt;line-height:1.15;margin:4mm 10mm 30mm}.cvb{font-size:10pt;margin:0 0 5mm}
+  .toc h3{font-size:13pt;margin:10mm 0 2mm}.toc p{font-size:11pt;margin:2.5mm 0}
+  .pph{display:grid;grid-template-columns:1fr 1fr;gap:3mm}.pph img{width:100%;max-height:95mm;object-fit:contain}.pph figcaption{font-size:8pt}.print-only{display:block}
   .net-print.nu-print{page:nup;font-size:9px}
   #nuPrint{page:netl;font-size:8.5px}
   .net-print{page:netl;font-size:8px;line-height:1.25;color:#000}
@@ -308,6 +320,7 @@ body.auth .app{display:none}body.auth #auth{display:grid;place-items:center;min-
 }
 @page netl{size:A4 landscape;margin:8mm}
 @page nup{size:A4 portrait;margin:10mm}
+@page pmp{size:A4 portrait;margin:10mm}
 </style>
 </head>
 <body>
@@ -943,7 +956,7 @@ function netPrintHtml(D){
   ${tbl(['Sr. No.','UPS','Component','Grounding Connected (Yes / No)','Remarks / Corrective Action'+dt(D.remarksDate),'Contractor Response'+dt(D.responseDate)],(D.grounding||[]).map((g,i)=>`<tr><td class="c">${i+1}</td><td>${e(g.ups)}</td><td>${e(g.comp)}</td><td class="c ${g.conn==='No'?'bad':''}">${e(g.conn)}</td><td>${e(g.remarks)}</td><td>${e(g.response)}</td></tr>`).join(''))}
   <table class="pt kv" style="margin-top:14px"><tbody><tr><th>Network Representative</th><td>${e(D.rep)}</td><th>Signature</th><td style="height:34px;width:30%;text-align:center">${n0(D.repSig)?`<img src="${esc(D.repSig)}" alt="signature" style="max-height:50px;max-width:100%">`:''}</td></tr></tbody></table>`;
 }
-window.addEventListener('beforeprint',()=>{const el=$('#netPrint');if(el&&ED&&ED.kind==='net')el.innerHTML=netPrintHtml(ED.data);const nu=$('#nuPrint');if(nu&&ED&&ED.kind==='nu')nu.innerHTML=nuPrintHtml(ED.data);const rc=$('#rcPrint');if(rc&&ED&&ED.kind==='rc')rc.innerHTML=rcPrintHtml(ED.data)});
+window.addEventListener('beforeprint',()=>{const el=$('#netPrint');if(el&&ED&&ED.kind==='net')el.innerHTML=netPrintHtml(ED.data);const nu=$('#nuPrint');if(nu&&ED&&ED.kind==='nu')nu.innerHTML=nuPrintHtml(ED.data);const rc=$('#rcPrint');if(rc&&ED&&ED.kind==='rc')rc.innerHTML=rcPrintHtml(ED.data);const pm=$('#pmPrint');if(pm&&ED&&ED.kind==='pm')pm.innerHTML=pmPrintHtml(ED.data)});
 
 /* ---- import a filled network report from the Excel template ---- */
 function xlDate(v){if(typeof v==='number'&&v>20000){const d=new Date(Math.round((v-25569)*864e5));return d.toISOString().slice(0,10)}
@@ -1403,7 +1416,7 @@ function viewPmReport(v,aid){
   v.innerHTML=repBar(`<a class="btn" href="#/site/${encodeURIComponent(s.id)}">${esc(s.name)} · UPS ${esc(a.upsSn)}</a>${nav(idx-1)}${nav(idx+1)}<span class="badge info" id="pmProg">${pr.done}/${pr.tot} ${L('بند','items')}</span>${ED.status==='Completed'&&!ED.isNew?`<button class="btn" onclick="pmNewCycle()" title="${L('يحفظ التقرير ده في السجل ويفتح تقرير جديد للزيارة الجاية','Keeps this report in history and opens a new one for the next visit')}">↻ ${L('دورة PM جديدة','New PM cycle')}</button>`:''}`)+`
   ${k&&![3,6,10,15].includes(k)?`<div class="warnbox no-print">⚠ ${L(`هذا النموذج مخصص لـ iMagic UPS بقدرة 3 / 6 / 10 / 15 kVA فقط — قدرة هذه الوحدة ${esc(a.size)}. الـ UPS المركزي له checklist منفصل.`,`This checklist applies to 3 / 6 / 10 / 15 kVA iMagic UPS only — this unit is ${esc(a.size)}. Centralized UPS uses a separate checklist.`)}</div>`:''}
   ${pmHistoryCard(aid,a,D)}
-  ${pmDoc(D,false)}`;
+  <div class="pm-ed">${pmDoc(D,false)}</div><div class="print-only pm-print" id="pmPrint" dir="ltr"></div>`;
 }
 let CARRY=null;
 function pmDoc(D,ro){const H=D.header||{};return `<div class="rep">
@@ -1417,6 +1430,51 @@ function pmDoc(D,ro){const H=D.header||{};return `<div class="rep">
    </tbody></table>
    ${PM_SCHEMA.map(sec=>pmSection(sec,D,ro)).join('')}
   </div>`}
+/* ---- print layout identical to "iMagic UPS 3-6kVA PM Report Rev04": 7 framed pages, same content on each page ---- */
+function pmPrintHtml(D){
+  D=D||{};const H=D.header||{},F=D.f||{},C=D.c||{},RD=D.rd||{};const S=id=>PM_SCHEMA.find(x=>x.id===id);
+  const e=x=>esc(n0(x)).replace(/\n/g,'<br>');const hd=d=>d&&ISO.test(d)?d.split('-').reverse().join('/'):e(d);
+  const box=(on,t)=>`<span class="bx">${on?'☒':'☐'}&nbsp;${esc(t)}</span>`;
+  const boxes=(v,opts)=>opts.map(o=>box(Array.isArray(v)?v.includes(o):v===o,o)).join(' ');
+  const kv=rows=>`<table class="pp kv"><tbody>${rows.map(([l,v])=>`<tr><th>${esc(l)}:</th><td>${v}</td></tr>`).join('')}</tbody></table>`;
+  const field=([k,l,o])=>{o=o||{};const v=F[k],ov=n0(F[k+'_o']);const blank=ov?`<u>${e(ov)}</u>`:'_____';let h;
+    if(k==='calib')return ['Calibration','Test instruments calibrated within the last 12 months; certificates available<br>'+boxes(v,['Yes','No'])];
+    if(k==='bcu')h=box(v==='Normal','Normal (Green ON, Yellow/Red OFF)')+' '+box(v==='Abnormal','Abnormal');
+    else if(o.opts&&['Alarm ID/Name','Details'].includes(o.other)){const last=o.opts[o.opts.length-1];h=o.opts.slice(0,-1).map(x=>box(v===x,x)).join(' ')+' '+box(v===last,(last==='Alarm'?'Alarm ID/Name':last)+':')+(ov?` <u>${e(ov)}</u>`:'')}
+    else if(o.other==='Temp reading')h=boxes(v,o.opts)+`. Temp Reading ( ${ov?e(ov):'&nbsp;&nbsp;&nbsp;&nbsp;'} )`;
+    else if(o.opts)h=boxes(v,o.opts)+(o.other?' '+box(!!ov,'Other:')+' '+blank:'');
+    else if(o.multi)h=boxes(v,o.multi)+(o.other?' '+box(!!ov,'Other:')+' '+blank:'');
+    else h=k==='pis'&&/^\d{4}-\d{2}$/.test(n0(v))?esc(v.slice(5)+'/'+v.slice(0,4)):e(v);
+    return [l,h]};
+  const fieldsTbl=id=>kv(S(id).fields.map(field));
+  const checks=(id,from,to)=>{const sec=S(id);const items=sec.items.slice(from,to);
+    return `<table class="pp ck"><thead><tr><th class="no">NO.</th><th>${esc((sec.c1||'Check Item').toUpperCase())}</th><th>${esc((sec.c2||'Reading / Findings').toUpperCase())}</th><th class="res">${id==='att'?'STATUS':'RESULT'}</th></tr></thead><tbody>${items.map((it,j)=>{const i=from+j;const txt=Array.isArray(it)?it[0]:it;const res=Array.isArray(it)?it[1]:sec.res;const o=(C[id]||{})[i]||{};
+      const ph=sec.ph&&sec.ph[i]?esc(sec.ph[i])+' ':'';return `<tr><td class="no">${i+1}</td><td>${esc(txt)}</td><td>${ph}${e(o.r)}</td><td class="res">${res?boxes(o.v,res):'—'}</td></tr>`}).join('')}</tbody></table>`};
+  const elec=S('elec');const sign=S('sign');const parties=sign.parties;
+  const finds=(D.findings||[]).filter(f=>n0(f.item)||n0(f.finding)||n0(f.rec));while(finds.length<3)finds.push({});
+  const ph=(D.photos||[]).filter(p=>PHC.get(p.id));
+  const pages=[
+   `<div class="cls">Public External - عام (خارجي)</div><div class="cv1">Huawei iMagic Power UPS</div><div class="cv2">Preventive Maintenance (PM) Service Report</div>
+    <ul class="cvb"><li>Applicable to 3 / 6 / 10 / 15 kVA iMagic UPS only. Centralized UPS is covered by a separate checklist.</li></ul>
+    ${kv([['Project / Customer Name',e(H.project)],['CR No.',e(H.crNo)],['Service Report Date',hd(H.date)],['Technician Name(s)',e(H.techs)],['Technician Contact No.',e(H.techContact)]])}
+    <div class="toc"><h3>Table of Contents</h3><p><b>1</b> Site &amp; Device Information</p><p><b>2</b> UPS — Preventive Maintenance Checklist</p><p><b>3</b> Lithium Battery — Preventive Maintenance Checklist</p><p><b>4</b> Findings &amp; Close-out</p><p><b>5</b> Sign-off</p></div>`,
+   `<h1>1 Site &amp; Device Information</h1><p class="intro">Site, contact and device details for the PM visit.</p>
+    <h2>1.1 Site Details</h2>${fieldsTbl('site')}<h2>1.2 UPS &amp; Battery Information</h2>${fieldsTbl('dev')}<h2>1.3 Tools &amp; PPE Used</h2>${fieldsTbl('tools')}`,
+   `<h2>1.4 Pre-Visit Safety &amp; Authorization</h2>${checks('auth',0,99)}<h1>2 UPS — Preventive Maintenance Checklist</h1><h2>2.1 Installation Environment</h2>${checks('env',0,99)}<h2>2.2 Appearance Check</h2>${checks('app',0,99)}`,
+   `<h2>2.3 Electrical Readings (from UPS LCD)</h2><table class="pp ck"><thead><tr><th>MEASUREMENT</th><th>ACCEPTANCE CRITERIA</th><th>READING</th></tr></thead><tbody>${elec.items.map(([m,c],i)=>`<tr><th class="lb">${esc(m)}</th><td>${esc(c)}</td><td class="${oor('rd.'+i,RD[i],D)?'bad':''}">${e(RD[i])}</td></tr>`).join('')}</tbody></table>
+    <h2>2.4 Status &amp; Alarms</h2>${fieldsTbl('stat')}`,
+   `<h2>2.5 Functional Checks</h2>${checks('func',0,99)}<p class="nt">${esc(S('func').note||'')}</p><h1>3 Lithium Battery — Preventive Maintenance Checklist</h1><h2>3.1 Visual &amp; Installation Checks</h2>${checks('batvis',0,8)}`,
+   `${checks('batvis',8,99)}<h2>3.2 Battery Running Status</h2>${fieldsTbl('batrun')}<h2>3.3 Battery Running Parameters</h2>${checks('batpar',0,99)}<h1>4 Findings &amp; Close-out</h1><h2>4.1 PM Result Summary</h2>${checks('sum',0,4)}`,
+   `${checks('sum',4,99)}<h2>4.2 Findings &amp; Recommendations</h2><table class="pp ck"><thead><tr><th class="no">NO.</th><th>ITEM</th><th>FINDING</th><th>RECOMMENDATION</th></tr></thead><tbody>${finds.map((f,i)=>`<tr><td class="no">${i+1}</td><td>${e(f.item)}</td><td>${e(f.finding)}</td><td>${e(f.rec)}</td></tr>`).join('')}</tbody></table>
+    <h2>4.3 Site Restoration</h2>${checks('resto',0,99)}<h2>4.4 Attachments</h2>${checks('att',0,99)}
+    <h1>5 Sign-off</h1><table class="pp ck sg"><thead><tr><th>SIGNATURES</th>${parties.map(p=>`<th>${esc(p.toUpperCase())}</th>`).join('')}</tr></thead><tbody>
+     <tr><th class="lb c">Name:</th>${parties.map((p,i)=>`<td>${e(getPath(D,`sign.${i}.name`))}</td>`).join('')}</tr>
+     <tr><th class="lb c">Stamp &amp; Signature:</th>${parties.map((p,i)=>{const sg=getPath(D,`sign.${i}.sig`);return `<td class="sgc">${sg?`<img src="${esc(sg)}" alt="signature">`:''}</td>`}).join('')}</tr>
+     <tr><th class="lb c">Date:</th>${parties.map((p,i)=>`<td>${hd(getPath(D,`sign.${i}.date`))}</td>`).join('')}</tr></tbody></table>`];
+  if(ph.length)pages.push(`<h2>Site Photos (before / after)</h2><div class="pph">${ph.map(p=>`<figure><img src="${esc(PHC.get(p.id))}"><figcaption>${e(p.cap)}</figcaption></figure>`).join('')}</div>`);
+  const N=pages.length;
+  return pages.map((c,i)=>`<div class="pm-pg">${i?'<div class="pm-hd">iMagic UPS (3 / 6 / 10 / 15 kVA) PM Service Report</div>':''}<div class="pm-bd">${c}</div>${i?`<div class="pm-ft">Page ${i+1} of ${N}</div>`:''}</div>`).join('');
+}
 function roify(v){v.querySelectorAll('.rep input,.rep textarea').forEach(e=>{e.readOnly=true;e.tabIndex=-1});v.querySelectorAll('.rep .pill').forEach(p=>p.disabled=true)}
 
 /* ---- reading history per unit ---- */
@@ -1459,13 +1517,13 @@ function viewPmOld(v,arg){const k=arg.lastIndexOf('/');const aid=arg.slice(0,k),
   if(!loc||!h){v.innerHTML=`<div class="empty">${L('التقرير غير موجود','Report not found')}</div>`;return}
   $('#title').textContent=L('تقرير PM سابق','Past PM report');
   v.innerHTML=`<div class="repbar no-print"><a class="btn" href="#/pmreport/${encodeURIComponent(aid)}">← ${esc(loc.s.name)} · UPS ${esc(loc.a.upsSn)}</a><span class="badge info">${fmtDate(h.date)}</span><span class="sp"></span>
-   <button class="btn danger" onclick="delHist('${esc(aid)}',${i})">🗑 ${L('حذف من السجل','Delete from history')}</button><button class="btn pri" onclick="window.print()">⎙ ${L('طباعة / PDF','Print / PDF')}</button></div>${pmDoc(h.data,true)}`;roify(v)}
+   <button class="btn danger" onclick="delHist('${esc(aid)}',${i})">🗑 ${L('حذف من السجل','Delete from history')}</button><button class="btn pri" onclick="window.print()">⎙ ${L('طباعة / PDF','Print / PDF')}</button></div><div class="pm-ed">${pmDoc(h.data,true)}</div><div class="print-only pm-print" dir="ltr">${pmPrintHtml(h.data)}</div>`;roify(v)}
 function delHist(aid,i){if(!confirm(L('حذف الزيارة دي من السجل؟ (يمكن التراجع)','Delete this visit from history? (undoable)')))return;mutate(()=>{DB.pmHistory[aid].splice(i,1);if(!DB.pmHistory[aid].length)delete DB.pmHistory[aid]},L('تم الحذف','Deleted'));location.hash='#/pmreport/'+encodeURIComponent(aid)}
 function viewPmPrint(v,sid){const s=DB.sites.find(x=>x.id===sid);if(!s){v.innerHTML=`<div class="empty">${L('الموقع غير موجود','Site not found')}</div>`;return}
   $('#title').textContent=L('طباعة كل تقارير PM للموقع','Print all site PM reports');
   const list=s.assets.filter(a=>pmRep(a.id));const done=list.filter(a=>pmRep(a.id).status==='Completed').length;
   v.innerHTML=`<div class="repbar no-print"><a class="btn" href="#/site/${encodeURIComponent(s.id)}">← ${esc(s.name)}</a><span class="badge info">${list.length} ${L('تقرير','reports')} · ${done} ${L('مكتمل','completed')}</span>${list.length-done?`<span class="badge warn">${list.length-done} ${L('مسودة','draft')}</span>`:''}<span class="sp"></span><button class="btn pri" onclick="window.print()">⎙ ${L('طباعة / PDF','Print / PDF')}</button></div>
-   ${list.length?list.map((a,i)=>`<div class="${i?'pgbreak':''}"><div class="small muted" style="margin:6px 0">${esc(s.name)} · UPS ${esc(a.upsSn)} · ${esc(a.building)}</div>${pmDoc(pmRep(a.id).data,true)}</div>`).join(''):`<div class="empty">${L('مفيش تقارير PM للموقع ده لسه','No PM reports for this site yet')}</div>`}`;roify(v)}
+   ${list.length?`<div class="print-only pm-print" dir="ltr">${list.map(a=>pmPrintHtml(pmRep(a.id).data)).join('')}</div><div class="pm-ed">`+list.map((a,i)=>`<div class="${i?'pgbreak':''}"><div class="small muted" style="margin:6px 0">${esc(s.name)} · UPS ${esc(a.upsSn)} · ${esc(a.building)}</div>${pmDoc(pmRep(a.id).data,true)}</div>`).join('')+'</div>':`<div class="empty">${L('مفيش تقارير PM للموقع ده لسه','No PM reports for this site yet')}</div>`}`;roify(v)}
 
 /* ---- site photos ---- */
 function hydratePhotos(){document.querySelectorAll('img[data-ph]:not([data-ok])').forEach(async im=>{const v=await phGet(im.dataset.ph);if(v){im.src=v;im.dataset.ok=1}else{im.alt=L('الصورة مش موجودة على الجهاز ده','Photo not on this device')}})}
