@@ -28,7 +28,7 @@ if(/^https?:$/.test(location.protocol)){
       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})}).catch(()=>{}));
   }
 }
-const APP_VER='v20';
+const APP_VER='v21';
 </script>
 <style>
 :root{
@@ -278,7 +278,7 @@ body.auth .app{display:none}body.auth #auth{display:grid;place-items:center;min-
   #view{padding:16px 14px 50px}.repbar{top:0}
 }
 @media print{
-  @page{size:A4;margin:12mm}
+  @page{size:A4;margin:0}
   .side,.top,.no-print,.filters,.pager,.repbar,.rt-add{display:none!important}
   .app{display:block}#view{padding:0;max-width:none}
   .card,.tbl,.rep{box-shadow:none;border:0;padding:0}
@@ -300,8 +300,9 @@ body.auth .app{display:none}body.auth #auth{display:grid;place-items:center;min-
   .ft input::-webkit-calendar-picker-indicator{display:none}
   .net-ed,.nu-ed,.rc-ed,.pm-ed{display:none!important}
   .pm-print{page:pmp;font-family:Arial,Helvetica,sans-serif;color:#000}
-  .pm-pg{min-height:276mm;border:3px double #444;padding:7mm 9mm 6mm;display:flex;flex-direction:column;box-sizing:border-box;page-break-after:always;break-after:page}
-  .pm-pg:last-child{page-break-after:auto;break-after:auto}
+  .pm-sheet{padding:10mm 10mm 0;box-sizing:border-box;page-break-after:always;break-after:page}
+  .pm-sheet:last-child{page-break-after:auto;break-after:auto}
+  .pm-pg{min-height:276mm;border:3px double #444;padding:7mm 9mm 6mm;display:flex;flex-direction:column;box-sizing:border-box}
   .pm-hd{font-weight:700;font-size:9pt;margin-bottom:2mm}.pm-bd{flex:1}.pm-ft{text-align:center;font-size:9pt;margin-top:2mm}
   .pm-print h1{font-size:15pt;margin:3.5mm 0 1.5mm}.pm-print h2{font-size:11.5pt;margin:3mm 0 1.5mm}.pm-print .intro,.pm-print .nt{font-size:9pt;margin:0 0 1mm}
   .pp{width:100%;border-collapse:collapse;border:1.6px solid #000;font-size:9pt;margin-bottom:1mm}.pp th,.pp td{border:1px solid #555;padding:1.6mm 2mm;text-align:left;vertical-align:middle}
@@ -318,9 +319,24 @@ body.auth .app{display:none}body.auth #auth{display:grid;place-items:center;min-
   .net-print .pt-band,.net-print .pt thead th,.net-print .pt-title,.net-print .pt.kv th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .net-print .pt-band{page-break-after:avoid}
 }
-@page netl{size:A4 landscape;margin:8mm}
-@page nup{size:A4 portrait;margin:10mm}
-@page pmp{size:A4 portrait;margin:10mm}
+@page netl{size:A4 landscape;margin:0}
+@page nup{size:A4 portrait;margin:0}
+@page pmp{size:A4 portrait;margin:0}
+/* page margins are 0 so the browser has no room for its own header/footer (URL, title, date); the spacing lives in the page content instead */
+@media print{
+  html body{margin:0!important}
+  html body #view{padding:10mm 9mm!important;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+  html body #view:has(.pm-print){padding:0!important}
+  /* wide tables (site page, units, schedule…): landscape and compact so every column fits */
+  #view:has(.tbl){page:netl}
+  .tbl table{width:100%;font-size:8px;line-height:1.25}
+  .tbl table td,.tbl table th{padding:2px 3px!important;min-width:0!important;max-width:none!important;font-size:8px!important;white-space:normal!important}
+  .tbl table td.ltr{white-space:nowrap!important}
+  .tbl .badge,.tbl .tag{font-size:7px;padding:0 3px;white-space:nowrap}.tbl .qd{gap:1px}.tbl .qd i{width:10px;height:10px;font-size:6.5px;border-radius:2px}
+  .tbl .bar{min-width:20px}
+  .tbl table td .small,.tbl table td div{font-size:7.5px!important;white-space:nowrap}
+  .grid.kpis{grid-template-columns:repeat(6,1fr)!important;gap:6px}.kpi .v{font-size:15px}.kpi{padding:6px}
+}
 </style>
 </head>
 <body>
@@ -1473,7 +1489,7 @@ function pmPrintHtml(D){
      <tr><th class="lb c">Date:</th>${parties.map((p,i)=>`<td>${hd(getPath(D,`sign.${i}.date`))}</td>`).join('')}</tr></tbody></table>`];
   if(ph.length)pages.push(`<h2>Site Photos (before / after)</h2><div class="pph">${ph.map(p=>`<figure><img src="${esc(PHC.get(p.id))}"><figcaption>${e(p.cap)}</figcaption></figure>`).join('')}</div>`);
   const N=pages.length;
-  return pages.map((c,i)=>`<div class="pm-pg">${i?'<div class="pm-hd">iMagic UPS (3 / 6 / 10 / 15 kVA) PM Service Report</div>':''}<div class="pm-bd">${c}</div>${i?`<div class="pm-ft">Page ${i+1} of ${N}</div>`:''}</div>`).join('');
+  return pages.map((c,i)=>`<div class="pm-sheet"><div class="pm-pg">${i?'<div class="pm-hd">iMagic UPS (3 / 6 / 10 / 15 kVA) PM Service Report</div>':''}<div class="pm-bd">${c}</div>${i?`<div class="pm-ft">Page ${i+1} of ${N}</div>`:''}</div></div>`).join('');
 }
 function roify(v){v.querySelectorAll('.rep input,.rep textarea').forEach(e=>{e.readOnly=true;e.tabIndex=-1});v.querySelectorAll('.rep .pill').forEach(p=>p.disabled=true)}
 
