@@ -28,7 +28,7 @@ if(/^https?:$/.test(location.protocol)){
       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})}).catch(()=>{}));
   }
 }
-const APP_VER='v24';
+const APP_VER='v25';
 </script>
 <style>
 :root{
@@ -181,7 +181,15 @@ table{width:100%;border-collapse:collapse}
 .ft input:focus,.ft textarea:focus{outline:none;border-color:var(--accent);background:var(--panel2)}
 .ft .calc{font-weight:700}
 .rt-wrap{overflow:auto}
-.colhd{display:flex;align-items:center;gap:4px}.ft thead .colhd input{background:#fff;color:#0f1a2a;text-transform:none;text-align:center;min-width:90px}.ft thead .colhd input{flex:1}.colhd button{border:0;background:rgba(255,255,255,.25);color:#fff;border-radius:6px;width:22px;height:22px;cursor:pointer;flex:none}
+/* user-added column header looks like the other headers; its controls show only on hover / while typing */
+.colhd{display:block;position:relative}
+.ft thead .colhd textarea,.ft thead .colhd textarea:hover,.ft thead .colhd textarea:focus{display:block;width:100%;min-width:0;min-height:0;height:auto;field-sizing:content;resize:none;overflow:hidden;background:transparent;border:1px dashed transparent;border-radius:4px;padding:0 2px;margin:0;color:inherit;font:inherit;line-height:1.35;letter-spacing:inherit;text-transform:uppercase;text-align:center}
+.ft thead .colhd textarea:hover,.ft thead .colhd textarea:focus{border-color:rgba(255,255,255,.7);outline:none}
+.colhd textarea::placeholder{color:rgba(255,255,255,.65)}
+.colhd .colctl{position:absolute;left:50%;transform:translateX(-50%);bottom:100%;display:flex;gap:3px;padding:2px;background:#33517a;border-radius:7px;opacity:0;pointer-events:none;z-index:2;white-space:nowrap}
+.colhd:hover .colctl,.colhd:focus-within .colctl{opacity:1;pointer-events:auto}
+.colhd button{border:0;background:rgba(255,255,255,.2);color:#fff;border-radius:5px;width:20px;height:20px;font-size:10px;cursor:pointer;flex:none}
+@media(hover:none){.colhd .colctl{position:static;transform:none;justify-content:center;background:transparent;opacity:.75;pointer-events:auto;margin-top:3px}}
 .print-only{display:none}
 .pt{width:100%;border-collapse:collapse;margin-bottom:8px;font-size:inherit}
 .pt th,.pt td{border:1px solid #555;padding:3px 4px;vertical-align:middle;text-align:left;overflow-wrap:break-word}
@@ -1065,7 +1073,7 @@ function nuIns(list,D,tbl,make){const a=list.slice();nuAdded(D,tbl).forEach(c=>a
 const nuLen=(D,tbl)=>NU_COLS[tbl].filter(c=>!c.np).length+nuAdded(D,tbl).length;
 const nuExtra=(D,tbl,row)=>nuAdded(D,tbl).filter(c=>n0(row[c.k])).map(c=>`${n0(c.name)}: ${n0(row[c.k])}`).join(' | ');
 function nuEdCols(D,tbl){return nuIns(NU_COLS[tbl],D,tbl,c=>{const i=D.addCols[tbl].indexOf(c);const b=(fn,t,x)=>`<button type="button" class="no-print" onclick="${fn}" title="${t}">${x}</button>`;
-  return {k:c.k,w:170,l:`<span class="colhd">${b(`nuMoveCol('${tbl}','${c.k}',-1)`,L('حرّك العمود','Move column'),'◀')}${tin(`addCols.${tbl}.${i}.name`,c.name,`placeholder="${L('اسم العمود','Column name')}"`)}${b(`nuMoveCol('${tbl}','${c.k}',1)`,L('حرّك العمود','Move column'),'▶')}${b(`nuDelCol('${tbl}','${c.k}')`,L('حذف العمود','Delete column'),'✕')}</span>`}})}
+  return {k:c.k,w:tbl==='cabs'?60:105,l:`<span class="colhd"><textarea data-p="addCols.${tbl}.${i}.name" rows="1" dir="auto" placeholder="${L('اسم العمود','Column name')}">${esc(c.name)}</textarea><span class="colctl no-print">${b(`nuMoveCol('${tbl}','${c.k}',-1)`,L('حرّك العمود','Move column'),'◀')}${b(`nuMoveCol('${tbl}','${c.k}',1)`,L('حرّك العمود','Move column'),'▶')}${b(`nuDelCol('${tbl}','${c.k}')`,L('حذف العمود','Delete column'),'✕')}</span></span>`}})}
 const nuColBtn=tbl=>`<button class="btn sm" onclick="nuAddCol('${tbl}')">＋ ${L('عمود','Column')}</button>`;
 function nuAddCol(tbl){if(!ED||ED.kind!=='nu')return;const D=ED.data;
   const names=nuIns(NU_COLS[tbl].filter(c=>!c.np).map(c=>c.l),D,tbl,c=>n0(c.name)||L('عمود مضاف','Added column'));
