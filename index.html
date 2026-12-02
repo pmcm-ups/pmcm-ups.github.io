@@ -28,7 +28,7 @@ if(/^https?:$/.test(location.protocol)){
       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})}).catch(()=>{}));
   }
 }
-const APP_VER='v21';
+const APP_VER='v22';
 </script>
 <style>
 :root{
@@ -1083,14 +1083,14 @@ function viewNetUnit(v,aid){
      <tr><th class="lab">Total Connected PDU with UPS</th><td>${tin('pduCount',D.pduCount,'inputmode="numeric"')}</td><th class="lab">Number of Main Supply PDUs</th><td>${tin('mainPdus',D.mainPdus,'inputmode="numeric"')}</td><th class="lab">Spare Breaker</th><td>${tin('spareBreaker',D.spareBreaker)}</td></tr>
     </tbody></table></div>
    <div class="rsec"><div class="band">CONNECTED NETWORK DEVICES</div>
-    ${rowsTable('devices',[{k:'cab',l:'Cabinet Name (No.)',w:130,dl:'dl-cab'},{k:'type',l:'Device Type',w:140,dl:'dl-devtype'},{k:'brand',l:'Brand Type',w:90},{k:'model',l:'Model No.',w:130},{k:'serial',l:'Serial Number',w:120},{k:'input',l:'Input Power Supply Type',w:105,dl:'dl-input'},{k:'upsPdu',l:'UPS PDU No. / Port No.',w:110},{k:'mainPdu',l:'Main Supply PDU No. / Port No.',w:120},{k:'gnd',l:'Device Grounding',w:105,dl:'dl-nugnd'},{k:'remarks',l:'Remarks',w:150}],{more:`<button class="btn sm" data-add="devices" data-n="5">＋ 5</button>`})}
+    <table class="ft no-print" style="margin-bottom:6px"><tbody><tr><th class="lab">${L('اسم العمود الإضافي (اختياري)','Extra column name (optional)')}</th><td>${tin('extraCol',D.extraCol,'placeholder="Extra" onchange="render()"')}</td></tr></tbody></table>
+    ${rowsTable('devices',[{k:'cab',l:'Cabinet Name (No.)',w:130,dl:'dl-cab'},{k:'type',l:'Device Type',w:140,dl:'dl-devtype'},{k:'brand',l:'Brand Type',w:90},{k:'model',l:'Model No.',w:130},{k:'serial',l:'Serial Number',w:120},{k:'input',l:'Input Power Supply Type',w:105,dl:'dl-input'},{k:'upsPdu',l:'UPS PDU No. / Port No.',w:110},{k:'mainPdu',l:'Main Supply PDU No. / Port No.',w:120},{k:'gnd',l:'Device Grounding',w:105,dl:'dl-nugnd'},{k:'remarks',l:'Remarks',w:150},{k:'extra',l:esc(n0(D.extraCol)||'Extra'),w:140}],{more:`<button class="btn sm" data-add="devices" data-n="5">＋ 5</button>`})}
     <datalist id="dl-cab">${uniq((D.devices||[]).map(d=>n0(d.cab)).filter(Boolean)).map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
    </div>
    <div class="rsec"><div class="band">CABINET, UPS &amp; PDU SUMMARY</div>
     ${rowsTable('cabs',[{k:'ups',l:'UPS No.',w:70},{k:'size',l:'UPS Size',w:65},{k:'cab',l:'UPS-Connected IT Cabinet',w:130},{k:'d1',l:'No. of Devices at UPS PDU-1',w:60},{k:'f1',l:'Free Ports at UPS PDU-1',w:60},{k:'d2',l:'No. of Devices at UPS PDU-2',w:60},{k:'f2',l:'Free Ports at UPS PDU-2',w:60},{k:'d3',l:'No. of Devices at UPS PDU-3',w:60},{k:'f3',l:'Free Ports at UPS PDU-3',w:60},{k:'ctf',l:'Total Free Ports in UPS PDUs',t:'calc',w:55},{k:'cmin',l:'4 Free Ports Min.',t:'calc',w:55}])}
    </div>
    <div class="rsec"><div class="band">GROUNDING VERIFICATION</div>
-    <table class="ft no-print" style="margin-bottom:6px"><tbody><tr><th class="lab">Remarks / Corrective Action date</th><td>${tin('remarksDate',D.remarksDate,'type="date"')}</td><th class="lab">Contractor Response date</th><td>${tin('responseDate',D.responseDate,'type="date"')}</td></tr></tbody></table>
     ${rowsTable('grounding',[{k:'ups',l:'UPS No.',w:70},{k:'comp',l:'Component',w:170,dl:'dl-comp'},{k:'conn',l:'Grounding Connected (Yes / No)',t:'yn'},{k:'remarks',l:'Remarks / Corrective Action',t:'area',w:180},{k:'response',l:'Contractor Response',t:'area',w:170},{k:'closed',l:'Status',t:'chk',np:1}])}
     <p class="small muted no-print">${L('ضيف صف لكل بطارية (Battery-2 Earthing…) ولكل كابينة (IT Cabinets-2 Earthing…).','Add a row per battery (Battery-2 Earthing…) and per cabinet (IT Cabinets-2 Earthing…).')}</p>
    </div>
@@ -1109,7 +1109,7 @@ function nuPrintHtml(D){
   const tbl=(head,body,n)=>`<table class="pt"><thead><tr>${head}</tr></thead><tbody>${body||`<tr><td colspan="${n}">—</td></tr>`}</tbody></table>`;
   const H=a=>a.map(c=>`<th>${c}</th>`).join('');
   const devs=(D.devices||[]).filter(devFilled);const yn=v=>`<td class="c ${v==='No'?'bad':''}">${e(v)}</td>`;
-  const total=n0(D.totalDev)?e(D.totalDev):devs.length;
+  const total=n0(D.totalDev)?e(D.totalDev):devs.length;const hasX=!!n0(D.extraCol)||devs.some(d=>n0(d.extra));
   // grounding: merge Sr.No over consecutive rows of the same component family (Battery-n, IT Cabinets-n)
   const fam=c=>n0(c).toLowerCase().replace(/[-\s]*\d+\s*/g,' ').replace(/\s+/g,' ').trim();const G=D.grounding||[];let gRows='',sr=0;
   for(let i=0;i<G.length;){let j=i;while(j+1<G.length&&fam(G[j+1].comp)===fam(G[i].comp))j++;sr++;
@@ -1127,11 +1127,11 @@ function nuPrintHtml(D){
    <tr><th>UPS Serial Number</th><td>${e(D.upsSerial)}</td><th>UPS IP Address</th><td>${e(D.upsIp)}</td><th>Backup Time</th><td class="c">${e(D.backup)}</td></tr>
    <tr><th>Total Connected PDU with UPS</th><td>${e(D.pduCount)}</td><th>Number of Main Supply PDUs</th><td>${e(D.mainPdus)}</td><th>Spare Breaker</th><td class="c">${e(D.spareBreaker)}</td></tr></tbody></table>
   <div class="pt-band">CONNECTED NETWORK DEVICES</div>
-  ${tbl(H(['Sr. No.','Cabinet Name (No.)','Device Type','Brand Type','Model No.','Serial Number','Input Power Supply Type','UPS PDU No. / Port No.','Main Supply PDU No. / Port No.','Device Grounding','Remarks']),devs.map((d,i)=>`<tr><td class="c">${i+1}</td><td>${e(d.cab)}</td><td>${e(d.type)}</td><td>${e(d.brand)}</td><td>${e(d.model)}</td><td>${e(d.serial)}</td><td>${e(d.input)}</td><td>${e(d.upsPdu)}</td><td>${e(d.mainPdu)}</td><td class="c ${/not/i.test(d.gnd||'')?'bad':''}">${e(d.gnd)}</td><td>${e(nuRemark(d))}</td></tr>`).join(''),11)}
+  ${tbl(H(['Sr. No.','Cabinet Name (No.)','Device Type','Brand Type','Model No.','Serial Number','Input Power Supply Type','UPS PDU No. / Port No.','Main Supply PDU No. / Port No.','Device Grounding','Remarks',...(hasX?[e(n0(D.extraCol)||'Extra')]:[])]),devs.map((d,i)=>`<tr><td class="c">${i+1}</td><td>${e(d.cab)}</td><td>${e(d.type)}</td><td>${e(d.brand)}</td><td>${e(d.model)}</td><td>${e(d.serial)}</td><td>${e(d.input)}</td><td>${e(d.upsPdu)}</td><td>${e(d.mainPdu)}</td><td class="c ${/not/i.test(d.gnd||'')?'bad':''}">${e(d.gnd)}</td><td>${e(nuRemark(d))}</td>${hasX?`<td>${e(d.extra)}</td>`:''}</tr>`).join(''),hasX?12:11)}
   <div class="pt-band">CABINET, UPS &amp; PDU SUMMARY</div>
   ${tbl(H(['UPS No.','UPS Size','UPS-Connected IT Cabinet','No. of Devices at UPS PDU-1','Free Ports at UPS PDU-1','No. of Devices at UPS PDU-2','Free Ports at UPS PDU-2','No. of Devices at UPS PDU-3','Free Ports at UPS PDU-3','Total Free Ports in UPS PDUs','4 Free Ports Min.']),(D.cabs||[]).filter(c=>['ups','cab','d1','f1','d2','f2','d3','f3'].some(k=>n0(c[k]))).map(c=>{const x=freeSum(c,['f1','f2','f3']);return `<tr><td>${e(c.ups)}</td><td class="c">${e(c.size)}</td><td>${e(c.cab)}</td>${['d1','f1','d2','f2','d3','f3'].map(k=>`<td class="c">${e(c[k])}</td>`).join('')}<td class="c">${x.filled?x.t:''}</td><td class="c ${x.filled&&x.t<4?'bad':''}">${x.filled?(x.t>=4?'Ok':'No'):''}</td></tr>`}).join(''),11)}
   <div class="pt-band">GROUNDING VERIFICATION</div>
-  ${tbl(H(['Sr.No','UPS No.','Component','Grounding Connected (Yes / No)','Remarks / Corrective Action'+dt(D.remarksDate),'Contractor Response'+dt(D.responseDate)]),gRows,6)}
+  ${tbl(H(['Sr.No','UPS No.','Component','Grounding Connected (Yes / No)','Remarks / Corrective Action','Contractor Response']),gRows,6)}
   <table class="pt kv" style="margin-top:14px"><tbody><tr><th>Network Representative</th><td>${e(D.rep)}</td><th>Signature</th><td style="height:34px;width:30%;text-align:center">${n0(D.repSig)?`<img src="${esc(D.repSig)}" alt="signature" style="max-height:50px;max-width:100%">`:''}</td></tr></tbody></table>`;
 }
 
@@ -1156,13 +1156,13 @@ function nuFromSheet(rows){
     if(sec==='dev'||sec==='cabs'||sec==='gnd'){
       if(!cols&&/^(SR|UPS NO)/.test(a)){const h=r.map(x=>T(x).toLowerCase());cols={};
         h.forEach((t,i)=>{if(!t)return;
-          if(sec==='dev'){if(/cabinet/.test(t))cols.cab=i;else if(/device type/.test(t))cols.type=i;else if(/brand/.test(t))cols.brand=i;else if(/model/.test(t))cols.model=i;else if(/serial/.test(t))cols.serial=i;else if(/input power/.test(t))cols.input=i;else if(/ups pdu/.test(t))cols.upsPdu=i;else if(/main supply/.test(t))cols.mainPdu=i;else if(/grounding/.test(t))cols.gnd=i;else if(/remark/.test(t))cols.remarks=i}
+          if(sec==='dev'){if(/cabinet/.test(t))cols.cab=i;else if(/device type/.test(t))cols.type=i;else if(/brand/.test(t))cols.brand=i;else if(/model/.test(t))cols.model=i;else if(/serial/.test(t))cols.serial=i;else if(/input power/.test(t))cols.input=i;else if(/ups pdu/.test(t))cols.upsPdu=i;else if(/main supply/.test(t))cols.mainPdu=i;else if(/grounding/.test(t))cols.gnd=i;else if(/remark/.test(t))cols.remarks=i;else if(!/^sr/.test(t)){cols.extra=i;D.extraCol=T(r[i])}}
           if(sec==='cabs'){let m;if(/^ups no/.test(t))cols.ups=i;else if(/ups size|^size$/.test(t))cols.size=i;else if(/cabinet/.test(t)&&cols.cab==null)cols.cab=i;else if((m=t.match(/devices at (?:ups )?pdu-?\s*(\d)/)))cols['d'+m[1]]=i;else if((m=t.match(/free ports at (?:ups )?pdu-?\s*(\d)/)))cols['f'+m[1]]=i}
           if(sec==='gnd'){if(/^ups/.test(t))cols.ups=i;else if(/component/.test(t))cols.comp=i;else if(/grounding connected/.test(t))cols.conn=i;else if(/remarks/.test(t)){cols.remarks=i;D.remarksDate=dateIn(r[i])}else if(/contractor response/.test(t)){cols.response=i;D.responseDate=dateIn(r[i])}}});
         continue}
       if(/^NETWORK REPRESENTATIVE/.test(f)){sec='';}
       else if(cols){const g=k=>cols[k]!=null?T(r[cols[k]]):'';
-        if(sec==='dev'){if(!/^\d+$/.test(a)&&!g('type')&&!g('model'))continue;D.devices.push({cab:g('cab'),type:g('type'),brand:g('brand'),model:g('model'),serial:g('serial'),input:g('input'),upsPdu:g('upsPdu'),mainPdu:g('mainPdu'),gnd:g('gnd'),remarks:g('remarks')});continue}
+        if(sec==='dev'){if(!/^\d+$/.test(a)&&!g('type')&&!g('model'))continue;D.devices.push({cab:g('cab'),type:g('type'),brand:g('brand'),model:g('model'),serial:g('serial'),input:g('input'),upsPdu:g('upsPdu'),mainPdu:g('mainPdu'),gnd:g('gnd'),remarks:g('remarks'),extra:g('extra')});continue}
         if(sec==='cabs'){if(!g('ups')&&!g('cab'))continue;const o={ups:g('ups'),size:g('size'),cab:g('cab')};[1,2,3].forEach(n=>{o['d'+n]=g('d'+n);o['f'+n]=g('f'+n)});D.cabs.push(o);continue}
         if(sec==='gnd'){if(!g('comp'))continue;D.grounding.push({ups:g('ups'),comp:g('comp'),conn:yn(g('conn')),remarks:clean(g('remarks')),response:clean(g('response'))});continue}}
     }
@@ -1822,7 +1822,7 @@ function excelSheets(siteFilter){
   const nu=sites.flatMap(s=>s.assets.map(a=>({s,a,r:nuRep(a.id)}))).filter(x=>x.r);
   if(nu.length){nu.forEach(x=>{x.r={...x.r,data:nuMigrate(clone(x.r.data),x.a,x.s)}});const T=({s,a,r})=>n0(r.data.title)||nuTitle(a,s);const base=x=>[x.s.name,+x.a.upsSn||n0(x.a.upsSn),T(x)];
     sh.push({name:'Network Reports',rows:[['Site','UPS #','Report Title','Status','Region','Visit Date','Site Engineer','SE Engineer','Building Name','Floor Name','IT Room Name','A.C','FireFighting','Fire Extinguisher','Fire Alarm','UPS No.','UPS Size','UPS Load (%)','UPS Serial Number','UPS IP Address','Backup Time','Total Connected Devices with UPS','Total Connected PDU with UPS','Number of Main Supply PDUs','Spare Breaker','Network Representative'],...nu.map(x=>{const D=x.r.data;return [...base(x),x.r.status,...['region','date','siteEng','seEng','building','floor','room','ac','ff','fe','fa','upsNo','upsSize','upsLoad','upsSerial','upsIp','backup'].map(k=>n0(D[k])),n0(D.totalDev)||netDevCount(D),n0(D.pduCount),n0(D.mainPdus),n0(D.spareBreaker),n0(D.rep)]})]});
-    sh.push({name:'Network Devices (UPS)',rows:[['Site','UPS #','Report Title','Sr. No.','Cabinet Name (No.)','Device Type','Brand Type','Model No.','Serial Number','Input Power Supply Type','UPS PDU No. / Port No.','Main Supply PDU No. / Port No.','Device Grounding','Remarks'],...nu.flatMap(x=>(x.r.data.devices||[]).filter(devFilled).map((d,i)=>[...base(x),i+1,n0(d.cab),n0(d.type),n0(d.brand),n0(d.model),n0(d.serial),n0(d.input),n0(d.upsPdu),n0(d.mainPdu),n0(d.gnd),nuRemark(d)]))]});
+    sh.push({name:'Network Devices (UPS)',rows:[['Site','UPS #','Report Title','Sr. No.','Cabinet Name (No.)','Device Type','Brand Type','Model No.','Serial Number','Input Power Supply Type','UPS PDU No. / Port No.','Main Supply PDU No. / Port No.','Device Grounding','Remarks','Extra Column','Extra Value'],...nu.flatMap(x=>(x.r.data.devices||[]).filter(devFilled).map((d,i)=>[...base(x),i+1,n0(d.cab),n0(d.type),n0(d.brand),n0(d.model),n0(d.serial),n0(d.input),n0(d.upsPdu),n0(d.mainPdu),n0(d.gnd),nuRemark(d),n0(x.r.data.extraCol),n0(d.extra)]))]});
     sh.push({name:'Cabinet PDU Summary (UPS)',rows:[['Site','UPS #','Report Title','UPS No.','UPS Size','UPS-Connected IT Cabinet','Devices UPS PDU-1','Free Ports UPS PDU-1','Devices UPS PDU-2','Free Ports UPS PDU-2','Devices UPS PDU-3','Free Ports UPS PDU-3','Total Free Ports','4 Free Ports Min.'],...nu.flatMap(x=>(x.r.data.cabs||[]).filter(c=>n0(c.ups)||n0(c.cab)).map(c=>{const f=freeSum(c,['f1','f2','f3']);return [...base(x),n0(c.ups),n0(c.size),n0(c.cab),n0(c.d1),n0(c.f1),n0(c.d2),n0(c.f2),n0(c.d3),n0(c.f3),f.filled?f.t:'',f.filled?(f.t>=4?'Ok':'No'):'']}))]});
     sh.push({name:'PDU Summary (UPS)',rows:[['Site','UPS #','Report Title','UPS','Size','Location','No. of IT Cabinets','Devices at PDU-1','Free Ports PDU-1','Devices at PDU-2','Free Ports PDU-2','Total Free Ports','Min. 4 Free Ports'],...nu.flatMap(x=>(x.r.data.pdu||[]).map(p=>{const f=freeSum(p,['f1','f2']);return [...base(x),n0(p.ups),n0(p.size),n0(p.location),n0(p.cab),n0(p.d1),n0(p.f1),n0(p.d2),n0(p.f2),f.filled?f.t:'',f.filled?(f.t>=4?'OK':'No'):'']}))]});
     sh.push({name:'Cascading (UPS)',rows:[['Site','UPS #','Report Title','UPS PDU','Location','Cascading Found','PDU Fed Directly from UPS','Remarks / Corrective Action','Contractor Response','Status'],...nu.flatMap(x=>(x.r.data.cascade||[]).map(c=>[...base(x),n0(c.pdu),n0(c.location),n0(c.casc),n0(c.direct),n0(c.remarks),n0(c.response),c.closed?'Closed':'Open']))]});
