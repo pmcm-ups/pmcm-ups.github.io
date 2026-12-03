@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PM & CM Tracker</title>
-<meta name="theme-color" content="#0d1b2e">
+<meta name="theme-color" content="#141416">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -28,7 +28,7 @@ if(/^https?:$/.test(location.protocol)){
       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})}).catch(()=>{}));
   }
 }
-const APP_VER='v25';
+const APP_VER='v26';
 </script>
 <style>
 :root{
@@ -346,6 +346,129 @@ body.auth .app{display:none}body.auth #auth{display:grid;place-items:center;min-
   .tbl table td .small,.tbl table td div{font-size:7.5px!important;white-space:nowrap}
   .grid.kpis{grid-template-columns:repeat(6,1fr)!important;gap:6px}.kpi .v{font-size:15px}.kpi{padding:6px}
 }
+/* ===================== interface v2 (screen only; print keeps the original look) ===================== */
+@media screen{
+:root{
+  --bg:#f4f3f1;--panel:#fff;--panel2:#f7f6f4;--line:#e7e4e0;--text:#18181b;--muted:#6f6f78;
+  --side:#161618;--side2:#232326;--sideText:#b9b9c1;--accent:#e85a22;--accent2:#fdece4;
+  --shadow:0 1px 2px rgba(20,20,22,.05),0 6px 20px rgba(20,20,22,.05);--r:14px;
+}
+[data-theme=dark]{
+  --bg:#141416;--panel:#1d1d20;--panel2:#242428;--line:#303036;--text:#f1f1f3;--muted:#9a9aa4;
+  --side:#19191c;--side2:#25252a;--sideText:#b9b9c1;--accent:#f4672c;--accent2:#3a2218;
+  --ok:#4ade80;--okBg:#15301f;--warn:#fbbf24;--warnBg:#33270f;--bad:#ff7a7a;--badBg:#3a1a1c;--info:#8fb4ff;--infoBg:#1b2540;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.22);color-scheme:dark;
+}
+/* report documents stay white "paper" in both themes */
+.rep{--bg:#f4f6fa;--panel:#fff;--panel2:#f8fafc;--line:#e3e8ef;--text:#0f1a2a;--muted:#64748b;--accent:#d9501a;--accent2:#fdece4;--form:#8db3e2;
+  --ok:#15803d;--okBg:#e7f6ec;--warn:#b45309;--warnBg:#fdf3e2;--bad:#b91c1c;--badBg:#fdeaea;--info:#1d4ed8;--infoBg:#e8eefc;color:var(--text);color-scheme:light}
+
+.app{grid-template-columns:252px 1fr}
+.side{border-inline-end:1px solid rgba(255,255,255,.06);padding:16px 12px;gap:4px;overflow-y:auto}
+.brand{padding:4px 8px 14px}
+.brand .logo{background:linear-gradient(135deg,#ff8a4c,#e2490f);border-radius:12px;box-shadow:0 6px 18px rgba(244,103,44,.35)}
+.nav .grp{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;opacity:.5;padding:14px 12px 6px}
+.nav a{padding:9px 12px;border-radius:10px;font-weight:600;transition:background .15s,color .15s}
+.nav a svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+.nav a:hover{background:var(--side2);color:#fff}
+.nav a.on{background:linear-gradient(135deg,#ff7a3d,#e8551c);color:#fff;box-shadow:0 6px 18px rgba(232,85,28,.3)}
+.nav .cnt{background:rgba(255,255,255,.09);font-weight:700}
+.nav a.on .cnt{background:rgba(0,0,0,.22);color:#fff}
+.nav .cnt.red{background:#e5484d;color:#fff}
+.side .foot{border-top:0;padding:8px 2px 2px;opacity:1}
+.side .foot>*:not(.today){padding-inline:8px}
+.today{display:flex;gap:12px;align-items:center;background:var(--side2);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:12px;margin-bottom:10px;color:#fff;text-decoration:none}
+.today svg{flex:none}.today b{display:block;font-size:19px;line-height:1.2}.today small{display:block;color:var(--sideText);font-size:11px;line-height:1.5}
+
+.top{position:static;background:var(--bg);border-bottom:1px solid var(--line);padding:14px 24px}
+.repbar{top:0;z-index:6;border-bottom:1px solid var(--line)}
+.filters>.tabs{flex:1 0 100%;margin-bottom:2px}
+.top{gap:8px}.top .search{flex:1 1 150px}.top .btn{padding-inline:11px}.top select{max-width:150px}
+.xc .tag{white-space:nowrap;flex:none}
+@media screen and (max-width:1400px){.top .datechip{display:none}}
+@media screen and (min-width:1001px){.kpis{grid-template-columns:repeat(auto-fit,minmax(128px,1fr))}}
+.top .search{order:-1;flex:1 1 260px;max-width:420px}
+.top .ttl{order:-3;flex:0 0 100%}
+.top .sp{order:0}
+.top .ttl h1{font-size:26px;letter-spacing:-.4px}.top .ttl small{color:var(--muted)}
+.search input{width:100%;background:var(--panel);border-radius:11px;padding:9px 14px}
+.datechip{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--line);border-radius:11px;background:var(--panel);font-size:12.5px;font-weight:600;white-space:nowrap}
+.datechip i{width:8px;height:8px;border-radius:3px;background:var(--accent)}
+
+.btn{border-radius:11px;font-weight:600;transition:border-color .15s,background .15s,transform .08s}
+.btn:active{transform:translateY(1px)}
+.btn.sm{border-radius:8px}
+.btn.pri{background:linear-gradient(135deg,#ff7a3d,#e8551c);border-color:transparent;box-shadow:0 4px 14px rgba(232,85,28,.28)}
+.btn.blue{background:var(--panel2);border-color:var(--line);color:var(--text)}
+.card,.tbl{border-radius:var(--r)}
+.kpi{position:relative;overflow:hidden}
+.kpi .l{font-weight:600}.kpi .v{font-size:29px}
+.kpi.acc{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
+.tbl table th{background:var(--panel);text-transform:none;padding-top:12px}
+.tbl tbody tr:hover{background:var(--panel2)}
+.badge{border-radius:8px}
+.filters select,.filters input{border-radius:11px}
+.seg{border-radius:11px;padding:3px;gap:2px;background:var(--panel)}
+.seg button{border-radius:8px;padding:6px 12px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--accent);color:#fff}
+.tabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin-bottom:14px;overflow-x:auto}
+.tabs button{border:0;background:none;padding:10px 2px;cursor:pointer;font-weight:700;color:var(--muted);border-bottom:2.5px solid transparent;white-space:nowrap;display:flex;gap:7px;align-items:center}
+.tabs button.on{color:var(--text);border-bottom-color:var(--accent)}
+.bar i{background:linear-gradient(90deg,#e8551c,#ff9a5c)}
+.bar i.ok{background:var(--ok)}
+.chart{height:190px}
+.chart .c i{width:3px;max-width:3px;position:relative;border-radius:3px;background:linear-gradient(180deg,var(--accent),transparent)}
+.chart .c i::before{content:"";position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:11px;height:11px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 22%,transparent)}
+.chart .c b{margin-bottom:6px}
+.dlg{border:1px solid var(--line);border-radius:18px}
+.modal{background:rgba(8,8,10,.6);backdrop-filter:blur(3px)}
+.toast{background:#2a2a2f;border:1px solid rgba(255,255,255,.08)}
+body.auth #auth{background:radial-gradient(900px 500px at 50% 0%,rgba(244,103,44,.22),transparent),#141416}
+
+/* region share */
+.share{display:flex;height:10px;border-radius:8px;overflow:hidden;gap:3px;margin-bottom:12px}
+.share i{display:block;min-width:4px;border-radius:4px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tile{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--panel2);cursor:pointer;text-align:start;color:inherit}
+.tile:hover{border-color:var(--accent)}
+.tile .h{display:flex;gap:7px;align-items:center;font-size:12px;color:var(--muted);font-weight:700}.tile .h i{width:9px;height:9px;border-radius:3px}
+.tile b{display:block;font-size:22px;margin:6px 0 2px}
+
+/* view switch + cards + board */
+.vsw{margin-inline-start:auto}
+.vsw svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;vertical-align:-2px;margin-inline-end:5px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.xc{display:flex;flex-direction:column;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px 14px;color:inherit;text-decoration:none;min-width:0;border-inline-start:3px solid var(--c,var(--line));transition:border-color .15s,transform .12s}
+a.xc:hover{border-color:var(--accent);border-inline-start-color:var(--c,var(--accent));transform:translateY(-2px)}
+.xc .t{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
+.xc .t b{font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+.xc .m{font-size:12px;color:var(--muted);line-height:1.5;overflow-wrap:anywhere}
+.xc .acts{display:flex;gap:6px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:9px}.xc .t a{color:inherit}
+.xc .f{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-top:2px}
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(260px,1fr);gap:12px;overflow-x:auto;padding-bottom:10px;align-items:start}
+.col{background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:9px;min-width:0}
+.col>h4{margin:2px 4px 4px;display:flex;align-items:center;gap:8px;font-size:13px}
+.col>h4 i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.col>h4 span{margin-inline-start:auto;color:var(--muted);font-size:12px}
+.col .xc{background:var(--panel)}
+.more{align-self:center}
+}
+@media screen and (max-width:1000px){
+  .app{grid-template-columns:1fr}
+  .side{overflow:visible;border-inline-end:0;border-bottom:1px solid rgba(255,255,255,.06)}
+  .nav .grp{display:none}.nav a svg{width:16px;height:16px}
+  .top .ttl h1{font-size:19px}
+}
+@media screen and (max-width:700px){
+  .datechip{display:none}
+  .board{grid-auto-columns:84%}
+  .cards{grid-template-columns:1fr}
+  .vsw{margin-inline-start:0}
+}
+/* dark theme must not leak into paper */
+@media print{[data-theme=dark]{--bg:#f4f6fa;--panel:#fff;--panel2:#f8fafc;--line:#e3e8ef;--text:#0f1a2a;--muted:#64748b;--accent:#0f8b8d;--accent2:#e6f4f4;--form:#8db3e2;--ok:#15803d;--okBg:#e7f6ec;--warn:#b45309;--warnBg:#fdf3e2;--bad:#b91c1c;--badBg:#fdeaea;--info:#1d4ed8;--infoBg:#e8eefc}
+  .today,.datechip,.vsw,.share,.tiles{display:none!important}}
+
 </style>
 </head>
 <body>
@@ -391,7 +514,8 @@ const SUPA_URL=(window.PMCM_CFG||{}).url||'', SUPA_KEY=(window.PMCM_CFG||{}).key
 const CLOUD=!!(SUPA_URL&&SUPA_KEY);
 const LS_DATA=CLOUD?'pmcm_cloud_data_v1':'pmcm_pro_data_v1', LS_PREF='pmcm_pro_prefs_v1';
 let DB=loadDB();
-let P=Object.assign({lang:'ar',theme:'light'},JSON.parse(localStorage.getItem(LS_PREF)||'{}'));
+let P=Object.assign({lang:'ar',theme:'dark'},JSON.parse(localStorage.getItem(LS_PREF)||'{}'));
+if(!P.ui2){P.ui2=1;P.theme='dark'}   // new interface: switch everyone to it once; the theme button still toggles
 const HIST=[];
 let ED=null; // open report editor {kind:'net'|'pm', page, key, data, status, dirty}
 const UF={q:'',cat:'',region:'',status:'',pm:'',eng:'',page:1,sort:'site',dir:1};
@@ -603,13 +727,16 @@ function renderInner(){
   const r=route();const A=allAssets();const openCP=correctiveItems().filter(x=>!x.obj.closed).length;
   const overdue=A.filter(({a})=>dueInfo(a).st==='overdue').length;
   $('#brandSub').textContent='Corrective Operations';
-  $('#nav').innerHTML=ROUTES.filter(([k])=>routeAllowed(k)).map(([k,ar,en,ic])=>{const cnt=k==='sites'?DB.sites.length:k==='units'?A.length:k==='corrective'?openCP:k==='schedule'?overdue:'';
+  const navItem=([k,ar,en])=>{const cnt=k==='sites'?DB.sites.length:k==='units'?A.length:k==='corrective'?openCP:k==='schedule'?overdue:'';
     const on=r.name===k||(r.name==='site'&&k==='sites')||(['netreport','netunit','pmreport','pmprint','pmold'].includes(r.name)&&k==='reports')||(r.name==='roomchk'&&k==='sites');
-    return `<a href="#/${k}" class="${on?'on':''}"><span>${ic}</span>${L(ar,en)}${cnt?`<span class="cnt ${k==='corrective'||k==='schedule'?'red':''}">${cnt}</span>`:''}</a>`}).join('');
+    return `<a href="#/${k}" class="${on?'on':''}">${icon(k)}${L(ar,en)}${cnt?`<span class="cnt ${k==='corrective'||k==='schedule'?'red':''}">${cnt}</span>`:''}</a>`};
+  $('#nav').innerHTML=NAV_GROUPS.map(([[ar,en],keys])=>{const items=ROUTES.filter(([k])=>keys.includes(k)&&routeAllowed(k));return items.length?`<div class="grp">${L(ar,en)}</div>`+items.map(navItem).join(''):''}).join('');
   const lb=lastBackupISO();
   if(CLOUD)$('#foot').innerHTML=cloudFootHtml();else
   $('#foot').innerHTML=(DB.createdAt||DB.updatedAt?`${L('آخر نسخة احتياطية','Last backup')}: <span class="ltr">${lb?esc(lb.slice(0,16).replace('T',' ')):'—'}</span><br>${L('آخر تعديل','Last edit')}: <span class="ltr">${esc((DB.updatedAt||DB.createdAt||'').slice(0,16).replace('T',' '))}</span><br>${L('الحفظ تلقائي في المتصفح','Auto-saved in this browser')}`:L('لا توجد بيانات بعد','No data yet'))+`<div id="afStatus">${afStatusHtml()}</div>`;
   $('#foot').insertAdjacentHTML('beforeend',`<div class="small" style="opacity:.6;margin-top:6px">${L('الإصدار','Version')} <span class="ltr">${APP_VER}</span></div>`);
+  $('#foot').insertAdjacentHTML('afterbegin',todayCardHtml(A));dateChip();
+  if(innerWidth<=700&&window._navAt!==r.name){window._navAt=r.name;const on=$('#nav a.on'),side=$('.side');if(on&&side){const a=on.getBoundingClientRect(),b=side.getBoundingClientRect();side.scrollLeft+=(a.left+a.width/2)-(b.left+b.width/2)}}
   $('#gsearch').placeholder=L('بحث سريع عن موقع أو وحدة… ( / )','Quick search site or unit… ( / )');
   $('#undoBtn').textContent='↶ '+L('تراجع','Undo');$('#undoBtn').disabled=!HIST.length;
   $('#langSel').value=P.lang;
@@ -627,6 +754,7 @@ function renderInner(){
     v.innerHTML=CLOUD&&!can.importJSON()?`<div class="drop"><div style="font-size:42px">⌂</div><h2>${CS.firstPull?L('مفيش مواقع في مناطقك','No sites in your regions'):L('جاري تحميل البيانات…','Loading data…')}</h2><p>${CS.firstPull?L('كلّم الأدمن عشان يحدد المناطق بتاعتك.','Ask an admin to assign your regions.'):''}</p></div>`:welcome();
     bindDrop($('#drop'));return}
   (map[r.name]||viewDashboard)(v,r.arg);
+  applyViewMode(r.name,v);
   $('#subtitle').textContent=(SUBT[map[r.name]?r.name:'dashboard']||[])&&L(SUBT[map[r.name]?r.name:'dashboard'][0],SUBT[map[r.name]?r.name:'dashboard'][1])||'';
   const bn=bannerHtml();if(bn)v.insertAdjacentHTML('afterbegin',bn);
   hydratePhotos();
@@ -638,6 +766,90 @@ const SUBT={dashboard:['Corrective Plan + UPS Connected Network Devices Verifica
   data:['النسخ الاحتياطي، الاستيراد، وجودة البيانات','Backup, import and data quality'],netreport:['UPS Connected Network Devices Verification','UPS Connected Network Devices Verification'],netunit:['UPS Connected Network Devices Verification','UPS Connected Network Devices Verification'],roomchk:['التحقق من غرفة UPS','UPS Room Verification'],
   pmreport:['Huawei iMagic UPS — PM Service Report','Huawei iMagic UPS — PM Service Report'],pmprint:['كل تقارير PM للموقع في ملف واحد','All site PM reports in one document'],pmold:['من سجل الزيارات السابقة','From the visit history'],
   users:['حسابات الفنيين والصلاحيات والمناطق','Technician accounts, roles and regions'],audit:['مين عدّل إيه وامتى','Who changed what, and when']};
+
+/* ================= Interface: icons, sidebar, view modes (table / cards / board) ================= */
+const ICONS={
+ dashboard:'<rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/>',
+ sites:'<path d="M4 21V9l8-6 8 6v12"/><path d="M9 21v-7h6v7"/>',
+ units:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+ schedule:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+ reports:'<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h7"/>',
+ corrective:'<path d="M12 4 2.5 20h19z"/><path d="M12 10v4M12 17.5v.1"/>',
+ data:'<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.600 3 8 3s8-1.300 8-3V6M4 12c0 1.700 3.600 3 8 3s8-1.300 8-3"/>',
+ users:'<circle cx="9" cy="8" r="3.500"/><path d="M3 20c0-3.300 2.700-6 6-6s6 2.700 6 6M16 5.500a3.500 3.500 0 0 1 0 6.500M18 15c1.800.8 3 2.700 3 5"/>',
+ audit:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/>',
+ table:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 4v16"/>',
+ cards:'<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/>',
+ board:'<rect x="3" y="3" width="5" height="18" rx="1.500"/><rect x="10" y="3" width="5" height="12" rx="1.500"/><rect x="17" y="3" width="4" height="15" rx="1.500"/>'};
+const icon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]||''}</svg>`;
+const NAV_GROUPS=[[['العمل','Work'],['dashboard','sites','units','schedule']],[['التقارير','Reports'],['reports','corrective']],[['الإدارة','Manage'],['data','users','audit']]];
+function todayCardHtml(A){
+  if(!A.length)return '';const done=A.filter(({a})=>pmDone(a)).length,p=done/A.length,C=2*Math.PI*20;
+  return `<a class="today" href="#/schedule"><svg width="52" height="52" viewBox="0 0 52 52"><circle cx="26" cy="26" r="20" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="6"/><circle cx="26" cy="26" r="20" fill="none" stroke="#f4672c" stroke-width="6" stroke-linecap="round" stroke-dasharray="${C*p} ${C}" transform="rotate(-90 26 26)"/><text x="26" y="30" text-anchor="middle" font-size="11.500" font-weight="800" fill="#fff">${Math.round(p*100)}%</text></svg>
+   <span><small>${L(`صيانة الربع Q${curQ()}`,`PM this quarter · Q${curQ()}`)}</small><b class="ltr">${done} / ${A.length}</b><small>${L('وحدة UPS','UPS units')}</small></span></a>`;
+}
+function dateChip(){let c=$('#dateChip');if(!c){c=document.createElement('span');c.id='dateChip';c.className='datechip';$('.top .sp').after(c)}
+  const loc={ar:'ar-EG',en:'en-GB',ur:'ur-PK',zh:'zh-CN'}[P.lang]||'en-GB';c.innerHTML=`<i></i>${esc(new Date().toLocaleDateString(loc,{weekday:'long',day:'numeric',month:'long'}))}`}
+/* region share card on the dashboard */
+const SHARE_C=['#f4672c','#f5a524','#8e8e99','#4f9cf9','#35c48c','#b583f0'];
+function regionShareHtml(){
+  const m=new Map();DB.sites.forEach(s=>{const k=n0(s.region)||'—';const x=m.get(k)||{n:0,pm:0,sites:0};x.sites++;s.assets.forEach(a=>{x.n++;if(pmDone(a))x.pm++});m.set(k,x)});
+  const L2=[...m].sort((a,b)=>b[1].n-a[1].n);const tot=L2.reduce((t,[,x])=>t+x.n,0);if(!tot)return '';window._shareKeys=L2.map(x=>x[0]);
+  return `<div class="card" style="margin-top:16px"><h3>${L('توزيع وحدات UPS على المناطق','UPS units by region')}<span class="sp"></span><span class="small muted ltr">${tot} UPS</span></h3>
+   <div class="share">${L2.map(([,x],i)=>`<i style="flex:${x.n};background:${SHARE_C[i%6]}"></i>`).join('')}</div>
+   <div class="tiles">${L2.map(([k,x],i)=>`<button type="button" class="tile" onclick="goRegion(${i})"><span class="h"><i style="background:${SHARE_C[i%6]}"></i>${esc(k)}</span><b class="ltr">${x.n}</b><span class="small muted">${x.sites} ${L('موقع','sites')} · PM ${pct(x.pm,x.n)}%</span></button>`).join('')}</div></div>`;
+}
+function goRegion(i){Object.assign(SF,{region:window._shareKeys[i]==='—'?'':window._shareKeys[i],cat:'',q:'',prog:''});location.hash='#/sites'}
+
+/* ---- view modes ---- */
+const MORE={};
+const viewOf=p=>(P.views||{})[p]||'table';
+const groupOf=(p,def)=>(P.groups||{})[p]||def;
+function setView(p,m){P.views=Object.assign({},P.views,{[p]:m});savePref();render()}
+function setGroup(p,g){P.groups=Object.assign({},P.groups,{[p]:g});savePref();render()}
+function showMore(k){MORE[k]=(MORE[k]||0)+40;const y=window.scrollY;const boardEl=$('#view .board'),x=boardEl?boardEl.scrollLeft:0;render();window.scrollTo(0,y);const b=$('#view .board');if(b)b.scrollLeft=x}
+const moreBtn=(k,left)=>left>0?`<button type="button" class="btn sm more" onclick="showMore('${k}')">${L('عرض المزيد','Show more')} (${left})</button>`:'';
+const DUE_T=()=>({overdue:[L('متأخرة','Overdue'),'#e5484d'],soon:[L('قرب ميعادها','Due soon'),'#f5a524'],never:[L('لم تُنفذ','Never done'),'#8e8e99'],nodate:[L('بدون تاريخ','No date'),'#4f9cf9'],ok:[L('في الميعاد','On schedule'),'#35c48c']});
+const siteProg=({st})=>st.n&&st.pm===st.n?'done':(st.pm>0||st.ck>0)?'part':'none';
+function siteCard({s,st}){const nd=s.assets.filter(a=>(nuRep(a.id)||{}).status==='Completed').length;const c={done:'#35c48c',part:'#f5a524',none:'#8e8e99'}[siteProg({st})];
+  return `<a class="xc" style="--c:${c}" href="#/site/${encodeURIComponent(s.id)}"><span class="t"><b>${esc(s.name)}</b><span class="tag">${esc(s.category)}</span></span>
+   <span class="m">${esc(s.region)} · <span class="ltr">${st.n} UPS</span>${st.engs.length?' · '+esc(st.engs.join(', ')):''}</span>${progBar(st.pmP)}
+   <span class="f"><span class="small muted">${st.last?fmtDate(st.last):L('مفيش زيارة','No visit')}</span><span>${st.al?`<span class="badge bad">${st.al} ${L('إنذار','alarm')}</span> `:''}<span class="badge ${nd&&nd===st.n?'ok':nd?'warn':''}">${L('شبكة','Net')} <span class="ltr">${nd}/${st.n}</span></span></span></span></a>`}
+function unitCard({a,s}){const d=dueInfo(a),c=(DUE_T()[d.st]||['','#8e8e99'])[1],id=encodeURIComponent(a.id);
+  const mark=r=>r?(r.status==='Completed'?'✔ ':'✎ '):'＋ ';
+  return `<div class="xc" style="--c:${c}"><span class="t"><a href="#/site/${encodeURIComponent(s.id)}"><b>${esc(s.name)}</b></a><span class="tag ltr">UPS ${esc(a.upsSn)}</span></span>
+   <span class="m">${esc([a.building,a.floor,a.room].filter(n0).join(' · '))||'—'}<br><span class="ltr">${esc([a.size,a.upsId,a.ip].filter(x=>n0(x)&&!isNA(x)).join(' · '))}</span></span>
+   <span class="f">${qDots(a)}<span>${badgeUps(a)} ${badgeDone(hasQ(a)?'':a.pmStatus,pmDone(a))}</span></span>
+   <span class="acts"><a class="btn sm" href="#/pmreport/${id}">${mark(pmRep(a.id))}PM</a><a class="btn sm" href="#/netunit/${id}">${mark(nuRep(a.id))}${L('شبكة','Net')}</a><a class="btn sm" href="#/roomchk/${id}">${L('الغرفة','Room')}</a><button type="button" class="btn sm" onclick="editAsset('${esc(s.id)}','${esc(a.id)}')" title="${L('تعديل','Edit')}">✎</button></span></div>`}
+function repCard({a,s}){const net=RF.tab==='net',r=net?nuRep(a.id):pmRep(a.id),done=r&&r.status==='Completed',c=!r?'#8e8e99':done?'#35c48c':'#f5a524';
+  const d=r?(net?r.data.date:(r.data.header||{}).date):'';
+  return `<a class="xc" style="--c:${c}" href="#/${net?'netunit':'pmreport'}/${encodeURIComponent(a.id)}"><span class="t"><b>${esc(s.name)}</b><span class="tag ltr">UPS ${esc(a.upsSn)}</span></span>
+   <span class="m">${esc([stripSite(a.building,s.name),a.floor,a.room].filter(n0).join(' · '))||'—'}</span>
+   <span class="f"><span class="small muted ltr">${esc(d||'')}</span>${repBadge(r)}</span></a>`}
+/* grouping definitions: [key, label, columns(rows) -> [[title,color,rows]]] */
+function byField(rows,get){const m=new Map();rows.forEach(r=>{const k=n0(get(r))||'—';(m.get(k)||m.set(k,[]).get(k)).push(r)});return [...m].sort((a,b)=>b[1].length-a[1].length).map(([k,v],i)=>[k,SHARE_C[i%6],v])}
+const fixed=(rows,get,defs)=>defs.map(([k,t,c])=>[t,c,rows.filter(r=>get(r)===k)]);
+const GROUPS={
+ sites:()=>[['prog',L('حسب الإنجاز','By progress'),r=>fixed(r,siteProg,[['none',L('لم يبدأ','Not started'),'#8e8e99'],['part',L('جاري','In progress'),'#f5a524'],['done',L('مكتمل','Complete'),'#35c48c']])],
+   ['region',L('حسب المنطقة','By region'),r=>byField(r,x=>x.s.region)],['cat',L('حسب الفئة','By category'),r=>byField(r,x=>x.s.category)]],
+ units:()=>[['due',L('حسب ميعاد الصيانة','By PM due'),r=>fixed(r,x=>dueInfo(x.a).st,Object.entries(DUE_T()).map(([k,[t,c]])=>[k,t,c])).filter(x=>x[2].length)],
+   ['quarter',L(`حسب ربع Q${curQ()}`,`By quarter Q${curQ()}`),r=>fixed(r,x=>pmDone(x.a)?'d':'p',[['p',L('معلّق','Pending'),'#f5a524'],['d',L('تم','Done'),'#35c48c']])],
+   ['region',L('حسب المنطقة','By region'),r=>byField(r,x=>x.s.region)]],
+ reports:()=>[['status',L('حسب الحالة','By status'),r=>fixed(r,x=>{const q=RF.tab==='net'?nuRep(x.a.id):pmRep(x.a.id);return !q?'none':q.status==='Completed'?'done':'draft'},[['none',L('لسه ما اتعملش','Not created'),'#8e8e99'],['draft',L('مسودة','Draft'),'#f5a524'],['done',L('مكتمل','Completed'),'#35c48c']])],
+   ['region',L('حسب المنطقة','By region'),r=>byField(r,x=>x.s.region)]]};
+function applyViewMode(page,v){
+  if(!['sites','units','reports'].includes(page))return;const bar=v.querySelector(':scope>.filters');if(!bar)return;
+  const rows=page==='sites'?window._siteRows:page==='units'?window._unitRows:window._repRows;const mode=viewOf(page);const groups=GROUPS[page]();const g=groups.find(x=>x[0]===groupOf(page,groups[0][0]))||groups[0];
+  const sw=`<div class="seg vsw no-print">${[['table',L('جدول','Table')],['cards',L('كروت','Cards')],['board',L('لوحة','Board')]].map(([k,t])=>`<button type="button" class="${mode===k?'on':''}" onclick="setView('${page}','${k}')">${icon(k)}${t}</button>`).join('')}</div>`
+    +(mode==='board'?`<select class="no-print" onchange="setGroup('${page}',this.value)">${groups.map(x=>`<option value="${x[0]}" ${x===g?'selected':''}>${x[1]}</option>`).join('')}</select>`:'');
+  bar.insertAdjacentHTML('beforeend',sw);
+  if(mode==='table'||!rows)return;const tbl=v.querySelector(':scope>.tbl');if(!tbl)return;
+  const card=page==='sites'?siteCard:page==='units'?unitCard:repCard;let html;
+  if(!rows.length)html=`<div class="empty">${L('لا نتائج','No results')}</div>`;
+  else if(mode==='cards'){const k=page+':cards',n=60+(MORE[k]||0);html=`<div class="cards">${rows.slice(0,n).map(card).join('')}</div><p style="text-align:center">${moreBtn(k,rows.length-n)}</p>`}
+  else html=`<div class="board">${g[2](rows).map(([t,c,list],i)=>{const k=`${page}:${g[0]}:${i}`,n=20+(MORE[k]||0);return `<section class="col" style="--c:${c}"><h4><i></i>${esc(t)}<span class="ltr">${list.length}</span></h4>${list.slice(0,n).map(card).join('')||`<div class="empty small" style="padding:14px">—</div>`}${moreBtn(k,list.length-n)}</section>`}).join('')}</div>`;
+  v.querySelectorAll(':scope>.pager,:scope>p.small').forEach(e=>e.remove());tbl.outerHTML=html;
+}
 
 /* ================= Views ================= */
 function welcome(){return `<div class="drop" id="drop"><div style="font-size:42px">⛁</div><h2>${L('ابدأ باستيراد ملف النسخة الاحتياطية','Start by importing your backup file')}</h2>
@@ -680,6 +892,7 @@ function viewDashboard(v){
     ${kpi(L('بنود تصحيحية مفتوحة','Open corrective items'),cpOpen,`${al} ${L('إنذار UPS','UPS alarms')} · ${cp.length-cpOpen} ${L('مغلق','closed')}`,cpOpen||al?'bad':'')}
     ${(()=>{const c={overdue:0,soon:0,never:0};A.forEach(({a})=>{const s=dueInfo(a).st;if(c[s]!=null)c[s]++});return `<a href="#/schedule" style="color:inherit;text-decoration:none">${kpi(L('PM متأخرة','PM overdue'),c.overdue,`${c.soon} ${L(`خلال ${SOON_DAYS} يوم`,`due in ${SOON_DAYS} d`)} · ${c.never} ${L('لم تُنفذ','never done')}`,c.overdue?'bad':c.soon?'warn':'ok')}</a>`})()}
   </div>
+  ${regionShareHtml()}
   <div class="card" style="margin-top:16px"><h3>${L('المواقع حسب التصنيف','Sites by category')}</h3><p class="small muted" style="margin:-6px 0 12px">${L('اضغط على التصنيف لعرض المواقع التابعة له','Click a category to see its sites')}</p>
    <div class="catcards">${catG.map(([k,x],i)=>`<div class="catcard"><b>${esc(k)}</b><span class="n ltr">${x.sites}</span><div class="small muted">${L('موقع مسجل','sites')} · ${x.n} UPS · PM ${pct(x.pm,x.n)}%</div><div class="bar" style="margin:10px 0"><i class="ok" style="width:${pct(x.pm,x.n)}%"></i></div><button class="btn sm" onclick="goCat(${i})">${L('عرض المواقع ←','View sites →')}</button></div>`).join('')}</div></div>
   <div class="grid two" style="margin-top:16px">
@@ -722,6 +935,7 @@ function viewSites(v){
   const key={name:x=>x.s.name.toLowerCase(),category:x=>x.s.category,region:x=>x.s.region,n:x=>x.st.n,pm:x=>x.st.pmP,ck:x=>x.st.ckP,al:x=>x.st.al,last:x=>x.st.last,rep:x=>x.nr?(x.nr.status==='Completed'?2:1):0}[SF.sort]||(x=>x.s.name);
   rows.sort((a,b)=>{const x=key(a),y=key(b);return (x>y?1:x<y?-1:0)*SF.dir});
   const th=(k,t)=>`<th onclick="sortBy(SF,'${k}')">${t}${SF.sort===k?(SF.dir>0?' ▲':' ▼'):''}</th>`;
+  window._siteRows=rows;
   const tot=rows.reduce((t,x)=>(t.n+=x.st.n,t.pm+=x.st.pm,t),{n:0,pm:0});
   v.innerHTML=`<div class="filters">
     <input type="search" placeholder="${L('بحث بالاسم أو المهندس…','Search name or engineer…')}" value="${esc(SF.q)}" oninput="SF.q=this.value;rerenderKeepFocus(this)">
@@ -794,13 +1008,13 @@ function viewReports(v){
   const stf=r=>!RF.st||(RF.st==='none'?!r:RF.st==='draft'?r&&r.status!=='Completed':r&&r.status==='Completed');
   let body='';
   if(RF.tab==='net'){
-    const rows=pmAll.filter(({a,s})=>(!RF.cat||s.category===RF.cat)&&(!q||(s.name+' '+a.building+' '+a.floor+' '+a.room).toLowerCase().includes(q))&&stf(nuRep(a.id)));
+    const rows=pmAll.filter(({a,s})=>(!RF.cat||s.category===RF.cat)&&(!q||(s.name+' '+a.building+' '+a.floor+' '+a.room).toLowerCase().includes(q))&&stf(nuRep(a.id)));window._repRows=rows;
     const cpAll=correctiveItems().filter(x=>!x.obj.closed&&x.aid);
     body=`<div class="tbl"><table><thead><tr><th>${L('الموقع','Site')}</th><th>UPS</th><th>${L('المبنى / الدور / الغرفة','Building / floor / room')}</th><th>${L('الحالة','Status')}</th><th>${L('التاريخ','Date')}</th><th>${L('أجهزة الشبكة','Network devices')}</th><th>${L('بنود مفتوحة','Open items')}</th><th></th></tr></thead><tbody>
     ${rows.slice(0,300).map(({a,s})=>{const r=nuRep(a.id);const d=r?r.data:{};const open=r?cpAll.filter(x=>x.aid===a.id).length:0;
       return `<tr><td><b>${esc(s.name)}</b> <span class="tag">${esc(s.category)}</span></td><td class="ltr">${esc(a.upsSn)}</td><td class="small">${esc([stripSite(a.building,s.name),a.floor,a.room].filter(n0).join(' · '))}</td><td>${repBadge(r)}</td><td class="ltr small">${esc(d.date||'')}</td><td class="ltr">${r?netDevCount(d):'—'}</td><td>${open?`<span class="badge bad">${open}</span>`:'—'}</td><td><a class="btn sm ${r?'':'pri'}" href="#/netunit/${encodeURIComponent(a.id)}">${r?L('فتح','Open'):'＋ '+L('إنشاء','Create')}</a></td></tr>`}).join('')||`<tr><td colspan="8" class="empty">${L('لا نتائج','No results')}</td></tr>`}</tbody></table></div>${rows.length>300?`<p class="small muted">${L('يتم عرض أول 300 — استخدم البحث أو الفلاتر','Showing first 300 — use search/filters')}</p>`:''}`;
   }else{
-    const rows=pmAll.filter(({a,s})=>(!RF.cat||s.category===RF.cat)&&(!q||(s.name+' '+a.building).toLowerCase().includes(q))&&stf(pmRep(a.id)));
+    const rows=pmAll.filter(({a,s})=>(!RF.cat||s.category===RF.cat)&&(!q||(s.name+' '+a.building).toLowerCase().includes(q))&&stf(pmRep(a.id)));window._repRows=rows;
     body=`<div class="tbl"><table><thead><tr><th>${L('الموقع','Site')}</th><th>UPS</th><th>${fl('building')}</th><th>${fl('size')}</th><th>${L('الحالة','Status')}</th><th>${L('تاريخ التقرير','Report date')}</th><th>${L('الفني','Technician')}</th><th>${L('بنود فاشلة','Failed')}</th><th></th></tr></thead><tbody>
     ${rows.slice(0,300).map(({a,s})=>{const r=pmRep(a.id);const h=r?r.data.header||{}:{};const fails=r?pmFailCount(r.data):0;
       return `<tr><td><b>${esc(s.name)}</b> <span class="tag">${esc(s.category)}</span></td><td class="ltr">${esc(a.upsSn)}</td><td class="ell" style="max-width:220px">${esc(a.building)}</td><td class="ltr">${esc(a.size)}</td><td>${repBadge(r)}</td><td class="ltr small">${esc(h.date||'')}</td><td>${esc(h.techs||'')}</td><td>${r?(fails?`<span class="badge bad">${fails}</span>`:'<span class="badge ok">0</span>'):'—'}</td><td><a class="btn sm ${r?'':'pri'}" href="#/pmreport/${encodeURIComponent(a.id)}">${r?L('فتح','Open'):'＋ '+L('إنشاء','Create')}</a></td></tr>`}).join('')||`<tr><td colspan="9" class="empty">${L('لا نتائج','No results')}</td></tr>`}</tbody></table></div>${rows.length>300?`<p class="small muted">${L('يتم عرض أول 300 — استخدم البحث أو الفلاتر','Showing first 300 — use search/filters')}</p>`:''}`;
@@ -811,7 +1025,7 @@ function viewReports(v){
     ${kpi(L('بنود تصحيحية مفتوحة','Open corrective items'),correctiveItems().filter(x=>!x.obj.closed).length,'<a href="#/corrective">'+L('خطة التصحيح ←','Corrective plan →')+'</a>','bad')}
   </div>
   <div class="filters">
-    <div class="seg"><button class="${RF.tab==='net'?'on':''}" onclick="RF.tab='net';render()">▤ ${L('التحقق من أجهزة الشبكة (لكل UPS)','Network devices verification (per UPS)')}</button><button class="${RF.tab==='pm'?'on':''}" onclick="RF.tab='pm';render()">✔ ${L('تقرير PM — iMagic (لكل UPS)','PM service report — iMagic (per UPS)')}</button></div>
+    <div class="tabs"><button class="${RF.tab==='net'?'on':''}" onclick="RF.tab='net';render()">▤ ${L('التحقق من أجهزة الشبكة (لكل UPS)','Network devices verification (per UPS)')}</button><button class="${RF.tab==='pm'?'on':''}" onclick="RF.tab='pm';render()">✔ ${L('تقرير PM — iMagic (لكل UPS)','PM service report — iMagic (per UPS)')}</button></div>
     <input type="search" placeholder="${L('بحث…','Search…')}" value="${esc(RF.q)}" oninput="RF.q=this.value;rerenderKeepFocus(this)">
     <select onchange="RF.cat=this.value;render()">${selOpts(cats(),RF.cat,L('كل الفئات','All categories'))}</select>
     <div class="seg">${[['',L('الكل','All')],['none',L('لا يوجد','None')],['draft',L('مسودة','Draft')],['done',L('مكتمل','Completed')]].map(([k,t])=>`<button class="${RF.st===k?'on':''}" onclick="RF.st='${k}';render()">${t}</button>`).join('')}</div>
@@ -2573,7 +2787,7 @@ const TRX=[
 ["No items for this filter","اس فلٹر کے لیے کوئی نکتہ نہیں","此筛选下无项目"],["No items yet — they appear automatically from cascading, missing grounding, PDU free ports < 4, or Failed PM checks.","ابھی کوئی نکتہ نہیں — کیسکیڈنگ، گراؤنڈنگ، PDU پورٹس یا ناکام PM سے خود بخود آئیں گے۔","暂无项目 — 级联、接地缺失、PDU 空闲端口 < 4 或 PM 检查不合格时会自动出现。"],
 ["Item closed","نکتہ بند","已关闭"],["Reopened","دوبارہ کھولا","已重新打开"],["Open items collected from all reports","تمام رپورٹس سے جمع کھلے نکات","汇总自所有报告的未关闭项"],
 ["Backup & import","بیک اپ اور امپورٹ","备份与导入"],["Export JSON backup","JSON بیک اپ ایکسپورٹ","导出 JSON 备份"],["Import file","فائل امپورٹ","导入文件"],["Import sites & units from Excel / CSV","Excel / CSV سے سائٹس اور یونٹس امپورٹ","从 Excel / CSV 导入站点和设备"],
-["All data Excel","تمام ڈیٹا Excel","全部数据 Excel"],["Clear all data","تمام ڈیٹا صاف کریں","清除全部数据"],["or drop a JSON file here","یا JSON فائل یہاں چھوڑیں","或将 JSON 文件拖到这里"],["Export Excel","Excel ایکسپورٹ","导出 Excel"],["Backup","بیک اپ","备份"],
+["Table","ٹیبل","表格"],["Cards","کارڈز","卡片"],["Board","بورڈ","看板"],["Show more","مزید دکھائیں","显示更多"],["Work","کام","工作"],["Manage","انتظام","管理"],["By progress","پیش رفت کے لحاظ سے","按进度"],["By region","علاقے کے لحاظ سے","按区域"],["By PM due","PM تاریخ کے لحاظ سے","按 PM 到期"],["By status","حالت کے لحاظ سے","按状态"],["UPS units by region","علاقے کے لحاظ سے UPS یونٹس","各区域 UPS 数量"],["Due soon","جلد واجب","即将到期"],["On schedule","وقت پر","按计划"],["No date","کوئی تاریخ نہیں","无日期"],["Not created","ابھی نہیں بنی","未创建"],["No visit","کوئی دورہ نہیں","未巡检"],["All data Excel","تمام ڈیٹا Excel","全部数据 Excel"],["Clear all data","تمام ڈیٹا صاف کریں","清除全部数据"],["or drop a JSON file here","یا JSON فائل یہاں چھوڑیں","或将 JSON 文件拖到这里"],["Export Excel","Excel ایکسپورٹ","导出 Excel"],["Backup","بیک اپ","备份"],
 ["Data is stored in the central database; every change is recorded with its author in the audit log.","ڈیٹا مرکزی ڈیٹا بیس میں ہے؛ ہر تبدیلی کرنے والے کے نام کے ساتھ ریکارڈ ہوتی ہے۔","数据存储在中央数据库中，每次修改都会连同修改人记录在修改记录里。"],
 ["Clean & normalize","صفائی اور یکسانیت","清理与规范化"],["Apply cleanup","صفائی لاگو کریں","执行清理"],["Can be undone","واپس ہو سکتا ہے","可撤销"],["Needs manual review","دستی جائزہ درکار","需要人工检查"],["Nothing to review 👍","جائزے کے لیے کچھ نہیں 👍","无需检查 👍"],["Fix","درست کریں","修正"],
 ["Backup, import and data quality","بیک اپ، امپورٹ اور ڈیٹا کا معیار","备份、导入与数据质量"],["Undo","واپس","撤销"],["Undone","واپس کر دیا","已撤销"],["Install app","ایپ انسٹال کریں","安装应用"],["App installed 👍","ایپ انسٹال ہو گئی 👍","应用已安装 👍"],
@@ -2601,6 +2815,7 @@ const TRX=[
 ["A report has unsaved changes. Sign out?","رپورٹ میں غیر محفوظ تبدیلیاں ہیں۔ سائن آؤٹ کریں؟","报告有未保存的更改，确定退出？"],
 ["Auto-save to a file","فائل میں خودکار محفوظ","自动保存到文件"],["Not enabled","فعال نہیں","未启用"],["Save now","ابھی محفوظ کریں","立即保存"],["Change file","فائل بدلیں","更换文件"],["Stop","روکیں","停止"],["Resume","دوبارہ شروع","继续"],["Pick another file","دوسری فائل منتخب کریں","选择其他文件"],["Choose auto-save file","خودکار محفوظ فائل منتخب کریں","选择自动保存文件"]
 ];
+TRX.push(["Net","نیٹ ورک","网络"]);
 var TR={ur:{},zh:{}};TRX.forEach(([e,u,z])=>{TR.ur[e]=u;TR.zh[e]=z});
 
 render();afInit();if(CLOUD)cloudInit();
