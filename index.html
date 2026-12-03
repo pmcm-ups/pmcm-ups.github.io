@@ -28,7 +28,7 @@ if(/^https?:$/.test(location.protocol)){
       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})}).catch(()=>{}));
   }
 }
-const APP_VER='v29';
+const APP_VER='v30';
 </script>
 <style>
 :root{
@@ -387,6 +387,7 @@ body.auth .app{display:none}body.auth #auth{display:grid;place-items:center;min-
 .top{gap:8px}.top .search{flex:1 1 150px}.top .btn{padding-inline:11px}.top select{max-width:150px}
 .xc .tag{white-space:nowrap;flex:none}
 .tbl.alt-view{display:none}
+.tabs.rsw a{padding:10px 2px;font-weight:700;color:var(--muted);text-decoration:none;border-bottom:2.5px solid transparent;white-space:nowrap;display:flex;gap:7px;align-items:center}.tabs.rsw a.on{color:var(--text);border-bottom-color:var(--accent)}
 .xc .acts{gap:5px}.xc .acts .btn{padding-inline:7px}
 @media screen and (max-width:1400px){.top .datechip{display:none}}
 @media screen and (min-width:1001px){.kpis{grid-template-columns:repeat(auto-fit,minmax(128px,1fr))}}
@@ -552,7 +553,7 @@ const HIST=[];
 let ED=null; // open report editor {kind:'net'|'pm', page, key, data, status, dirty}
 const UF={q:'',cat:'',region:'',status:'',pm:'',eng:'',page:1,sort:'site',dir:1};
 const SF={q:'',cat:'',region:'',prog:'',sort:'name',dir:1};
-const RF={tab:'net',q:'',st:'',cat:''};
+const RF={tab:'rc',q:'',st:'',cat:''};
 const CF={st:'open',q:''};
 
 function loadDB(){try{const d=JSON.parse(localStorage.getItem(LS_DATA));if(d&&Array.isArray(d.sites))return fixDB(d)}catch(e){}return fixDB({sites:[],reports:{},createdAt:null})}
@@ -760,7 +761,7 @@ function renderInner(){
   const overdue=A.filter(({a})=>dueInfo(a).st==='overdue').length;
   $('#brandSub').textContent='Corrective Operations';
   const navItem=([k,ar,en])=>{const cnt=k==='sites'?DB.sites.length:k==='units'?A.length:k==='corrective'?openCP:k==='schedule'?overdue:'';
-    const on=r.name===k||(r.name==='site'&&k==='sites')||(['netreport','netunit','pmreport','pmprint','pmold'].includes(r.name)&&k==='reports')||(r.name==='roomchk'&&k==='sites');
+    const on=r.name===k||(r.name==='site'&&k==='sites')||(['netreport','roomchk','netunit','pmreport','pmprint','pmold'].includes(r.name)&&k==='reports');
     return `<a href="#/${k}" class="${on?'on':''}">${icon(k)}${L(ar,en)}${cnt?`<span class="cnt ${k==='corrective'||k==='schedule'?'red':''}">${cnt}</span>`:''}</a>`};
   $('#nav').innerHTML=NAV_GROUPS.map(([[ar,en],keys])=>{const items=ROUTES.filter(([k])=>keys.includes(k)&&routeAllowed(k));return items.length?`<div class="grp">${L(ar,en)}</div>`+items.map(navItem).join(''):''}).join('');
   const lb=lastBackupISO();
@@ -787,6 +788,7 @@ function renderInner(){
     bindDrop($('#drop'));return}
   (map[r.name]||viewDashboard)(v,r.arg);
   applyViewMode(r.name,v);
+  repSwitch(r.name,r.arg,v);
   $('#subtitle').textContent=(SUBT[map[r.name]?r.name:'dashboard']||[])&&L(SUBT[map[r.name]?r.name:'dashboard'][0],SUBT[map[r.name]?r.name:'dashboard'][1])||'';
   const bn=bannerHtml();if(bn)v.insertAdjacentHTML('afterbegin',bn);
   hydratePhotos();
@@ -794,7 +796,7 @@ function renderInner(){
 const SUBT={dashboard:['Corrective Plan + UPS Connected Network Devices Verification','Corrective Plan + UPS Connected Network Devices Verification'],
   sites:['كل المواقع وحالة الصيانة في كل موقع','All sites and their maintenance status'],site:['وحدات الموقع وتقاريره وخطة التصحيح','Site units, reports and corrective plan'],
   units:['كل وحدات UPS مع الفلترة والتصدير','All UPS units with filters and export'],schedule:['مواعيد الصيانة الوقائية الجاية والمتأخرة','Upcoming and overdue preventive maintenance'],
-  reports:['تقارير التحقق من الشبكة وتقارير PM','Network verification and PM service reports'],corrective:['البنود المفتوحة من كل التقارير','Open items collected from all reports'],
+  reports:['الغرفة ثم الشبكة ثم PM','Room, network and PM service reports'],corrective:['البنود المفتوحة من كل التقارير','Open items collected from all reports'],
   data:['النسخ الاحتياطي، الاستيراد، وجودة البيانات','Backup, import and data quality'],netreport:['UPS Connected Network Devices Verification','UPS Connected Network Devices Verification'],netunit:['UPS Connected Network Devices Verification','UPS Connected Network Devices Verification'],roomchk:['التحقق من غرفة UPS','UPS Room Verification'],
   pmreport:['Huawei iMagic UPS — PM Service Report','Huawei iMagic UPS — PM Service Report'],pmprint:['كل تقارير PM للموقع في ملف واحد','All site PM reports in one document'],pmold:['من سجل الزيارات السابقة','From the visit history'],
   users:['حسابات الفنيين والصلاحيات والمناطق','Technician accounts, roles and regions'],audit:['مين عدّل إيه وامتى','Who changed what, and when']};
@@ -853,9 +855,9 @@ function unitCard({a,s}){const d=dueInfo(a),c=(DUE_T()[d.st]||['','#8e8e99'])[1]
    <span class="m">${esc([a.building,a.floor,a.room].filter(n0).join(' · '))||'—'}<br><span class="ltr">${esc([a.size,a.upsId,a.ip].filter(x=>n0(x)&&!isNA(x)).join(' · '))}</span></span>
    <span class="f">${qDots(a)}<span>${badgeUps(a)} ${badgeDone(hasQ(a)?'':a.pmStatus,pmDone(a))}</span></span>
    <span class="acts"><a class="btn sm" href="#/pmreport/${id}">${mark(pmRep(a.id))}PM</a><a class="btn sm" href="#/netunit/${id}">${mark(nuRep(a.id))}${L('شبكة','Net')}</a><a class="btn sm" href="#/roomchk/${id}">${L('الغرفة','Room')}</a><button type="button" class="btn sm" onclick="editAsset('${esc(s.id)}','${esc(a.id)}')" title="${L('تعديل','Edit')}">✎</button></span></div>`}
-function repCard({a,s}){const net=RF.tab==='net',r=net?nuRep(a.id):pmRep(a.id),done=r&&r.status==='Completed',c=!r?'#8e8e99':done?'#35c48c':'#f5a524';
-  const d=r?(net?r.data.date:(r.data.header||{}).date):'';
-  return `<a class="xc" style="--c:${c}" href="#/${net?'netunit':'pmreport'}/${encodeURIComponent(a.id)}"><span class="t"><b>${esc(s.name)}</b><span class="tag ltr">UPS ${esc(a.upsSn)}</span></span>
+function repCard(x){const {a,s}=x,rc=RF.tab==='rc',r=repOf(x),done=r&&r.status==='Completed',c=!r?'#8e8e99':done?'#35c48c':'#f5a524';
+  const d=r&&r.data?(RF.tab==='pm'?(r.data.header||{}).date:r.data.date):'';
+  return `<a class="xc" style="--c:${c}" href="#/${REP_ROUTE[RF.tab]}/${encodeURIComponent(a.id)}"><span class="t"><b>${esc(s.name)}</b><span class="tag ltr">UPS ${esc(rc&&x.g?rcUps(x.g):a.upsSn)}</span></span>
    <span class="m">${esc([stripSite(a.building,s.name),a.floor,a.room].filter(n0).join(' · '))||'—'}</span>
    <span class="f"><span class="small muted ltr">${esc(d||'')}</span>${repBadge(r)}</span></a>`}
 /* a UPS card inside its own site: the building is the title, the site name is already on top */
@@ -876,7 +878,7 @@ const GROUPS={
  units:()=>[['due',L('حسب ميعاد الصيانة','By PM due'),r=>fixed(r,x=>dueInfo(x.a).st,Object.entries(DUE_T()).map(([k,[t,c]])=>[k,t,c])).filter(x=>x[2].length)],
    ['quarter',L(`حسب ربع Q${curQ()}`,`By quarter Q${curQ()}`),r=>fixed(r,x=>pmDone(x.a)?'d':'p',[['p',L('معلّق','Pending'),'#f5a524'],['d',L('تم','Done'),'#35c48c']])],
    ['region',L('حسب المنطقة','By region'),r=>byField(r,x=>x.s.region)]],
- reports:()=>[['status',L('حسب الحالة','By status'),r=>fixed(r,x=>{const q=RF.tab==='net'?nuRep(x.a.id):pmRep(x.a.id);return !q?'none':q.status==='Completed'?'done':'draft'},[['none',L('لسه ما اتعملش','Not created'),'#8e8e99'],['draft',L('مسودة','Draft'),'#f5a524'],['done',L('مكتمل','Completed'),'#35c48c']])],
+ reports:()=>[['status',L('حسب الحالة','By status'),r=>fixed(r,x=>{const q=repOf(x);return !q?'none':q.status==='Completed'?'done':'draft'},[['none',L('لسه ما اتعملش','Not created'),'#8e8e99'],['draft',L('مسودة','Draft'),'#f5a524'],['done',L('مكتمل','Completed'),'#35c48c']])],
    ['region',L('حسب المنطقة','By region'),r=>byField(r,x=>x.s.region)]],
  site:()=>[...GROUPS.units().filter(g=>g[0]!=='region'),['building',L('حسب المبنى','By building'),r=>byField(r,x=>stripSite(x.a.building,x.s.name))],['floor',L('حسب الدور','By floor'),r=>byField(r,x=>floorTxt(x.a.floor))],
    ['room',L('حسب الغرفة','By room'),r=>byField(r,x=>[stripSite(x.a.building,x.s.name),floorTxt(x.a.floor),x.a.room].filter(n0).join(' · '))],]};
@@ -1055,8 +1057,14 @@ function viewReports(v){
   const pmAll=allAssets(),netDone=pmAll.filter(x=>(nuRep(x.a.id)||{}).status==='Completed').length,netDraft=pmAll.filter(x=>(nuRep(x.a.id)||{}).status==='Draft').length;
   const pmDoneR=pmAll.filter(x=>(pmRep(x.a.id)||{}).status==='Completed').length,pmDraft=pmAll.filter(x=>(pmRep(x.a.id)||{}).status==='Draft').length;
   const stf=r=>!RF.st||(RF.st==='none'?!r:RF.st==='draft'?r&&r.status!=='Completed':r&&r.status==='Completed');
+  const rcAll=DB.sites.flatMap(s=>rcGroups(s).map(g=>({s,g,a:g[0]}))),rcDone=rcAll.filter(x=>(rcOf(x.g)||{}).status==='Completed').length,rcDraft=rcAll.filter(x=>{const r=rcOf(x.g);return r&&r.status!=='Completed'}).length;
   let body='';
-  if(RF.tab==='net'){
+  if(RF.tab==='rc'){
+    const rows=rcAll.filter(({a,s,g})=>(!RF.cat||s.category===RF.cat)&&(!q||(s.name+' '+g.map(x=>x.building+' '+x.floor+' '+x.room).join(' ')).toLowerCase().includes(q))&&stf(rcOf(g)));window._repRows=rows;
+    body=`<div class="tbl"><table><thead><tr><th>${L('الموقع','Site')}</th><th>UPS</th><th>${L('المبنى / الدور / الغرفة','Building / floor / room')}</th><th>${L('الحالة','Status')}</th><th>${L('التاريخ','Date')}</th><th>${L('المهندس','Engineer')}</th><th>${L('بنود فيها مشكلة','Items with a problem')}</th><th></th></tr></thead><tbody>
+    ${rows.slice(0,300).map(({a,s,g})=>{const r=rcOf(g),d=(r&&r.data)||{},it=d.items||{},bad=RC_ITEMS.filter(x=>x.bad&&(it[x.k]||{}).v===x.bad).length;
+      return `<tr><td><b>${esc(s.name)}</b> <span class="tag">${esc(s.category)}</span></td><td class="ltr">${esc(rcUps(g))}</td><td class="small">${esc([stripSite(a.building,s.name),a.floor,a.room].filter(n0).join(' · '))}</td><td>${repBadge(r)}</td><td class="ltr small">${esc(d.date||'')}</td><td>${esc(d.eng||'')}</td><td>${r?(bad?`<span class="badge bad">${bad}</span>`:'<span class="badge ok">0</span>'):'—'}</td><td><a class="btn sm ${r?'':'pri'}" href="#/roomchk/${encodeURIComponent(a.id)}">${r?L('فتح','Open'):'＋ '+L('إنشاء','Create')}</a></td></tr>`}).join('')||`<tr><td colspan="8" class="empty">${L('لا نتائج','No results')}</td></tr>`}</tbody></table></div>${rows.length>300?`<p class="small muted">${L('يتم عرض أول 300 — استخدم البحث أو الفلاتر','Showing first 300 — use search/filters')}</p>`:''}`;
+  }else if(RF.tab==='net'){
     const rows=pmAll.filter(({a,s})=>(!RF.cat||s.category===RF.cat)&&(!q||(s.name+' '+a.building+' '+a.floor+' '+a.room).toLowerCase().includes(q))&&stf(nuRep(a.id)));window._repRows=rows;
     const cpAll=correctiveItems().filter(x=>!x.obj.closed&&x.aid);
     body=`<div class="tbl"><table><thead><tr><th>${L('الموقع','Site')}</th><th>UPS</th><th>${L('المبنى / الدور / الغرفة','Building / floor / room')}</th><th>${L('الحالة','Status')}</th><th>${L('التاريخ','Date')}</th><th>${L('أجهزة الشبكة','Network devices')}</th><th>${L('بنود مفتوحة','Open items')}</th><th></th></tr></thead><tbody>
@@ -1069,17 +1077,26 @@ function viewReports(v){
       return `<tr><td><b>${esc(s.name)}</b> <span class="tag">${esc(s.category)}</span></td><td class="ltr">${esc(a.upsSn)}</td><td class="ell" style="max-width:220px">${esc(a.building)}</td><td class="ltr">${esc(a.size)}</td><td>${repBadge(r)}</td><td class="ltr small">${esc(h.date||'')}</td><td>${esc(h.techs||'')}</td><td>${r?(fails?`<span class="badge bad">${fails}</span>`:'<span class="badge ok">0</span>'):'—'}</td><td><a class="btn sm ${r?'':'pri'}" href="#/pmreport/${encodeURIComponent(a.id)}">${r?L('فتح','Open'):'＋ '+L('إنشاء','Create')}</a></td></tr>`}).join('')||`<tr><td colspan="9" class="empty">${L('لا نتائج','No results')}</td></tr>`}</tbody></table></div>${rows.length>300?`<p class="small muted">${L('يتم عرض أول 300 — استخدم البحث أو الفلاتر','Showing first 300 — use search/filters')}</p>`:''}`;
   }
   v.innerHTML=`<div class="grid kpis" style="margin-bottom:16px">
+    ${kpi(L('تحقق الغرف — مكتمل','Room checks — completed'),`${rcDone}/${rcAll.length}`,`${rcDraft} ${L('مسودة','draft')}`)}
     ${kpi(L('تحقق الشبكة — مكتمل','Network verification — completed'),`${netDone}/${pmAll.length}`,`${netDraft} ${L('مسودة','draft')}`,'ok')}
     ${kpi(L('تقارير PM — مكتمل','PM reports — completed'),`${pmDoneR}/${pmAll.length}`,`${pmDraft} ${L('مسودة','draft')}`,'acc')}
     ${kpi(L('بنود تصحيحية مفتوحة','Open corrective items'),correctiveItems().filter(x=>!x.obj.closed).length,'<a href="#/corrective">'+L('خطة التصحيح ←','Corrective plan →')+'</a>','bad')}
   </div>
   <div class="filters">
-    <div class="tabs"><button class="${RF.tab==='net'?'on':''}" onclick="RF.tab='net';render()">▤ ${L('التحقق من أجهزة الشبكة (لكل UPS)','Network devices verification (per UPS)')}</button><button class="${RF.tab==='pm'?'on':''}" onclick="RF.tab='pm';render()">✔ ${L('تقرير PM — iMagic (لكل UPS)','PM service report — iMagic (per UPS)')}</button></div>
+    <div class="tabs">${REP_TABS().map(([k,t])=>`<button class="${RF.tab===k?'on':''}" onclick="RF.tab='${k}';render()">${t}</button>`).join('')}</div>
     <input type="search" placeholder="${L('بحث…','Search…')}" value="${esc(RF.q)}" oninput="RF.q=this.value;rerenderKeepFocus(this)">
     <select onchange="RF.cat=this.value;render()">${selOpts(cats(),RF.cat,L('كل الفئات','All categories'))}</select>
     <div class="seg">${[['',L('الكل','All')],['none',L('لا يوجد','None')],['draft',L('مسودة','Draft')],['done',L('مكتمل','Completed')]].map(([k,t])=>`<button class="${RF.st===k?'on':''}" onclick="RF.st='${k}';render()">${t}</button>`).join('')}</div>
   </div>${body}`;
 }
+
+/* ---- room -> network -> PM ---- */
+const repOf=x=>RF.tab==='rc'?rcOf(x.g||rcGroupOf(x.s,x.a.id)):RF.tab==='net'?nuRep(x.a.id):pmRep(x.a.id);
+const REP_ROUTE={rc:'roomchk',net:'netunit',pm:'pmreport'};
+const REP_TABS=()=>[['rc','① '+L('التحقق من غرفة UPS','UPS room verification')],['net','② '+L('التحقق من أجهزة الشبكة','Network verification')],['pm','③ '+L('تقرير PM — iMagic','PM report — iMagic')]];
+function repSwitch(name,aid,v){const cur=Object.keys(REP_ROUTE).find(k=>REP_ROUTE[k]===name);if(!cur)return;const loc=findAsset(aid);if(!loc)return;const {a,s}=loc;
+  RF.tab=cur;const st={rc:rcOf(rcGroupOf(s,aid)),net:nuRep(aid),pm:pmRep(aid)};
+  v.insertAdjacentHTML('afterbegin',`<div class="tabs rsw no-print">${REP_TABS().map(([k,t])=>`<a class="${k===cur?'on':''}" href="#/${REP_ROUTE[k]}/${encodeURIComponent(aid)}">${t} ${repBadge(st[k])}</a>`).join('')}</div>`)}
 
 /* ================= Report editor plumbing ================= */
 function pills(path,val,opts){return `<span class="pills">${opts.map(o=>`<button type="button" class="pill ${val===o?'on':''} ${/^(Passed|Yes|Attached|Normal|None)$/.test(o)?'g':/^(Failed|No|Abnormal|Faulty|Alarm)$/.test(o)?'b':''}" data-p="${path}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</span>`}
@@ -1331,7 +1348,7 @@ function nuMigrate(D,a,s){
 const NU_COLS={
  devices:[{k:'cab',l:'Cabinet Name (No.)',w:130,dl:'dl-cab'},{k:'type',l:'Device Type',w:140,dl:'dl-devtype'},{k:'brand',l:'Brand Type',w:90},{k:'model',l:'Model No.',w:130},{k:'serial',l:'Serial Number',w:120},{k:'input',l:'Input Power Supply Type',w:105,dl:'dl-input'},{k:'upsPdu',l:'UPS PDU No. / Port No.',w:110},{k:'mainPdu',l:'Main Supply PDU No. / Port No.',w:120},{k:'gnd',l:'Device Grounding',w:105,dl:'dl-nugnd'},{k:'remarks',l:'Remarks',w:150}],
  cabs:[{k:'ups',l:'UPS No.',w:70},{k:'size',l:'UPS Size',w:65},{k:'cab',l:'UPS-Connected IT Cabinet',w:130},{k:'d1',l:'No. of Devices at UPS PDU-1',w:60},{k:'f1',l:'Free Ports at UPS PDU-1',w:60},{k:'d2',l:'No. of Devices at UPS PDU-2',w:60},{k:'f2',l:'Free Ports at UPS PDU-2',w:60},{k:'d3',l:'No. of Devices at UPS PDU-3',w:60},{k:'f3',l:'Free Ports at UPS PDU-3',w:60},{k:'ctf',l:'Total Free Ports in UPS PDUs',t:'calc',w:55},{k:'cmin',l:'4 Free Ports Min.',t:'calc',w:55}],
- grounding:[{k:'ups',l:'UPS No.',w:70},{k:'comp',l:'Component',w:170,dl:'dl-comp'},{k:'conn',l:'Grounding Connected (Yes / No)',t:'yn'},{k:'remarks',l:'Remarks / Corrective Action',t:'area',w:180},{k:'response',l:'Contractor Response',t:'area',w:170},{k:'closed',l:'Status',t:'chk',np:1}]};
+ grounding:[{k:'ups',l:'UPS No.',w:70},{k:'comp',l:'Component',w:230,dl:'dl-comp'},{k:'conn',l:'Grounding Connected (Yes / No)',t:'yn'},{k:'remarks',l:'Remarks / Corrective Action',t:'area',w:180},{k:'response',l:'Contractor Response',t:'area',w:170},{k:'closed',l:'Status',t:'chk',np:1}]};
 const nuAdded=(D,tbl)=>(((D.addCols||{})[tbl])||[]).slice().sort((a,b)=>a.pos-b.pos);
 function nuIns(list,D,tbl,make){const a=list.slice();nuAdded(D,tbl).forEach(c=>a.splice(Math.min(c.pos,a.length),0,make(c)));return a}
 const nuHidden=(D,tbl)=>((D.hideCols||{})[tbl])||[];
@@ -2878,6 +2895,7 @@ const TRX=[
 TRX.push(["Site units","سائٹ کے یونٹس","站点设备"],["By building","عمارت کے لحاظ سے","按楼栋"],["By floor","منزل کے لحاظ سے","按楼层"],["By room","کمرے کے لحاظ سے","按机房"]);
 TRX.push(["Light","ہلکے رنگ","浅色"],["Dark","گہرے رنگ","深色"],["Sand","ریتیلا","沙色"],["Mint","پودینہ","薄荷"],["Sky","آسمانی","天蓝"],["Charcoal","کوئلہ","炭黑"],["Navy","گہرا نیلا","藏青"],["Forest","زیتونی","墨绿"]);
 TRX.push(["Fire Extinguisher","آگ بجھانے والا آلہ","灭火器"],["Delete column","کالم حذف کریں","删除列"],["Restore column","کالم بحال کریں","恢复列"]);
+TRX.push(["UPS room verification","UPS کمرے کی تصدیق","UPS 机房核查"],["Network verification","نیٹ ورک تصدیق","网络核查"],["PM report — iMagic","PM رپورٹ — iMagic","PM 报告 — iMagic"],["Room checks — completed","کمرے کی جانچ — مکمل","机房核查 — 已完成"],["Items with a problem","مسئلہ والے نکات","问题项"]);
 TRX.push(["Net","نیٹ ورک","网络"]);
 var TR={ur:{},zh:{}};TRX.forEach(([e,u,z])=>{TR.ur[e]=u;TR.zh[e]=z});
 
