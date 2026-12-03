@@ -28,7 +28,7 @@ if(/^https?:$/.test(location.protocol)){
       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})}).catch(()=>{}));
   }
 }
-const APP_VER='v28';
+const APP_VER='v29';
 </script>
 <style>
 :root{
@@ -182,6 +182,7 @@ table{width:100%;border-collapse:collapse}
 .ft .calc{font-weight:700}
 .rt-wrap{overflow:auto}
 /* user-added column header looks like the other headers; its controls show only on hover / while typing */
+.ft tr.coldel td{text-align:center;background:var(--panel2)}
 .colhd{display:block;position:relative}
 .ft thead .colhd textarea,.ft thead .colhd textarea:hover,.ft thead .colhd textarea:focus{display:block;width:100%;min-width:0;min-height:0;height:auto;field-sizing:content;resize:none;overflow:hidden;background:transparent;border:1px dashed transparent;border-radius:4px;padding:0 2px;margin:0;color:inherit;font:inherit;line-height:1.35;letter-spacing:inherit;text-transform:uppercase;text-align:center}
 .ft thead .colhd textarea:hover,.ft thead .colhd textarea:focus{border-color:rgba(255,255,255,.7);outline:none}
@@ -1134,6 +1135,7 @@ function rowsTable(path,cols,opts={}){
   const cell=(p,v,c,i)=>c.t==='yn'?pills(p,v,['Yes','No']):c.t==='calc'?`<span class="calc" id="calc-${c.k}-${i}"></span>`:c.t==='chk'?`<label class="chk"><input type="checkbox" data-pc="${p}" ${v?'checked':''}> ${L('مغلق','Closed')}</label>`:c.t==='area'?`<textarea data-p="${p}" rows="1">${esc(v)}</textarea>`:tin(p,v,c.dl?`list="${c.dl}"`:'');
   return `<div class="rt-wrap"><table class="ft"><thead><tr><th class="no">${opts.noLabel||'Sr.No'}</th>${cols.map(c=>`<th style="${c.w?'min-width:'+c.w+'px':''}" class="${c.np?'no-print':''}">${c.l}</th>`).join('')}<th class="no-print" style="width:34px"></th></tr></thead><tbody>
    ${rows.map((r,i)=>`<tr><td class="no">${i+1}</td>${cols.map(c=>`<td class="${c.np?'no-print':''}">${cell(path+'.'+i+'.'+c.k,r[c.k],c,i)}</td>`).join('')}<td class="no-print"><button class="btn sm ghost" data-del="${path}" data-i="${i}" title="${L('حذف الصف','Delete row')}">✕</button></td></tr>`).join('')||`<tr><td colspan="${cols.length+2}" class="muted" style="text-align:center;padding:12px">—</td></tr>`}
+  ${opts.delCol?`<tr class="coldel no-print"><td class="no small muted">${L('حذف عمود','Delete column')}</td>${cols.map(c=>`<td class="${c.np?'no-print':''}"><button type="button" class="btn sm ghost" onclick="nuHideCol('${opts.delCol}','${c.k}')" title="${L('حذف العمود','Delete column')}">✕</button></td>`).join('')}<td></td></tr>`:''}
   </tbody></table></div><div class="rt-add no-print"><button class="btn sm" data-add="${path}">＋ ${L('صف','Row')}</button>${opts.more||''}</div>`;
 }
 
@@ -1332,10 +1334,19 @@ const NU_COLS={
  grounding:[{k:'ups',l:'UPS No.',w:70},{k:'comp',l:'Component',w:170,dl:'dl-comp'},{k:'conn',l:'Grounding Connected (Yes / No)',t:'yn'},{k:'remarks',l:'Remarks / Corrective Action',t:'area',w:180},{k:'response',l:'Contractor Response',t:'area',w:170},{k:'closed',l:'Status',t:'chk',np:1}]};
 const nuAdded=(D,tbl)=>(((D.addCols||{})[tbl])||[]).slice().sort((a,b)=>a.pos-b.pos);
 function nuIns(list,D,tbl,make){const a=list.slice();nuAdded(D,tbl).forEach(c=>a.splice(Math.min(c.pos,a.length),0,make(c)));return a}
-const nuLen=(D,tbl)=>NU_COLS[tbl].filter(c=>!c.np).length+nuAdded(D,tbl).length;
+const nuHidden=(D,tbl)=>((D.hideCols||{})[tbl])||[];
+const nuFull=(D,tbl)=>NU_COLS[tbl].filter(c=>!c.np).length+nuAdded(D,tbl).length;
+const nuLen=(D,tbl)=>nuFull(D,tbl)-NU_COLS[tbl].filter(c=>!c.np&&nuHidden(D,tbl).includes(c.k)).length;
+/* printable cells (same order as the non-screen-only columns) + added ones, without removed columns */
+function nuVis(D,tbl,list,make){const keys=NU_COLS[tbl].filter(c=>!c.np).map(c=>c.k),h=nuHidden(D,tbl);return nuIns(list.map((x,i)=>[keys[i],x]),D,tbl,c=>[c.k,make(c)]).filter(x=>!h.includes(x[0])).map(x=>x[1])}
+function nuStrip(D,tbl,row){const h=nuHidden(D,tbl);if(!h.length)return row;const r={...row};h.forEach(k=>delete r[k]);return r}
+function nuHideCol(tbl,k){if(!ED||ED.kind!=='nu')return;const D=ED.data;if(((D.addCols||{})[tbl]||[]).some(c=>c.k===k))return nuDelCol(tbl,k);
+  if(nuLen(D,tbl)<=1)return;D.hideCols=D.hideCols||{};D.hideCols[tbl]=[...nuHidden(D,tbl),k];markDirty();render()}
+function nuShowCol(tbl,k){if(!ED||ED.kind!=='nu')return;const D=ED.data;D.hideCols[tbl]=nuHidden(D,tbl).filter(x=>x!==k);markDirty();render()}
+const nuBackBtns=(D,tbl)=>nuHidden(D,tbl).map(k=>{const c=NU_COLS[tbl].find(x=>x.k===k);return c?`<button type="button" class="btn sm ghost" onclick="nuShowCol('${tbl}','${k}')" title="${L('رجّع العمود','Restore column')}">↩ ${esc(c.l)}</button>`:''}).join('');
 const nuExtra=(D,tbl,row)=>nuAdded(D,tbl).filter(c=>n0(row[c.k])).map(c=>`${n0(c.name)}: ${n0(row[c.k])}`).join(' | ');
-function nuEdCols(D,tbl){return nuIns(NU_COLS[tbl],D,tbl,c=>{const i=D.addCols[tbl].indexOf(c);const b=(fn,t,x)=>`<button type="button" class="no-print" onclick="${fn}" title="${t}">${x}</button>`;
-  return {k:c.k,w:tbl==='cabs'?60:105,l:`<span class="colhd"><textarea data-p="addCols.${tbl}.${i}.name" rows="1" dir="auto" placeholder="${L('اسم العمود','Column name')}">${esc(c.name)}</textarea><span class="colctl no-print">${b(`nuMoveCol('${tbl}','${c.k}',-1)`,L('حرّك العمود','Move column'),'◀')}${b(`nuMoveCol('${tbl}','${c.k}',1)`,L('حرّك العمود','Move column'),'▶')}${b(`nuDelCol('${tbl}','${c.k}')`,L('حذف العمود','Delete column'),'✕')}</span></span>`}})}
+function nuEdCols(D,tbl){const h=nuHidden(D,tbl);return nuIns(NU_COLS[tbl],D,tbl,c=>{const i=D.addCols[tbl].indexOf(c);const b=(fn,t,x)=>`<button type="button" class="no-print" onclick="${fn}" title="${t}">${x}</button>`;
+  return {k:c.k,w:tbl==='cabs'?60:105,l:`<span class="colhd"><textarea data-p="addCols.${tbl}.${i}.name" rows="1" dir="auto" placeholder="${L('اسم العمود','Column name')}">${esc(c.name)}</textarea><span class="colctl no-print">${b(`nuMoveCol('${tbl}','${c.k}',-1)`,L('حرّك العمود','Move column'),'◀')}${b(`nuMoveCol('${tbl}','${c.k}',1)`,L('حرّك العمود','Move column'),'▶')}${b(`nuDelCol('${tbl}','${c.k}')`,L('حذف العمود','Delete column'),'✕')}</span></span>`}}).filter(c=>!h.includes(c.k))}
 const nuColBtn=tbl=>`<button class="btn sm" onclick="nuAddCol('${tbl}')">＋ ${L('عمود','Column')}</button>`;
 function nuAddCol(tbl){if(!ED||ED.kind!=='nu')return;const D=ED.data;
   const names=nuIns(NU_COLS[tbl].filter(c=>!c.np).map(c=>c.l),D,tbl,c=>n0(c.name)||L('عمود مضاف','Added column'));
@@ -1345,7 +1356,7 @@ function nuAddCol(tbl){if(!ED||ED.kind!=='nu')return;const D=ED.data;
    ()=>{const name=n0($('#modal [name=colName]').value),pos=+$('#modal [name=colPos]').value;D.addCols=D.addCols||{};const list=D.addCols[tbl]=D.addCols[tbl]||[];
      list.forEach(c=>{if(c.pos>=pos)c.pos++});list.push({k:'x'+Date.now().toString(36),name,pos});closeModal();markDirty();render()})}
 function nuMoveCol(tbl,k,dir){if(!ED||ED.kind!=='nu')return;const D=ED.data;const list=(D.addCols||{})[tbl]||[];const c=list.find(x=>x.k===k);if(!c)return;
-  const p=c.pos+dir;if(p<0||p>=nuLen(D,tbl))return;const o=list.find(x=>x!==c&&x.pos===p);if(o)o.pos=c.pos;c.pos=p;markDirty();render()}
+  const p=c.pos+dir;if(p<0||p>=nuFull(D,tbl))return;const o=list.find(x=>x!==c&&x.pos===p);if(o)o.pos=c.pos;c.pos=p;markDirty();render()}
 function nuDelCol(tbl,k){if(!ED||ED.kind!=='nu')return;const D=ED.data;const list=(D.addCols||{})[tbl]||[];const c=list.find(x=>x.k===k);if(!c)return;
   if((n0(c.name)||(D[tbl]||[]).some(r=>n0(r[k])))&&!confirm(L('حذف العمود والبيانات اللي فيه؟','Delete this column and its data?')))return;
   list.splice(list.indexOf(c),1);list.forEach(x=>{if(x.pos>c.pos)x.pos--});(D[tbl]||[]).forEach(r=>delete r[k]);markDirty();render()}
@@ -1380,14 +1391,14 @@ function viewNetUnit(v,aid){
      <tr><th class="lab">Total Connected PDU with UPS</th><td>${tin('pduCount',D.pduCount,'inputmode="numeric"')}</td><th class="lab">Number of Main Supply PDUs</th><td>${tin('mainPdus',D.mainPdus,'inputmode="numeric"')}</td><th class="lab">Spare Breaker</th><td>${tin('spareBreaker',D.spareBreaker)}</td></tr>
     </tbody></table></div>
    <div class="rsec"><div class="band">CONNECTED NETWORK DEVICES</div>
-    ${rowsTable('devices',nuEdCols(D,'devices'),{more:`<button class="btn sm" data-add="devices" data-n="5">＋ 5</button>${nuColBtn('devices')}`})}
+    ${rowsTable('devices',nuEdCols(D,'devices'),{delCol:'devices',more:`<button class="btn sm" data-add="devices" data-n="5">＋ 5</button>${nuColBtn('devices')}${nuBackBtns(D,'devices')}`})}
     <datalist id="dl-cab">${uniq((D.devices||[]).map(d=>n0(d.cab)).filter(Boolean)).map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
    </div>
    <div class="rsec"><div class="band">CABINET, UPS &amp; PDU SUMMARY</div>
-    ${rowsTable('cabs',nuEdCols(D,'cabs'),{more:nuColBtn('cabs')})}
+    ${rowsTable('cabs',nuEdCols(D,'cabs'),{delCol:'cabs',more:nuColBtn('cabs')+nuBackBtns(D,'cabs')})}
    </div>
    <div class="rsec"><div class="band">GROUNDING VERIFICATION</div>
-    ${rowsTable('grounding',nuEdCols(D,'grounding'),{more:nuColBtn('grounding')})}
+    ${rowsTable('grounding',nuEdCols(D,'grounding'),{delCol:'grounding',more:nuColBtn('grounding')+nuBackBtns(D,'grounding')})}
     <p class="small muted no-print">${L('ضيف صف لكل بطارية (Battery-2 Earthing…) ولكل كابينة (IT Cabinets-2 Earthing…).','Add a row per battery (Battery-2 Earthing…) and per cabinet (IT Cabinets-2 Earthing…).')}</p>
    </div>
    <table class="ft" style="margin-top:18px"><tbody><tr><th class="lab">Network Representative</th><td>${tin('rep',D.rep)}</td><th class="lab">Signature</th>${sigCell(D,'repSig','Network Representative')}</tr></tbody></table>
@@ -1406,7 +1417,7 @@ function nuPrintHtml(D){
   const H=a=>a.map(c=>`<th>${c}</th>`).join('');
   const devs=(D.devices||[]).filter(devFilled);const yn=v=>`<td class="c ${v==='No'?'bad':''}">${e(v)}</td>`;
   const total=n0(D.totalDev)?e(D.totalDev):devs.length;
-  const col=(tbl,cells,row)=>nuIns(cells,D,tbl,c=>`<td>${e(row[c.k])}</td>`).join('');const head=(tbl,labels)=>nuIns(labels,D,tbl,c=>e(c.name));
+  const col=(tbl,cells,row)=>nuVis(D,tbl,cells,c=>`<td>${e(row[c.k])}</td>`).join('');const head=(tbl,labels)=>nuVis(D,tbl,labels,c=>e(c.name));
   // grounding: merge Sr.No over consecutive rows of the same component family (Battery-n, IT Cabinets-n)
   const fam=c=>n0(c).toLowerCase().replace(/[-\s]*\d+\s*/g,' ').replace(/\s+/g,' ').trim();const G=D.grounding||[];let gRows='',sr=0;
   for(let i=0;i<G.length;){let j=i;while(j+1<G.length&&fam(G[j+1].comp)===fam(G[i].comp))j++;sr++;
@@ -1571,6 +1582,7 @@ const RC_ITEMS=[
  {k:'ac',ar:'تكييف',en:'Air Conditioning (AC)',bad:'No'},
  {k:'ff',ar:'نظام إطفاء (Fire Fighting)',en:'Fire Fighting System',bad:'No'},
  {k:'fa',ar:'إنذار حريق (Fire Alarm)',en:'Fire Alarm System',bad:'No'},
+ {k:'fe',ar:'طفاية حريق (Fire Extinguisher)',en:'Fire Extinguisher',bad:'No'},
  {k:'light',ar:'إنارة',en:'Lighting',bad:'No'},
  {k:'water',ar:'مواسير مياه داخل/فوق الغرفة',en:'Water Pipes Inside / Above the Room',bad:'Yes'},
  {k:'photo',ar:'مسموح بالتصوير',en:'Photography Allowed',bad:''}];
@@ -2122,11 +2134,11 @@ function excelSheets(siteFilter){
   const nu=sites.flatMap(s=>s.assets.map(a=>({s,a,r:nuRep(a.id)}))).filter(x=>x.r);
   if(nu.length){nu.forEach(x=>{x.r={...x.r,data:nuMigrate(clone(x.r.data),x.a,x.s)}});const T=({s,a,r})=>n0(r.data.title)||nuTitle(a,s);const base=x=>[x.s.name,+x.a.upsSn||n0(x.a.upsSn),T(x)];
     sh.push({name:'Network Reports',rows:[['Site','UPS #','Report Title','Status','Region','Visit Date','Site Engineer','SE Engineer','Building Name','Floor Name','IT Room Name','A.C','FireFighting','Fire Extinguisher','Fire Alarm','UPS No.','UPS Size','UPS Load (%)','UPS Serial Number','UPS IP Address','Backup Time','Total Connected Devices with UPS','Total Connected PDU with UPS','Number of Main Supply PDUs','Spare Breaker','Network Representative'],...nu.map(x=>{const D=x.r.data;return [...base(x),x.r.status,...['region','date','siteEng','seEng','building','floor','room','ac','ff','fe','fa','upsNo','upsSize','upsLoad','upsSerial','upsIp','backup'].map(k=>n0(D[k])),n0(D.totalDev)||netDevCount(D),n0(D.pduCount),n0(D.mainPdus),n0(D.spareBreaker),n0(D.rep)]})]});
-    sh.push({name:'Network Devices (UPS)',rows:[['Site','UPS #','Report Title','Sr. No.','Cabinet Name (No.)','Device Type','Brand Type','Model No.','Serial Number','Input Power Supply Type','UPS PDU No. / Port No.','Main Supply PDU No. / Port No.','Device Grounding','Remarks','Extra Columns'],...nu.flatMap(x=>(x.r.data.devices||[]).filter(devFilled).map((d,i)=>[...base(x),i+1,n0(d.cab),n0(d.type),n0(d.brand),n0(d.model),n0(d.serial),n0(d.input),n0(d.upsPdu),n0(d.mainPdu),n0(d.gnd),nuRemark(d),nuExtra(x.r.data,'devices',d)]))]});
-    sh.push({name:'Cabinet PDU Summary (UPS)',rows:[['Site','UPS #','Report Title','UPS No.','UPS Size','UPS-Connected IT Cabinet','Devices UPS PDU-1','Free Ports UPS PDU-1','Devices UPS PDU-2','Free Ports UPS PDU-2','Devices UPS PDU-3','Free Ports UPS PDU-3','Total Free Ports','4 Free Ports Min.','Extra Columns'],...nu.flatMap(x=>(x.r.data.cabs||[]).filter(c=>n0(c.ups)||n0(c.cab)).map(c=>{const f=freeSum(c,['f1','f2','f3']);return [...base(x),n0(c.ups),n0(c.size),n0(c.cab),n0(c.d1),n0(c.f1),n0(c.d2),n0(c.f2),n0(c.d3),n0(c.f3),f.filled?f.t:'',f.filled?(f.t>=4?'Ok':'No'):'',nuExtra(x.r.data,'cabs',c)]}))]});
+    sh.push({name:'Network Devices (UPS)',rows:[['Site','UPS #','Report Title','Sr. No.','Cabinet Name (No.)','Device Type','Brand Type','Model No.','Serial Number','Input Power Supply Type','UPS PDU No. / Port No.','Main Supply PDU No. / Port No.','Device Grounding','Remarks','Extra Columns'],...nu.flatMap(x=>(x.r.data.devices||[]).filter(devFilled).map(r=>nuStrip(x.r.data,'devices',r)).map((d,i)=>[...base(x),i+1,n0(d.cab),n0(d.type),n0(d.brand),n0(d.model),n0(d.serial),n0(d.input),n0(d.upsPdu),n0(d.mainPdu),n0(d.gnd),nuRemark(d),nuExtra(x.r.data,'devices',d)]))]});
+    sh.push({name:'Cabinet PDU Summary (UPS)',rows:[['Site','UPS #','Report Title','UPS No.','UPS Size','UPS-Connected IT Cabinet','Devices UPS PDU-1','Free Ports UPS PDU-1','Devices UPS PDU-2','Free Ports UPS PDU-2','Devices UPS PDU-3','Free Ports UPS PDU-3','Total Free Ports','4 Free Ports Min.','Extra Columns'],...nu.flatMap(x=>(x.r.data.cabs||[]).filter(c=>n0(c.ups)||n0(c.cab)).map(r=>nuStrip(x.r.data,'cabs',r)).map(c=>{const f=freeSum(c,['f1','f2','f3']);return [...base(x),n0(c.ups),n0(c.size),n0(c.cab),n0(c.d1),n0(c.f1),n0(c.d2),n0(c.f2),n0(c.d3),n0(c.f3),f.filled?f.t:'',f.filled?(f.t>=4?'Ok':'No'):'',nuExtra(x.r.data,'cabs',c)]}))]});
     sh.push({name:'PDU Summary (UPS)',rows:[['Site','UPS #','Report Title','UPS','Size','Location','No. of IT Cabinets','Devices at PDU-1','Free Ports PDU-1','Devices at PDU-2','Free Ports PDU-2','Total Free Ports','Min. 4 Free Ports'],...nu.flatMap(x=>(x.r.data.pdu||[]).map(p=>{const f=freeSum(p,['f1','f2']);return [...base(x),n0(p.ups),n0(p.size),n0(p.location),n0(p.cab),n0(p.d1),n0(p.f1),n0(p.d2),n0(p.f2),f.filled?f.t:'',f.filled?(f.t>=4?'OK':'No'):'']}))]});
     sh.push({name:'Cascading (UPS)',rows:[['Site','UPS #','Report Title','UPS PDU','Location','Cascading Found','PDU Fed Directly from UPS','Remarks / Corrective Action','Contractor Response','Status'],...nu.flatMap(x=>(x.r.data.cascade||[]).map(c=>[...base(x),n0(c.pdu),n0(c.location),n0(c.casc),n0(c.direct),n0(c.remarks),n0(c.response),c.closed?'Closed':'Open']))]});
-    sh.push({name:'Grounding (UPS)',rows:[['Site','UPS #','Report Title','Component','Grounding Connected','Remarks / Corrective Action','Contractor Response','Status','Extra Columns'],...nu.flatMap(x=>(x.r.data.grounding||[]).map(g=>[...base(x),n0(g.comp),n0(g.conn),n0(g.remarks),n0(g.response),g.closed?'Closed':'Open',nuExtra(x.r.data,'grounding',g)]))]})}
+    sh.push({name:'Grounding (UPS)',rows:[['Site','UPS #','Report Title','Component','Grounding Connected','Remarks / Corrective Action','Contractor Response','Status','Extra Columns'],...nu.flatMap(x=>(x.r.data.grounding||[]).map(r=>nuStrip(x.r.data,'grounding',r)).map(g=>[...base(x),n0(g.comp),n0(g.conn),n0(g.remarks),n0(g.response),g.closed?'Closed':'Open',nuExtra(x.r.data,'grounding',g)]))]})}
   const net=sites.map(s=>({s,r:netRep(s.id)})).filter(x=>x.r);
   net.forEach(({r})=>netMigrate(r.data));
   sh.push({name:'Network Devices',rows:[['Site','Report Date','Contractor Engineer','SE Engineer','Sr.No','Cabinet Name (No.)','Device Type','Brand Type','Model No.','Serial Number','Input Power Supply Type','Grounding Status','Device Plug Remarks (UPS)','Device Plug Remarks (Main)','No. of PDUs (In Cabinet)'],...net.flatMap(({s,r})=>(r.data.devices||[]).filter(devFilled).map((d,i)=>[s.name,r.data.date,r.data.contractorEng,r.data.seEng,i+1,n0(d.cab),n0(d.type),n0(d.brand),n0(d.model),n0(d.serial),n0(d.input),n0(d.gnd),n0(d.plugUps),n0(d.plugMain),n0(d.pdus)]))]});
@@ -2865,6 +2877,7 @@ const TRX=[
 ];
 TRX.push(["Site units","سائٹ کے یونٹس","站点设备"],["By building","عمارت کے لحاظ سے","按楼栋"],["By floor","منزل کے لحاظ سے","按楼层"],["By room","کمرے کے لحاظ سے","按机房"]);
 TRX.push(["Light","ہلکے رنگ","浅色"],["Dark","گہرے رنگ","深色"],["Sand","ریتیلا","沙色"],["Mint","پودینہ","薄荷"],["Sky","آسمانی","天蓝"],["Charcoal","کوئلہ","炭黑"],["Navy","گہرا نیلا","藏青"],["Forest","زیتونی","墨绿"]);
+TRX.push(["Fire Extinguisher","آگ بجھانے والا آلہ","灭火器"],["Delete column","کالم حذف کریں","删除列"],["Restore column","کالم بحال کریں","恢复列"]);
 TRX.push(["Net","نیٹ ورک","网络"]);
 var TR={ur:{},zh:{}};TRX.forEach(([e,u,z])=>{TR.ur[e]=u;TR.zh[e]=z});
 
