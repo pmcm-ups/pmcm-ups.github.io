@@ -28,7 +28,7 @@ if(/^https?:$/.test(location.protocol)){
       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})}).catch(()=>{}));
   }
 }
-const APP_VER='v26';
+const APP_VER='v27';
 </script>
 <style>
 :root{
@@ -385,6 +385,8 @@ body.auth .app{display:none}body.auth #auth{display:grid;place-items:center;min-
 .filters>.tabs{flex:1 0 100%;margin-bottom:2px}
 .top{gap:8px}.top .search{flex:1 1 150px}.top .btn{padding-inline:11px}.top select{max-width:150px}
 .xc .tag{white-space:nowrap;flex:none}
+.tbl.alt-view{display:none}
+.xc .acts{gap:5px}.xc .acts .btn{padding-inline:7px}
 @media screen and (max-width:1400px){.top .datechip{display:none}}
 @media screen and (min-width:1001px){.kpis{grid-template-columns:repeat(auto-fit,minmax(128px,1fr))}}
 .top .search{order:-1;flex:1 1 260px;max-width:420px}
@@ -826,6 +828,15 @@ function repCard({a,s}){const net=RF.tab==='net',r=net?nuRep(a.id):pmRep(a.id),d
   return `<a class="xc" style="--c:${c}" href="#/${net?'netunit':'pmreport'}/${encodeURIComponent(a.id)}"><span class="t"><b>${esc(s.name)}</b><span class="tag ltr">UPS ${esc(a.upsSn)}</span></span>
    <span class="m">${esc([stripSite(a.building,s.name),a.floor,a.room].filter(n0).join(' · '))||'—'}</span>
    <span class="f"><span class="small muted ltr">${esc(d||'')}</span>${repBadge(r)}</span></a>`}
+/* a UPS card inside its own site: the building is the title, the site name is already on top */
+function siteUnitCard({a,s}){const d=dueInfo(a),c=(DUE_T()[d.st]||['','#8e8e99'])[1],id=encodeURIComponent(a.id),mark=r=>r?(r.status==='Completed'?'✔ ':'✎ '):'＋ ';
+  const place=[floorTxt(a.floor),a.room].filter(n0).join(' · '),tech=[a.size,a.upsId||a.type,a.ip].filter(x=>n0(x)&&!isNA(x)).join(' · ');
+  const read=[['backupTime',a.backupTime],['loadRatio',a.loadRatio],['powerSource',a.powerSource]].filter(x=>n0(x[1])&&!isNA(x[1])).map(([k,x])=>`<span style="white-space:nowrap">${fl(k)}: <span class="ltr">${esc(x)}</span></span>`).join(' · ');
+  return `<div class="xc" style="--c:${c}"><span class="t"><b>${esc(stripSite(a.building,s.name))||'—'}</b><span class="tag ltr">UPS ${esc(a.upsSn)}</span></span>
+   <span class="m">${esc(place)||'—'}<br><span class="ltr">${esc(tech)}</span>${read?'<br>'+read:''}${n0(a.remarks)?'<br>✎ '+esc(a.remarks):''}</span>
+   <span class="f">${qDots(a)}<span>${badgeUps(a)} ${badgeDone(hasQ(a)?'':a.pmStatus,pmDone(a))}</span></span>
+   <span class="f"><span class="small muted ltr">${esc(lastPm(a)||'')}</span><span class="small muted">${esc(a.pmEngineer)}</span></span>
+   <span class="acts"><a class="btn sm" href="#/pmreport/${id}">${mark(pmRep(a.id))}PM</a><a class="btn sm" href="#/netunit/${id}">${mark(nuRep(a.id))}${L('شبكة','Net')}</a><a class="btn sm" href="#/roomchk/${id}">${mark(rcOf(rcGroupOf(s,a.id)))}${L('الغرفة','Room')}</a><button type="button" class="btn sm" onclick="editAsset('${esc(s.id)}','${esc(a.id)}')" title="${L('تعديل','Edit')}">✎</button></span></div>`}
 /* grouping definitions: [key, label, columns(rows) -> [[title,color,rows]]] */
 function byField(rows,get){const m=new Map();rows.forEach(r=>{const k=n0(get(r))||'—';(m.get(k)||m.set(k,[]).get(k)).push(r)});return [...m].sort((a,b)=>b[1].length-a[1].length).map(([k,v],i)=>[k,SHARE_C[i%6],v])}
 const fixed=(rows,get,defs)=>defs.map(([k,t,c])=>[t,c,rows.filter(r=>get(r)===k)]);
@@ -836,18 +847,25 @@ const GROUPS={
    ['quarter',L(`حسب ربع Q${curQ()}`,`By quarter Q${curQ()}`),r=>fixed(r,x=>pmDone(x.a)?'d':'p',[['p',L('معلّق','Pending'),'#f5a524'],['d',L('تم','Done'),'#35c48c']])],
    ['region',L('حسب المنطقة','By region'),r=>byField(r,x=>x.s.region)]],
  reports:()=>[['status',L('حسب الحالة','By status'),r=>fixed(r,x=>{const q=RF.tab==='net'?nuRep(x.a.id):pmRep(x.a.id);return !q?'none':q.status==='Completed'?'done':'draft'},[['none',L('لسه ما اتعملش','Not created'),'#8e8e99'],['draft',L('مسودة','Draft'),'#f5a524'],['done',L('مكتمل','Completed'),'#35c48c']])],
-   ['region',L('حسب المنطقة','By region'),r=>byField(r,x=>x.s.region)]]};
+   ['region',L('حسب المنطقة','By region'),r=>byField(r,x=>x.s.region)]],
+ site:()=>[...GROUPS.units().filter(g=>g[0]!=='region'),['building',L('حسب المبنى','By building'),r=>byField(r,x=>stripSite(x.a.building,x.s.name))],['floor',L('حسب الدور','By floor'),r=>byField(r,x=>floorTxt(x.a.floor))],
+   ['room',L('حسب الغرفة','By room'),r=>byField(r,x=>[stripSite(x.a.building,x.s.name),floorTxt(x.a.floor),x.a.room].filter(n0).join(' · '))],]};
 function applyViewMode(page,v){
-  if(!['sites','units','reports'].includes(page))return;const bar=v.querySelector(':scope>.filters');if(!bar)return;
-  const rows=page==='sites'?window._siteRows:page==='units'?window._unitRows:window._repRows;const mode=viewOf(page);const groups=GROUPS[page]();const g=groups.find(x=>x[0]===groupOf(page,groups[0][0]))||groups[0];
+  if(!['sites','units','reports','site'].includes(page))return;const inSite=page==='site',vs=window._viewedSite;
+  let bar=v.querySelector(':scope>.filters');
+  if(inSite){const t=v.querySelector(':scope>.tbl');if(!t||!vs||!vs.assets.length)return;
+    t.insertAdjacentHTML('beforebegin',`<div class="filters no-print" style="margin-top:16px"><h3 style="margin:0">${L('وحدات الموقع','Site units')} <span class="muted small ltr">${vs.assets.length}</span></h3></div>`);bar=t.previousElementSibling}
+  if(!bar)return;
+  const rows=inSite?vs.assets.map(a=>({a,s:vs})):page==='sites'?window._siteRows:page==='units'?window._unitRows:window._repRows;const mode=viewOf(page);const groups=GROUPS[page]();const g=groups.find(x=>x[0]===groupOf(page,groups[0][0]))||groups[0];
   const sw=`<div class="seg vsw no-print">${[['table',L('جدول','Table')],['cards',L('كروت','Cards')],['board',L('لوحة','Board')]].map(([k,t])=>`<button type="button" class="${mode===k?'on':''}" onclick="setView('${page}','${k}')">${icon(k)}${t}</button>`).join('')}</div>`
     +(mode==='board'?`<select class="no-print" onchange="setGroup('${page}',this.value)">${groups.map(x=>`<option value="${x[0]}" ${x===g?'selected':''}>${x[1]}</option>`).join('')}</select>`:'');
   bar.insertAdjacentHTML('beforeend',sw);
   if(mode==='table'||!rows)return;const tbl=v.querySelector(':scope>.tbl');if(!tbl)return;
-  const card=page==='sites'?siteCard:page==='units'?unitCard:repCard;let html;
+  const card=inSite?siteUnitCard:page==='sites'?siteCard:page==='units'?unitCard:repCard,mk=inSite?page+':'+vs.id:page;let html;
   if(!rows.length)html=`<div class="empty">${L('لا نتائج','No results')}</div>`;
-  else if(mode==='cards'){const k=page+':cards',n=60+(MORE[k]||0);html=`<div class="cards">${rows.slice(0,n).map(card).join('')}</div><p style="text-align:center">${moreBtn(k,rows.length-n)}</p>`}
-  else html=`<div class="board">${g[2](rows).map(([t,c,list],i)=>{const k=`${page}:${g[0]}:${i}`,n=20+(MORE[k]||0);return `<section class="col" style="--c:${c}"><h4><i></i>${esc(t)}<span class="ltr">${list.length}</span></h4>${list.slice(0,n).map(card).join('')||`<div class="empty small" style="padding:14px">—</div>`}${moreBtn(k,list.length-n)}</section>`}).join('')}</div>`;
+  else if(mode==='cards'){const k=mk+':cards',n=60+(MORE[k]||0);html=`<div class="cards">${rows.slice(0,n).map(card).join('')}</div><p style="text-align:center">${moreBtn(k,rows.length-n)}</p>`}
+  else html=`<div class="board">${g[2](rows).map(([t,c,list],i)=>{const k=`${mk}:${g[0]}:${i}`,n=20+(MORE[k]||0);return `<section class="col" style="--c:${c}"><h4><i></i>${esc(t)}<span class="ltr">${list.length}</span></h4>${list.slice(0,n).map(card).join('')||`<div class="empty small" style="padding:14px">—</div>`}${moreBtn(k,list.length-n)}</section>`}).join('')}</div>`;
+  if(inSite){tbl.classList.add('alt-view');tbl.insertAdjacentHTML('beforebegin',`<div class="no-print">${html}</div>`);return}
   v.querySelectorAll(':scope>.pager,:scope>p.small').forEach(e=>e.remove());tbl.outerHTML=html;
 }
 
@@ -953,6 +971,7 @@ function viewSites(v){
 function viewSite(v,id){
   const s=DB.sites.find(x=>x.id===id);if(!s){v.innerHTML=`<div class="empty">${L('الموقع غير موجود','Site not found')} — <a href="#/sites">${L('رجوع','Back')}</a></div>`;return}
   $('#title').textContent=L('تفاصيل الموقع','Site details');
+  window._viewedSite=s;
   const st=siteStats(s);const nr=netRep(s.id);const sid=esc(s.id),hid=encodeURIComponent(s.id);
   const cps=correctiveItems().filter(x=>x.s.id===s.id);
   v.innerHTML=`<div class="printhead"><h2>${esc(s.name)} — ${L('تقرير صيانة UPS','UPS maintenance report')}</h2><div>${esc(s.category)} · ${esc(s.region)} · ${L('طُبع','Printed')} ${today()}</div></div>
@@ -2815,6 +2834,7 @@ const TRX=[
 ["A report has unsaved changes. Sign out?","رپورٹ میں غیر محفوظ تبدیلیاں ہیں۔ سائن آؤٹ کریں؟","报告有未保存的更改，确定退出？"],
 ["Auto-save to a file","فائل میں خودکار محفوظ","自动保存到文件"],["Not enabled","فعال نہیں","未启用"],["Save now","ابھی محفوظ کریں","立即保存"],["Change file","فائل بدلیں","更换文件"],["Stop","روکیں","停止"],["Resume","دوبارہ شروع","继续"],["Pick another file","دوسری فائل منتخب کریں","选择其他文件"],["Choose auto-save file","خودکار محفوظ فائل منتخب کریں","选择自动保存文件"]
 ];
+TRX.push(["Site units","سائٹ کے یونٹس","站点设备"],["By building","عمارت کے لحاظ سے","按楼栋"],["By floor","منزل کے لحاظ سے","按楼层"],["By room","کمرے کے لحاظ سے","按机房"]);
 TRX.push(["Net","نیٹ ورک","网络"]);
 var TR={ur:{},zh:{}};TRX.forEach(([e,u,z])=>{TR.ur[e]=u;TR.zh[e]=z});
 
