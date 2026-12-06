@@ -28,7 +28,7 @@ if(/^https?:$/.test(location.protocol)){
       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})}).catch(()=>{}));
   }
 }
-const APP_VER='v30';
+const APP_VER='v31';
 </script>
 <style>
 :root{
@@ -498,6 +498,7 @@ a.xc:hover{border-color:var(--accent);border-inline-start-color:var(--c,var(--ac
   </aside>
   <main>
     <div class="top">
+      <button class="btn" id="backBtn" hidden onclick="goBack()"></button>
       <div class="ttl"><h1 id="title"></h1><small id="subtitle"></small></div>
       <div class="sp"></div>
       <select id="regionSel" class="btn" hidden onchange="P.region=this.value;savePref();render()"></select>
@@ -551,7 +552,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeThemes()});
 window.addEventListener('hashchange',closeThemes);
 const HIST=[];
 let ED=null; // open report editor {kind:'net'|'pm', page, key, data, status, dirty}
-const UF={q:'',cat:'',region:'',status:'',pm:'',eng:'',page:1,sort:'site',dir:1};
+const UF={q:'',cat:'',region:'',status:'',pm:'',eng:'',inst:'',page:1,sort:'site',dir:1};
 const SF={q:'',cat:'',region:'',prog:'',sort:'name',dir:1};
 const RF={tab:'rc',q:'',st:'',cat:''};
 const CF={st:'open',q:''};
@@ -772,6 +773,7 @@ function renderInner(){
   if(innerWidth<=700&&window._navAt!==r.name){window._navAt=r.name;const on=$('#nav a.on'),side=$('.side');if(on&&side){const a=on.getBoundingClientRect(),b=side.getBoundingClientRect();side.scrollLeft+=(a.left+a.width/2)-(b.left+b.width/2)}}
   $('#gsearch').placeholder=L('بحث سريع عن موقع أو وحدة… ( / )','Quick search site or unit… ( / )');
   $('#undoBtn').textContent='↶ '+L('تراجع','Undo');$('#undoBtn').disabled=!HIST.length;
+  $('#backBtn').hidden=r.name==='dashboard';$('#backBtn').textContent='↩ '+L('رجوع','Back');
   $('#langSel').value=P.lang;
   $('#exportBtn').textContent='⤓ '+L('نسخة احتياطية','Backup');
   $('#xlsBtn').textContent='⤓ '+L('تصدير Excel','Export Excel');
@@ -1029,7 +1031,7 @@ function viewUnits(v){
   $('#title').textContent=L('وحدات UPS','UPS Units');
   const q=UF.q.toLowerCase();
   let rows=allAssets().filter(({a,s})=>(!UF.cat||s.category===UF.cat)&&(!UF.region||s.region===UF.region)&&(!UF.eng||n0(a.pmEngineer)===UF.eng)
-   &&(!UF.status||upsState(a)===UF.status)&&(!UF.pm||(UF.pm==='done'?pmDone(a):!pmDone(a)))
+   &&(!UF.status||upsState(a)===UF.status)&&(!UF.pm||(UF.pm==='done'?pmDone(a):!pmDone(a)))&&(!UF.inst||(UF.inst==='true'?a.upsInstalled===true:a.upsInstalled===false))
    &&(!q||[s.name,a.building,a.room,a.floor,a.size,a.type,a.upsStatus,a.remarks,a.pmEngineer,a.itResponsible].join(' ').toLowerCase().includes(q)));
   const key={site:x=>x.s.name.toLowerCase()+String(x.a.upsSn).padStart(4,'0'),region:x=>x.s.region,size:x=>kva(x.a),status:x=>upsState(x.a),pm:x=>pmDone(x.a)?1:0,date:x=>n0(x.a.pmDate),eng:x=>n0(x.a.pmEngineer),building:x=>n0(x.a.building).toLowerCase()}[UF.sort]||(x=>x.s.name);
   rows.sort((a,b)=>{const x=key(a),y=key(b);return (x>y?1:x<y?-1:0)*UF.dir});
@@ -1040,6 +1042,7 @@ function viewUnits(v){
    <input type="search" placeholder="${L('بحث في كل الحقول…','Search all fields…')}" value="${esc(UF.q)}" oninput="UF.q=this.value;UF.page=1;rerenderKeepFocus(this)">
    <select onchange="UF.cat=this.value;UF.page=1;render()">${selOpts(cats(),UF.cat,L('كل الفئات','All categories'))}</select>
    <select onchange="UF.region=this.value;UF.page=1;render()">${selOpts(regions(),UF.region,L('كل المناطق','All regions'))}</select>
+   <select onchange="UF.inst=this.value;UF.page=1;render()" title="${L('خانة UPS في الشيت','UPS column in the sheet')}">${[['',L('كل الصفوف','All rows')],['true',L('UPS = TRUE','UPS = TRUE')],['false',L('UPS = FALSE','UPS = FALSE')]].map(([k,t])=>`<option value="${k}" ${UF.inst===k?'selected':''}>${t}</option>`).join('')}</select>
    <select onchange="UF.eng=this.value;UF.page=1;render()">${selOpts(engineers(),UF.eng,L('كل المهندسين','All engineers'))}</select>
    <div class="seg">${[['',L('كل الحالات','Any status')],['ok',L('سليم','OK')],['alarm',L('إنذار','Alarm')],['unknown',L('غير مسجل','Unknown')]].map(([k,t])=>`<button class="${UF.status===k?'on':''}" onclick="UF.status='${k}';UF.page=1;render()">${t}</button>`).join('')}</div>
    <div class="seg">${[['','PM: '+L('الكل','All')],['done',L('تم','Done')],['pending',L('معلّق','Pending')]].map(([k,t])=>`<button class="${UF.pm===k?'on':''}" onclick="UF.pm='${k}';UF.page=1;render()">${t}</button>`).join('')}</div>
@@ -2296,7 +2299,10 @@ function mVal(k,v){
 function masterParse(sheets){
   const sites=[],byKey={},ids=new Set();let rowsN=0;
   sheets.forEach(sh=>{if(!isMasterSheet(sh.rows))return;const head=sh.rows[0].map(mHead);const grp=M_SHEETS.find(n=>n.trim().toLowerCase()===String(sh.name).trim().toLowerCase())||sh.name;
-    sh.rows.slice(1).forEach((r,ri)=>{if(!r)return;const o={};head.forEach((k,ci)=>{if(k)o[k]=r[ci]});const site=mVal('_site',o._site);if(!site)return;rowsN++;
+    let lastSite='',ended=false,got=0;   // a unit row with the site name left blank belongs to the site above it; a blank row ends the table
+    sh.rows.slice(1).forEach((r,ri)=>{if(!r||ended)return;const o={};head.forEach((k,ci)=>{if(k)o[k]=r[ci]});let site=mVal('_site',o._site);
+      if(!r.some(v=>v!=null&&String(v).trim()!=='')){if(got)ended=true;return}
+      if(site)lastSite=site;else{site=lastSite;if(!site)return}rowsN++;got++;
       const key=grp+'|'+n0(mVal('_region',o._region))+'|'+n0(mVal('_cat',o._cat))+'|'+site.toLowerCase();
       let s=byKey[key];if(!s){let id=slug(n0(mVal('_cat',o._cat))+'-'+site);let k=id,i=2;while(ids.has(k))k=id+'-'+i++;ids.add(k);
         s=byKey[key]={id:k,name:site,nameAr:mVal('_siteAr',o._siteAr),category:mVal('_cat',o._cat),region:mVal('_region',o._region),group:grp,assets:[]};sites.push(s)}
@@ -2897,6 +2903,11 @@ TRX.push(["Light","ہلکے رنگ","浅色"],["Dark","گہرے رنگ","深色"
 TRX.push(["Fire Extinguisher","آگ بجھانے والا آلہ","灭火器"],["Delete column","کالم حذف کریں","删除列"],["Restore column","کالم بحال کریں","恢复列"]);
 TRX.push(["UPS room verification","UPS کمرے کی تصدیق","UPS 机房核查"],["Network verification","نیٹ ورک تصدیق","网络核查"],["PM report — iMagic","PM رپورٹ — iMagic","PM 报告 — iMagic"],["Room checks — completed","کمرے کی جانچ — مکمل","机房核查 — 已完成"],["Items with a problem","مسئلہ والے نکات","问题项"]);
 TRX.push(["Net","نیٹ ورک","网络"]);
+TRX.push(["Back","واپس","返回"]);
+/* back button: previous page inside the app, or the dashboard if there is none */
+function goBack(){
+  if(ED&&ED.dirty&&!confirm(L('في تغييرات غير محفوظة. ترجع من غير ما تحفظ؟','Unsaved changes. Go back without saving?')))return;
+  history.length>1?history.back():(location.hash='#/dashboard')}
 var TR={ur:{},zh:{}};TRX.forEach(([e,u,z])=>{TR.ur[e]=u;TR.zh[e]=z});
 
 render();afInit();if(CLOUD)cloudInit();
