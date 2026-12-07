@@ -28,7 +28,7 @@ if(/^https?:$/.test(location.protocol)){
       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})}).catch(()=>{}));
   }
 }
-const APP_VER='v31';
+const APP_VER='v32';
 </script>
 <style>
 :root{
@@ -773,7 +773,7 @@ function renderInner(){
   if(innerWidth<=700&&window._navAt!==r.name){window._navAt=r.name;const on=$('#nav a.on'),side=$('.side');if(on&&side){const a=on.getBoundingClientRect(),b=side.getBoundingClientRect();side.scrollLeft+=(a.left+a.width/2)-(b.left+b.width/2)}}
   $('#gsearch').placeholder=L('بحث سريع عن موقع أو وحدة… ( / )','Quick search site or unit… ( / )');
   $('#undoBtn').textContent='↶ '+L('تراجع','Undo');$('#undoBtn').disabled=!HIST.length;
-  $('#backBtn').hidden=r.name==='dashboard';$('#backBtn').textContent='↩ '+L('رجوع','Back');
+  $('#backBtn').style.display=r.name==='dashboard'?'none':'';$('#backBtn').textContent='↩ '+L('رجوع','Back');
   $('#langSel').value=P.lang;
   $('#exportBtn').textContent='⤓ '+L('نسخة احتياطية','Backup');
   $('#xlsBtn').textContent='⤓ '+L('تصدير Excel','Export Excel');
@@ -932,49 +932,40 @@ function viewDashboard(v){
   const topIss=openBy(issueKey).slice(0,7),byReg=openBy(x=>x.s.region).slice(0,6);const imx=Math.max(1,...topIss.map(x=>x[1])),rmx=Math.max(1,...byReg.map(x=>x[1]));
   const bars=(list,mx)=>list.map(([k,c])=>`<div class="rowbar"><div class="n ell ltr" title="${esc(k)}">${esc(k)}</div><div class="bar"><i class="${c===mx?'':'ok'}" style="width:${c*100/mx}%;${c===mx?'background:var(--bad)':''}"></i></div><div class="p ltr">${c}</div></div>`).join('');
   const recentS=stats.slice().sort((a,b)=>{const ra=netRep(a.s.id),rb=netRep(b.s.id);return String((rb&&rb.updatedAt)||b.st.last).localeCompare(String((ra&&ra.updatedAt)||a.st.last))}).slice(0,8);
+  const overdueN=A.filter(({a})=>dueInfo(a).st==='overdue').length;
   v.innerHTML=`
-  <div class="hero"><div style="flex:1;min-width:240px"><h2>${L('مرحباً بك في لوحة المتابعة','Welcome to the tracking dashboard')}</h2><p>${L('متابعة خطة PM & CM وربط بيانات كل موقع بتقرير فحص أجهزة UPS والشبكة وPDU والـ Grounding','Track the PM & CM plan and link every site to its UPS, network, PDU and grounding verification report')}</p></div>
+  <div class="hero"><div style="flex:1;min-width:240px"><p style="margin:0;font-size:15px">${L('نظرة سريعة على الصيانة والبنود المفتوحة','A quick view of maintenance and open items')}</p></div>
     <button class="btn pri" style="padding:11px 18px" onclick="editSite()" ${can.editSite()?'':'hidden'}>＋ ${L('إضافة موقع جديد','Add new site')}</button></div>
   <div class="grid kpis">
-    ${kpi(L('المواقع','Sites'),fmt(DB.sites.length),`${complete} ${L('مكتمل','complete')} · ${started} ${L('بدأ العمل بها','started')}`,'acc')}
-    ${kpi(L('وحدات UPS','UPS units'),fmt(n),`${fmt(Math.round(kv))} kVA ${L('إجمالي','total')}`)}
-    ${kpi(L('إنجاز PM','PM completion'),pct(pm,n)+'%',`${pm} / ${n} · Checklist ${pct(ck,n)}%`,'ok')}
-    ${kpi(L('تقارير التحقق من الشبكة','Network verification'),`${netDone}/${A.length}`,`${netAny-netDone} ${L('مسودة','draft')} · UPS`)}
-    ${kpi(L('تقارير PM (iMagic)','PM service reports'),fmt(pmReps),`${L('من','of')} ${n} ${L('وحدة','units')}`)}
-    ${kpi(L('بنود تصحيحية مفتوحة','Open corrective items'),cpOpen,`${al} ${L('إنذار UPS','UPS alarms')} · ${cp.length-cpOpen} ${L('مغلق','closed')}`,cpOpen||al?'bad':'')}
-    ${(()=>{const c={overdue:0,soon:0,never:0};A.forEach(({a})=>{const s=dueInfo(a).st;if(c[s]!=null)c[s]++});return `<a href="#/schedule" style="color:inherit;text-decoration:none">${kpi(L('PM متأخرة','PM overdue'),c.overdue,`${c.soon} ${L(`خلال ${SOON_DAYS} يوم`,`due in ${SOON_DAYS} d`)} · ${c.never} ${L('لم تُنفذ','never done')}`,c.overdue?'bad':c.soon?'warn':'ok')}</a>`})()}
+    ${kpi(L('المواقع','Sites'),fmt(DB.sites.length),`${complete} ${L('مكتمل','complete')}`,'acc')}
+    ${kpi(L('وحدات UPS','UPS units'),fmt(n),`${fmt(Math.round(kv))} kVA`)}
+    ${kpi(L('إنجاز PM','PM done'),pct(pm,n)+'%',`${pm} / ${n}${overdueN?` · ${overdueN} ${L('متأخرة','overdue')}`:''}`,overdueN?'warn':'ok')}
+    ${kpi(L('بنود مفتوحة','Open items'),cpOpen,`${al} ${L('إنذار UPS','UPS alarms')}`,cpOpen||al?'bad':'')}
   </div>
-  ${regionShareHtml()}
-  <div class="card" style="margin-top:16px"><h3>${L('المواقع حسب التصنيف','Sites by category')}</h3><p class="small muted" style="margin:-6px 0 12px">${L('اضغط على التصنيف لعرض المواقع التابعة له','Click a category to see its sites')}</p>
-   <div class="catcards">${catG.map(([k,x],i)=>`<div class="catcard"><b>${esc(k)}</b><span class="n ltr">${x.sites}</span><div class="small muted">${L('موقع مسجل','sites')} · ${x.n} UPS · PM ${pct(x.pm,x.n)}%</div><div class="bar" style="margin:10px 0"><i class="ok" style="width:${pct(x.pm,x.n)}%"></i></div><button class="btn sm" onclick="goCat(${i})">${L('عرض المواقع ←','View sites →')}</button></div>`).join('')}</div></div>
-  <div class="grid two" style="margin-top:16px">
-    <div class="card"><h3>${L('التقدم حسب المنطقة','Progress by region')}<span class="sp"></span><span class="small muted">${L('أخضر = PM · أزرق = Checklist','green = PM · teal = Checklist')}</span></h3>${rowbars(grp('region'))}</div>
+  <div class="grid two" style="margin-top:18px">
+    <div class="card"><h3>${L('التقدم حسب المنطقة','Progress by region')}</h3>${rowbars(grp('region'))}</div>
     <div class="card"><h3>${L('الإنجاز الكلي','Overall')}</h3>
       <div class="donut"><svg width="130" height="130" viewBox="0 0 130 130"><circle cx="65" cy="65" r="52" fill="none" stroke="var(--line)" stroke-width="14"/>
       <circle cx="65" cy="65" r="52" fill="none" stroke="var(--ok)" stroke-width="14" stroke-dasharray="${C*pp} ${C}" transform="rotate(-90 65 65)" stroke-linecap="round"/>
       <circle cx="65" cy="65" r="36" fill="none" stroke="var(--line)" stroke-width="8"/><circle cx="65" cy="65" r="36" fill="none" stroke="var(--accent)" stroke-width="8" stroke-dasharray="${2*Math.PI*36*cpct} ${2*Math.PI*36}" transform="rotate(-90 65 65)" stroke-linecap="round"/>
       <text x="65" y="70" text-anchor="middle" font-size="22" font-weight="800" fill="var(--text)">${pct(pm,n)}%</text></svg>
       <div class="legend"><div><i style="background:var(--ok)"></i>PM ${pct(pm,n)}%</div><div><i style="background:var(--accent)"></i>Checklist ${pct(ck,n)}%</div><div><i style="background:var(--line)"></i>${L('متبقي','Remaining')} ${n-pm}</div></div></div>
-      <h3 style="margin-top:18px">${L('حسب الفئة','By category')}</h3>${rowbars(grp('category'))}
     </div>
   </div>
-  <div class="grid half" style="margin-top:16px">
+  <div class="grid two" style="margin-top:18px">
     <div class="card"><h3>${L('الزيارات الشهرية (وحدات PM)','Monthly PM (units)')}</h3>${mk.length?`<div class="chart">${mk.map(k=>`<div class="c"><b>${mon[k]}</b><i style="height:${Math.round(mon[k]*130/mx)}px"></i><span class="ltr">${k}</span></div>`).join('')}</div>`:`<div class="empty">${L('لا توجد تواريخ PM','No PM dates')}</div>`}</div>
     <div class="card"><h3>${L('المهندسون','Engineers')}<span class="sp"></span><span class="small muted">${L('عدد المواقع','sites')}</span></h3>
-      ${eng.length?eng.map(([e,x])=>`<div class="rowbar"><div class="n ell">${esc(e)}</div><div class="bar"><i style="width:${x.sites*100/emx}%"></i></div><div class="p">${x.sites} · <span class="ltr">${x.last.slice(5)}</span></div></div>`).join(''):`<div class="empty">—</div>`}</div>
+      ${eng.length?eng.slice(0,6).map(([e,x])=>`<div class="rowbar"><div class="n ell">${esc(e)}</div><div class="bar"><i style="width:${x.sites*100/emx}%"></i></div><div class="p">${x.sites}</div></div>`).join(''):`<div class="empty">—</div>`}</div>
   </div>
-  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr));margin-top:16px">
+  <div class="grid two" style="margin-top:18px">
     <div class="card"><h3>⚠ ${L('بنود تصحيحية مفتوحة','Open corrective items')}<span class="sp"></span><a href="#/corrective" class="small">${L('عرض الكل','View all')}</a></h3>
-      <div class="list">${cp.filter(x=>!x.obj.closed).slice(0,6).map(x=>`<div class="it"><div class="grow"><div class="ell"><a href="${x.link}">${esc(x.s.name)}</a> · UPS ${esc(x.ups||'—')}</div><div class="small muted ell">${esc(x.issue)}</div></div><span class="badge info">${esc(x.src)}</span></div>`).join('')||`<div class="empty small">${L('لا توجد بنود مفتوحة 👍','No open items 👍')}</div>`}</div></div>
+      <div class="list">${cp.filter(x=>!x.obj.closed).slice(0,5).map(x=>`<div class="it"><div class="grow"><div class="ell"><a href="${x.link}">${esc(x.s.name)}</a> · UPS ${esc(x.ups||'—')}</div><div class="small muted ell">${esc(x.issue)}</div></div><span class="badge info">${esc(x.src)}</span></div>`).join('')||`<div class="empty small">${L('لا توجد بنود مفتوحة 👍','No open items 👍')}</div>`}</div></div>
     <div class="card"><h3>⚡ ${L('وحدات بها إنذار','Units in alarm')}<span class="sp"></span><a href="#/units" onclick="Object.assign(UF,{status:'alarm',page:1})" class="small">${L('عرض الكل','View all')}</a></h3>
-      <div class="list">${alarms.length?alarms.slice(0,6).map(({a,s})=>`<div class="it"><div class="grow"><div class="ell"><a href="#/site/${encodeURIComponent(s.id)}">${esc(s.name)}</a> · UPS ${esc(a.upsSn)}</div><div class="small muted ell">${esc(a.building)} · ${esc(a.room)}</div></div>${badgeUps(a)}</div>`).join(''):`<div class="empty small">${L('لا توجد إنذارات 👍','No alarms 👍')}</div>`}</div></div>
-    <div class="card"><h3>📊 ${L('أكتر المشاكل تكرارًا','Most frequent issues')}<span class="sp"></span><span class="small muted">${L('بنود مفتوحة','open items')}</span></h3>
-      ${topIss.length?bars(topIss,imx):`<div class="empty small">${L('لا توجد بنود مفتوحة 👍','No open items 👍')}</div>`}
-      ${byReg.length?`<h3 style="margin-top:16px">${L('البنود المفتوحة حسب المنطقة','Open items by region')}</h3>${bars(byReg,rmx)}`:''}</div>
+      <div class="list">${alarms.length?alarms.slice(0,5).map(({a,s})=>`<div class="it"><div class="grow"><div class="ell"><a href="#/site/${encodeURIComponent(s.id)}">${esc(s.name)}</a> · UPS ${esc(a.upsSn)}</div><div class="small muted ell">${esc(a.building)} · ${esc(a.room)}</div></div>${badgeUps(a)}</div>`).join(''):`<div class="empty small">${L('لا توجد إنذارات 👍','No alarms 👍')}</div>`}</div></div>
   </div>
-  <div class="card" style="margin-top:16px"><h3>${L('آخر المواقع','Recent sites')}<span class="sp"></span><a class="btn sm" href="#/sites">${L('كل المواقع','All sites')}</a></h3><p class="small muted" style="margin:-6px 0 10px">${L('بداية سريعة لفتح تقرير الموقع','Quick start to open a site report')}</p>
+  <div class="card" style="margin-top:18px"><h3>${L('آخر المواقع','Recent sites')}<span class="sp"></span><a class="btn sm" href="#/sites">${L('كل المواقع','All sites')}</a></h3>
    <div class="tbl"><table><thead><tr><th>${L('الموقع','Site')}</th><th>${L('التصنيف','Category')}</th><th>${L('المنطقة','Region')}</th><th>${L('عدد UPS','UPS count')}</th><th>PM</th><th>${L('آخر زيارة','Last visit')}</th><th>${L('التقرير','Report')}</th></tr></thead><tbody>
-   ${recentS.map(({s,st})=>{const r=netRep(s.id);return `<tr><td><a href="#/site/${encodeURIComponent(s.id)}"><b>${esc(s.name)}</b></a></td><td><span class="tag">${esc(s.category)}</span></td><td>${esc(s.region)}</td><td class="ltr">${st.n}</td><td>${progBar(st.pmP)}</td><td class="small">${st.last?fmtDate(st.last):'—'}</td><td>${repBadge(r)} <a class="btn sm ${r?'':'pri'}" href="#/netreport/${encodeURIComponent(s.id)}">${r?L('فتح','Open'):'＋ '+L('إنشاء','Create')}</a></td></tr>`}).join('')}</tbody></table></div></div>`;
+   ${recentS.slice(0,5).map(({s,st})=>{const r=netRep(s.id);return `<tr><td><a href="#/site/${encodeURIComponent(s.id)}"><b>${esc(s.name)}</b></a></td><td><span class="tag">${esc(s.category)}</span></td><td>${esc(s.region)}</td><td class="ltr">${st.n}</td><td>${progBar(st.pmP)}</td><td class="small">${st.last?fmtDate(st.last):'—'}</td><td>${repBadge(r)} <a class="btn sm ${r?'':'pri'}" href="#/netreport/${encodeURIComponent(s.id)}">${r?L('فتح','Open'):'＋ '+L('إنشاء','Create')}</a></td></tr>`}).join('')}</tbody></table></div></div>`;
 }
 function goCat(i){Object.assign(SF,{cat:window._catKeys[i]||'',region:'',q:'',prog:''});location.hash='#/sites'}
 
