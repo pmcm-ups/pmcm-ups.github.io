@@ -28,7 +28,7 @@ if(/^https?:$/.test(location.protocol)){
       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})}).catch(()=>{}));
   }
 }
-const APP_VER='v32';
+const APP_VER='v33';
 </script>
 <style>
 :root{
@@ -644,7 +644,7 @@ function dueBadge(x){
   if(x.st==='overdue')return `<span class="badge bad">${L(`متأخرة ${-x.days} يوم`,`${-x.days} d overdue`)}</span>`;
   if(x.st==='soon')return `<span class="badge warn">${x.days?L(`بعد ${x.days} يوم`,`in ${x.days} d`):L('النهارده','today')}</span>`;
   return `<span class="badge ok">${L(`بعد ${x.days} يوم`,`in ${x.days} d`)}</span>`}
-function scheduleRows(){return allAssets().map(({a,s})=>({a,s,d:dueInfo(a)}))}
+function scheduleRows(){return allAssets().filter(x=>isCounted(x.s,x.a)).map(({a,s})=>({a,s,d:dueInfo(a)}))}
 function mutate(fn,msg){HIST.push(JSON.stringify(DB));if(HIST.length>40)HIST.shift();fn();DB.updatedAt=new Date().toISOString();saveDB();render();if(msg)toast(msg,true)}
 function undo(){if(!HIST.length)return;DB=fixDB(JSON.parse(HIST.pop()));ED=null;saveDB();render();toast(L('تم التراجع','Undone'))}
 
@@ -701,9 +701,11 @@ const pmDone=a=>hasQ(a)?isTrue(a['q'+curQ()+'s']):(isDone(a.pmStatus)||ISO.test(
 const isNA=v=>['n/a','na'].includes(low(v));
 function kva(a){const s=n0(a.size).toLowerCase().replace(/o/g,'0');const m=s.match(/[\d.]+/);return m?parseFloat(m[0]):0}
 function allAssets(){const out=[];DB.sites.forEach(s=>s.assets.forEach(a=>out.push({a,s})));return out}
+// a unit counts in progress unless it is excluded by the user (unit or its site)
+function isCounted(s,a){return !a.excluded&&!(s&&s.excluded)}
 function findAsset(aid){for(const s of DB.sites){const a=s.assets.find(x=>x.id===aid);if(a)return {s,a}}return null}
 function siteStats(s){
-  const as=s.assets,n=as.length;let pm=0,ck=0,nf=0,nfApp=0,al=0,unk=0,kv=0,last='';const engs=new Set();
+  const as=s.assets.filter(a=>isCounted(s,a)),n=as.length;let pm=0,ck=0,nf=0,nfApp=0,al=0,unk=0,kv=0,last='';const engs=new Set();
   as.forEach(a=>{if(pmDone(a))pm++;if(isDone(a.checklistStatus))ck++;if(!isNA(a.networkFormStatus)){nfApp++;if(isDone(a.networkFormStatus))nf++}
     const st=upsState(a);if(st==='alarm')al++;if(st==='unknown')unk++;kv+=kva(a);const d=lastPm(a);if(ISO.test(d)&&d>last)last=d;const e=n0(a.pmEngineer);if(e&&!/^\d/.test(e)&&!/^(chass|rack)$/i.test(e))engs.add(e)});
   return {n,pm,ck,nf,nfApp,al,unk,kv,last,engs:[...engs],pmP:pct(pm,n),ckP:pct(ck,n)};
@@ -910,7 +912,8 @@ function welcome(){return `<div class="drop" id="drop"><div style="font-size:42p
 
 function viewDashboard(v){
   $('#title').textContent=L('لوحة التحكم','Dashboard');
-  const A=allAssets();const n=A.length;
+  const A=allAssets().filter(x=>isCounted(x.s,x.a));const n=A.length;   // excluded units are not counted in progress
+  const exN=allAssets().filter(x=>(x.a.excluded||x.s.excluded)).length;
   let pm=0,ck=0,al=0,unk=0,kv=0;A.forEach(({a})=>{if(pmDone(a))pm++;if(isDone(a.checklistStatus))ck++;const s=upsState(a);if(s==='alarm')al++;if(s==='unknown')unk++;kv+=kva(a)});
   const stats=DB.sites.map(s=>({s,st:siteStats(s)}));
   const complete=stats.filter(x=>x.st.n&&x.st.pm===x.st.n).length,started=stats.filter(x=>x.st.pm>0||x.st.ck>0).length;
@@ -938,7 +941,7 @@ function viewDashboard(v){
     <button class="btn pri" style="padding:11px 18px" onclick="editSite()" ${can.editSite()?'':'hidden'}>＋ ${L('إضافة موقع جديد','Add new site')}</button></div>
   <div class="grid kpis">
     ${kpi(L('المواقع','Sites'),fmt(DB.sites.length),`${complete} ${L('مكتمل','complete')}`,'acc')}
-    ${kpi(L('وحدات UPS','UPS units'),fmt(n),`${fmt(Math.round(kv))} kVA`)}
+    ${kpi(L('وحدات UPS','UPS units'),fmt(n),`${fmt(Math.round(kv))} kVA${exN?` · ${exN} ${L('مستبعدة','excluded')}`:''}`)}
     ${kpi(L('إنجاز PM','PM done'),pct(pm,n)+'%',`${pm} / ${n}${overdueN?` · ${overdueN} ${L('متأخرة','overdue')}`:''}`,overdueN?'warn':'ok')}
     ${kpi(L('بنود مفتوحة','Open items'),cpOpen,`${al} ${L('إنذار UPS','UPS alarms')}`,cpOpen||al?'bad':'')}
   </div>
@@ -974,7 +977,7 @@ function viewSites(v){
   let rows=DB.sites.map(s=>({s,st:siteStats(s),nr:netRep(s.id)}));
   const q=SF.q.toLowerCase();
   rows=rows.filter(({s,st})=>(!SF.cat||s.category===SF.cat)&&(!SF.region||s.region===SF.region)&&(!q||(s.name+' '+s.id+' '+st.engs.join(' ')).toLowerCase().includes(q))
-    &&(!SF.prog||(SF.prog==='done'?st.n&&st.pm===st.n:SF.prog==='none'?st.pm===0&&st.ck===0:SF.prog==='part'?(st.pm>0||st.ck>0)&&st.pm<st.n:SF.prog==='alarm'?st.al>0:true)));
+    &&(!SF.prog||(SF.prog==='done'?st.n&&st.pm===st.n:SF.prog==='none'?st.pm===0&&st.ck===0:SF.prog==='part'?(st.pm>0||st.ck>0)&&st.pm<st.n:SF.prog==='alarm'?st.al>0:SF.prog==='excl'?!!s.excluded:true)));
   const key={name:x=>x.s.name.toLowerCase(),category:x=>x.s.category,region:x=>x.s.region,n:x=>x.st.n,pm:x=>x.st.pmP,ck:x=>x.st.ckP,al:x=>x.st.al,last:x=>x.st.last,rep:x=>x.nr?(x.nr.status==='Completed'?2:1):0}[SF.sort]||(x=>x.s.name);
   rows.sort((a,b)=>{const x=key(a),y=key(b);return (x>y?1:x<y?-1:0)*SF.dir});
   const th=(k,t)=>`<th onclick="sortBy(SF,'${k}')">${t}${SF.sort===k?(SF.dir>0?' ▲':' ▼'):''}</th>`;
@@ -984,13 +987,13 @@ function viewSites(v){
     <input type="search" placeholder="${L('بحث بالاسم أو المهندس…','Search name or engineer…')}" value="${esc(SF.q)}" oninput="SF.q=this.value;rerenderKeepFocus(this)">
     <select onchange="SF.cat=this.value;render()">${selOpts(cats(),SF.cat,L('كل الفئات','All categories'))}</select>
     <select onchange="SF.region=this.value;render()">${selOpts(regions(),SF.region,L('كل المناطق','All regions'))}</select>
-    <div class="seg">${[['',L('الكل','All')],['none',L('لم يبدأ','Not started')],['part',L('جاري','In progress')],['done',L('مكتمل','Complete')],['alarm',L('بها إنذار','Alarms')]].map(([k,t])=>`<button class="${SF.prog===k?'on':''}" onclick="SF.prog='${k}';render()">${t}</button>`).join('')}</div>
+    <div class="seg">${[['',L('الكل','All')],['none',L('لم يبدأ','Not started')],['part',L('جاري','In progress')],['done',L('مكتمل','Complete')],['alarm',L('بها إنذار','Alarms')],['excl',L('مستبعد','Excluded')]].map(([k,t])=>`<button class="${SF.prog===k?'on':''}" onclick="SF.prog='${k}';render()">${t}</button>`).join('')}</div>
     <span style="flex:1"></span>
     <span class="muted small">${rows.length} ${L('موقع','sites')} · ${tot.n} UPS · PM ${pct(tot.pm,tot.n)}%</span>
     <button class="btn pri" onclick="editSite()" ${can.editSite()?'':'hidden'}>＋ ${L('موقع جديد','New site')}</button>
   </div>
   <div class="tbl"><table><thead><tr>${th('name',L('الموقع','Site'))}${th('category',L('الفئة','Category'))}${th('region',L('المنطقة','Region'))}${th('n','UPS')}${th('pm','PM')}${th('ck','Checklist')}${th('al',L('إنذارات','Alarms'))}${th('last',L('آخر زيارة','Last visit'))}${th('rep',L('تقرير الشبكة','Network report'))}<th>${L('المهندس','Engineer')}</th></tr></thead>
-  <tbody>${rows.map(({s,st,nr})=>`<tr class="click" onclick="location.hash='#/site/${encodeURIComponent(s.id)}'"><td class="wrapc" style="min-width:130px;max-width:230px"><b>${esc(s.name)}</b></td><td><span class="tag">${esc(s.category)}</span></td><td>${esc(s.region)}</td><td class="ltr">${st.n}</td><td>${progBar(st.pmP)}</td><td>${progBar(st.ckP)}</td><td>${st.al?`<span class="badge bad">${st.al}</span>`:'<span class="muted">—</span>'}</td><td>${st.last?fmtDate(st.last):'<span class="muted">—</span>'}</td><td>${repBadge(nr)}</td><td class="wrapc small" style="min-width:90px;max-width:170px">${esc(st.engs.join(', '))||'<span class="muted">—</span>'}</td></tr>`).join('')||`<tr><td colspan="10" class="empty">${L('لا نتائج','No results')}</td></tr>`}</tbody></table></div>`;
+  <tbody>${rows.map(({s,st,nr})=>`<tr class="click" onclick="location.hash='#/site/${encodeURIComponent(s.id)}'"><td class="wrapc" style="min-width:130px;max-width:230px"><b>${esc(s.name)}</b>${s.excluded?` <span class="badge">${L('مستبعد','Excluded')}</span>`:''}</td><td><span class="tag">${esc(s.category)}</span></td><td>${esc(s.region)}</td><td class="ltr">${st.n}</td><td>${progBar(st.pmP)}</td><td>${progBar(st.ckP)}</td><td>${st.al?`<span class="badge bad">${st.al}</span>`:'<span class="muted">—</span>'}</td><td>${st.last?fmtDate(st.last):'<span class="muted">—</span>'}</td><td>${repBadge(nr)}</td><td class="wrapc small" style="min-width:90px;max-width:170px">${esc(st.engs.join(', '))||'<span class="muted">—</span>'}</td></tr>`).join('')||`<tr><td colspan="10" class="empty">${L('لا نتائج','No results')}</td></tr>`}</tbody></table></div>`;
 }
 
 function viewSite(v,id){
@@ -1002,6 +1005,7 @@ function viewSite(v,id){
   v.innerHTML=`<div class="printhead"><h2>${esc(s.name)} — ${L('تقرير صيانة UPS','UPS maintenance report')}</h2><div>${esc(s.category)} · ${esc(s.region)} · ${L('طُبع','Printed')} ${today()}</div></div>
   <div class="head no-print"><div><a href="#/sites" class="small">← ${L('كل المواقع','All sites')}</a><h2>${esc(s.name)}</h2>
     <div class="meta"><span class="tag">${esc(s.category)}</span><span class="badge">${esc(s.region)}</span><span class="small muted ltr">${esc(s.id)}</span></div></div><div class="sp"></div>
+    <button class="btn" onclick="toggleSiteExcl('${sid}')" ${can.editSite()?'':'hidden'}>${s.excluded?'↩ '+L('إدراج في الحساب','Include in counts'):'⏸ '+L('استبعاد من الحساب','Exclude from counts')}</button>
     <button class="btn" onclick="editSite('${sid}')">✎ ${L('تعديل الموقع','Edit site')}</button>
     <button class="btn" onclick="bulkPM('${sid}')">✔ ${L('تسجيل زيارة PM','Log PM visit')}</button>
     <button class="btn" onclick="window.print()">⎙ ${L('طباعة','Print')}</button>
@@ -1013,9 +1017,9 @@ function viewSite(v,id){
   <div class="card no-print" style="margin-top:16px"><h3>⚠ ${L('خطة التصحيح للموقع','Site corrective plan')}<span class="sp"></span><span class="badge ${cps.some(x=>!x.obj.closed)?'bad':'ok'}">${cps.filter(x=>!x.obj.closed).length} ${L('مفتوح','open')}</span>${cps.length>6?`<a class="btn sm ghost" href="#/corrective">${L('عرض الكل','View all')} (${cps.length})</a>`:''}</h3>
     <div class="list">${cps.slice(0,6).map(x=>`<a class="it" href="${x.link}" style="text-decoration:none;color:inherit"><div class="grow"><div class="ell"><b class="ltr">UPS ${esc(x.ups||'—')}</b> · ${esc(x.issue)} <span class="tag">${esc(x.src)}</span></div><div class="small muted ell">${esc(x.action||'—')}</div></div>${x.obj.closed?`<span class="badge ok">${L('مغلق','Closed')}</span>`:`<span class="badge bad">${L('مفتوح','Open')}</span>`}</a>`).join('')||`<div class="empty small" style="padding:14px">${L('لا توجد بنود','No items')}</div>`}</div></div>
   <div class="tbl" style="margin-top:16px"><table><thead><tr><th>#</th><th>${fl('building')}</th><th>${fl('floor')}</th><th>${fl('room')}</th><th>${fl('size')}</th><th>UPS ID</th><th>${fl('backupTime')}</th><th>${fl('powerSource')}</th><th>${fl('loadRatio')}</th><th>${fl('upsStatus')}</th><th>PM Q${curQ()}</th><th>Q1–Q4</th><th>${L('شبكة','Network')}</th><th>${fl('pmEngineer')}</th><th>${fl('remarks')}</th><th class="no-print">${L('تقرير PM','PM report')}</th><th class="no-print"></th></tr></thead>
-  <tbody>${s.assets.map(a=>`<tr><td class="ltr"><b>${esc(a.upsSn)}</b></td><td>${esc(a.building)}</td><td>${esc(a.floor)}</td><td>${esc(a.room)}</td><td class="ltr">${esc(a.size)}</td><td class="ltr small">${esc(a.upsId||a.type||'')}</td><td class="ltr">${esc(a.backupTime)}</td><td class="ltr">${esc(a.powerSource)}</td><td class="ltr">${esc(a.loadRatio)}</td><td>${badgeUps(a)}</td><td>${badgeDone(hasQ(a)?'':a.pmStatus,pmDone(a))}${lastPm(a)?`<div class="small muted ltr">${lastPm(a)}</div>`:''}</td><td>${qDots(a)}</td><td>${badgeDone(a.networkFormStatus)}</td><td>${esc(a.pmEngineer)}${a.itResponsible?`<div class="small muted ltr">☎ ${esc(a.itResponsible)}</div>`:''}</td><td style="white-space:normal;min-width:140px" class="small">${esc(a.remarks)}</td>
+  <tbody>${s.assets.map(a=>`<tr style="${a.excluded||s.excluded?'opacity:.55':''}"><td class="ltr"><b>${esc(a.upsSn)}</b>${a.excluded?` <span class="badge">${L('مستبعد','Excluded')}</span>`:''}</td><td>${esc(a.building)}</td><td>${esc(a.floor)}</td><td>${esc(a.room)}</td><td class="ltr">${esc(a.size)}</td><td class="ltr small">${esc(a.upsId||a.type||'')}</td><td class="ltr">${esc(a.backupTime)}</td><td class="ltr">${esc(a.powerSource)}</td><td class="ltr">${esc(a.loadRatio)}</td><td>${badgeUps(a)}</td><td>${badgeDone(hasQ(a)?'':a.pmStatus,pmDone(a))}${lastPm(a)?`<div class="small muted ltr">${lastPm(a)}</div>`:''}</td><td>${qDots(a)}</td><td>${badgeDone(a.networkFormStatus)}</td><td>${esc(a.pmEngineer)}${a.itResponsible?`<div class="small muted ltr">☎ ${esc(a.itResponsible)}</div>`:''}</td><td style="white-space:normal;min-width:140px" class="small">${esc(a.remarks)}</td>
   <td class="no-print"><a class="btn sm" href="#/pmreport/${encodeURIComponent(a.id)}">${pmRep(a.id)?(pmRep(a.id).status==='Completed'?'✔ ':'✎ '):'＋ '}PM</a> <a class="btn sm" href="#/netunit/${encodeURIComponent(a.id)}">${nuRep(a.id)?(nuRep(a.id).status==='Completed'?'✔ ':'✎ '):'＋ '}${L('شبكة','Net')}</a>${(()=>{const g=rcGroupOf(s,a.id);if(g[0]!==a)return '';const r=rcOf(g);return ` <a class="btn sm" href="#/roomchk/${encodeURIComponent(a.id)}" title="${g.length>1?esc(L('غرفة واحدة لـ UPS ','One room for UPS ')+rcUps(g)):''}">${r?(r.status==='Completed'?'✔ ':'✎ '):'＋ '}${L('الغرفة','Room')}${g.length>1?`<span class="ltr" style="opacity:.7"> ×${g.length}</span>`:''}</a>`})()}</td>
-  <td class="no-print"><button class="btn sm" onclick="editAsset('${sid}','${esc(a.id)}')">✎</button></td></tr>`).join('')||`<tr><td colspan="17" class="empty">${L('لا توجد وحدات','No units')}</td></tr>`}</tbody></table></div>`;
+  <td class="no-print"><button class="btn sm" onclick="toggleAssetExcl('${sid}','${esc(a.id)}')" ${can.addAsset()?'':'hidden'} title="${a.excluded?L('إدراج في الحساب','Include in counts'):L('استبعاد من الحساب','Exclude from counts')}">${a.excluded?'↩':'⏸'}</button> <button class="btn sm" onclick="editAsset('${sid}','${esc(a.id)}')">✎</button></td></tr>`).join('')||`<tr><td colspan="17" class="empty">${L('لا توجد وحدات','No units')}</td></tr>`}</tbody></table></div>`;
 }
 
 function viewUnits(v){
@@ -2085,6 +2089,8 @@ function editAsset(siteId,assetId){
     mutate(()=>{if(a)Object.assign(a,v);else{let i=s.assets.length+1;while(s.assets.some(x=>x.id===`${s.id}-ups-${i}`))i++;s.assets.push(Object.assign({id:`${s.id}-ups-${i}`},Object.fromEntries(FIELDS.map(f=>[f[0],''])),v,{sourceRow:null}))}},L('تم الحفظ','Saved'));closeModal();
   },a&&can.delAsset()?`<button class="btn danger" onclick="delAsset('${esc(s.id)}','${esc(a.id)}')">🗑 ${L('حذف','Delete')}</button>`:'');
 }
+function toggleSiteExcl(id){const s=DB.sites.find(x=>x.id===id);if(!s)return;const was=!!s.excluded;mutate(()=>{s.excluded=!was},was?L('تم إدراج الموقع في الحساب','Site included in counts'):L('تم استبعاد الموقع من الحساب','Site excluded from counts'))}
+function toggleAssetExcl(sid,aid){const s=DB.sites.find(x=>x.id===sid);const a=s&&s.assets.find(x=>x.id===aid);if(!a)return;const was=!!a.excluded;mutate(()=>{a.excluded=!was},was?L('تم إدراج الوحدة في الحساب','Unit included in counts'):L('تم استبعاد الوحدة من الحساب','Unit excluded from counts'))}
 function delAsset(sid,aid){if(!confirm(L('حذف هذه الوحدة؟','Delete this unit?')))return;const s=DB.sites.find(x=>x.id===sid);mutate(()=>{s.assets=s.assets.filter(a=>a.id!==aid);delete DB.pmReports[aid];delete DB.pmHistory[aid];delete DB.netReports[aid]},L('تم الحذف','Deleted'));closeModal()}
 function editSite(id){
   const s=id?DB.sites.find(x=>x.id===id):null;const b=s||{category:SF.cat||'',region:SF.region||''};
@@ -2311,8 +2317,8 @@ async function importMaster(sheets,fileName){
   const nk=x=>n0(x).toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g,'');const oldBy={},oldSite={};
   DB.sites.forEach(s=>{oldSite[nk(s.name)]=s;s.assets.forEach(a=>{oldBy[nk(s.name)+'|'+nk(a.upsSn)]=a})});
   const nd={sites,reports:{},netReports:{},pmReports:{},pmHistory:{},createdAt:DB.createdAt};let moved=0,keptAssets=0;
-  const KEEP=['room','type','upsStatus','checklistStatus','networkFormStatus','pmEngineer','itResponsible','roomChk'];
-  sites.forEach(s=>{const os=oldSite[nk(s.name)];if(os&&DB.reports[os.id]){nd.reports[s.id]=Object.assign({},DB.reports[os.id],{siteId:s.id});moved++}
+  const KEEP=['room','type','upsStatus','checklistStatus','networkFormStatus','pmEngineer','itResponsible','roomChk','excluded'];
+  sites.forEach(s=>{const os=oldSite[nk(s.name)];if(os&&os.excluded)s.excluded=true;if(os&&DB.reports[os.id]){nd.reports[s.id]=Object.assign({},DB.reports[os.id],{siteId:s.id});moved++}
     s.assets.forEach(a=>{const o=oldBy[nk(s.name)+'|'+nk(a.upsSn)];if(!o)return;keptAssets++;
       KEEP.forEach(k=>{if(o[k]!==undefined&&o[k]!==''&&(a[k]===undefined||a[k]===''))a[k]=o[k]});
       if(DB.pmReports[o.id]){nd.pmReports[a.id]=Object.assign({},DB.pmReports[o.id],{assetId:a.id,siteId:s.id});moved++}
@@ -2414,7 +2420,7 @@ async function readXlsx(buf){const get=await unzipReader(buf);const DP=new DOMPa
   const ssx=await get('xl/sharedStrings.xml');const ss=ssx?[...xml(ssx).getElementsByTagName('si')].map(si=>[...si.getElementsByTagName('t')].filter(t=>!t.closest||!t.closest('rPh')).map(t=>t.textContent).join('')):[];
   const out=[];
   for(const sh of [...wb.getElementsByTagName('sheet')]){const rid=sh.getAttribute('r:id')||sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id');let t=rel[rid]||'';
-    const path=t.startsWith('/')?t.slice(1):t.startsWith('xl/')?t:'xl/'+t.replace(/^\.\//,'');const doc=xml(await get(path));const rows=[];let seq=0;
+    const path=t.startsWith('/')?t.slice(1):t.startsWith('xl/')?t:'xl/'+t.replace(/^\.\//,'');const doc=xml(await get(path));const rows=[];let seq=0
     for(const r of [...doc.getElementsByTagName('row')]){const ri=r.getAttribute('r')?+r.getAttribute('r')-1:seq;seq=ri+1;const row=[];let ci=0;
       for(const c of [...r.getElementsByTagName('c')]){const ref=c.getAttribute('r');if(ref)ci=colIdx(ref);const ty=c.getAttribute('t');const ve=c.getElementsByTagName('v')[0];let v;
         if(ty==='s')v=ve?ss[+ve.textContent]:'';else if(ty==='inlineStr')v=[...c.getElementsByTagName('t')].map(x=>x.textContent).join('');else{v=ve?ve.textContent:'';if(ty!=='str'&&ty!=='e'&&v!==''&&!isNaN(v))v=+v}
