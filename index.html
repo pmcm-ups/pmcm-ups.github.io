@@ -28,7 +28,7 @@ if(/^https?:$/.test(location.protocol)){
       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})}).catch(()=>{}));
   }
 }
-const APP_VER='v35';
+const APP_VER='v36';
 </script>
 <style>
 [hidden]{display:none !important}
@@ -761,11 +761,11 @@ function regionsAll(){return uniq((FULL_SITES||DB.sites).map(s=>s.region))}
 function renderInner(){
   document.documentElement.lang=P.lang;document.documentElement.dir=RTL()?'rtl':'ltr';
   applySkin();
-  const r=route();const A=allAssets();const openCP=correctiveItems().filter(x=>!x.obj.closed).length;
-  const overdue=A.filter(({a})=>dueInfo(a).st==='overdue').length;
+  const r=route();const A=allAssets();const AC=A.filter(x=>isCounted(x.s,x.a));const openCP=correctiveItems().filter(x=>!x.obj.closed).length;
+  const overdue=AC.filter(({a})=>dueInfo(a).st==='overdue').length;
   const exC=DB.sites.filter(s=>s.excluded).length+allAssets().filter(x=>!x.s.excluded&&x.a.excluded).length;
   $('#brandSub').textContent='Corrective Operations';
-  const navItem=([k,ar,en])=>{const cnt=k==='sites'?DB.sites.length:k==='units'?A.length:k==='corrective'?openCP:k==='schedule'?overdue:k==='excluded'?exC:'';
+  const navItem=([k,ar,en])=>{const cnt=k==='sites'?DB.sites.length:k==='units'?AC.length:k==='corrective'?openCP:k==='schedule'?overdue:k==='excluded'?exC:'';
     const on=r.name===k||(r.name==='site'&&k==='sites')||(['netreport','roomchk','netunit','pmreport','pmprint','pmold'].includes(r.name)&&k==='reports');
     return `<a href="#/${k}" class="${on?'on':''}">${icon(k)}${L(ar,en)}${cnt?`<span class="cnt ${k==='corrective'||k==='schedule'?'red':''}">${cnt}</span>`:''}</a>`};
   $('#nav').innerHTML=NAV_GROUPS.map(([[ar,en],keys])=>{const items=ROUTES.filter(([k])=>keys.includes(k)&&routeAllowed(k));return items.length?`<div class="grp">${L(ar,en)}</div>`+items.map(navItem).join(''):''}).join('');
@@ -773,7 +773,7 @@ function renderInner(){
   if(CLOUD)$('#foot').innerHTML=cloudFootHtml();else
   $('#foot').innerHTML=(DB.createdAt||DB.updatedAt?`${L('آخر نسخة احتياطية','Last backup')}: <span class="ltr">${lb?esc(lb.slice(0,16).replace('T',' ')):'—'}</span><br>${L('آخر تعديل','Last edit')}: <span class="ltr">${esc((DB.updatedAt||DB.createdAt||'').slice(0,16).replace('T',' '))}</span><br>${L('الحفظ تلقائي في المتصفح','Auto-saved in this browser')}`:L('لا توجد بيانات بعد','No data yet'))+`<div id="afStatus">${afStatusHtml()}</div>`;
   $('#foot').insertAdjacentHTML('beforeend',`<div class="small" style="opacity:.6;margin-top:6px">${L('الإصدار','Version')} <span class="ltr">${APP_VER}</span></div>`);
-  $('#foot').insertAdjacentHTML('afterbegin',todayCardHtml(A));dateChip();
+  $('#foot').insertAdjacentHTML('afterbegin',todayCardHtml(AC));dateChip();
   if(innerWidth<=700&&window._navAt!==r.name){window._navAt=r.name;const on=$('#nav a.on'),side=$('.side');if(on&&side){const a=on.getBoundingClientRect(),b=side.getBoundingClientRect();side.scrollLeft+=(a.left+a.width/2)-(b.left+b.width/2)}}
   $('#gsearch').placeholder=L('بحث سريع عن موقع أو وحدة… ( / )','Quick search site or unit… ( / )');
   $('#undoBtn').textContent='↶ '+L('تراجع','Undo');$('#undoBtn').disabled=!HIST.length;
@@ -1067,7 +1067,7 @@ function viewExcluded(v){
 function viewReports(v){
   $('#title').textContent=L('التقارير','Reports');
   const q=RF.q.toLowerCase();
-  const pmAll=allAssets(),netDone=pmAll.filter(x=>(nuRep(x.a.id)||{}).status==='Completed').length,netDraft=pmAll.filter(x=>(nuRep(x.a.id)||{}).status==='Draft').length;
+  const pmAll=allAssets().filter(x=>isCounted(x.s,x.a)),netDone=pmAll.filter(x=>(nuRep(x.a.id)||{}).status==='Completed').length,netDraft=pmAll.filter(x=>(nuRep(x.a.id)||{}).status==='Draft').length;
   const pmDoneR=pmAll.filter(x=>(pmRep(x.a.id)||{}).status==='Completed').length,pmDraft=pmAll.filter(x=>(pmRep(x.a.id)||{}).status==='Draft').length;
   const stf=r=>!RF.st||(RF.st==='none'?!r:RF.st==='draft'?r&&r.status!=='Completed':r&&r.status==='Completed');
   const rcAll=DB.sites.flatMap(s=>rcGroups(s).map(g=>({s,g,a:g[0]}))),rcDone=rcAll.filter(x=>(rcOf(x.g)||{}).status==='Completed').length,rcDraft=rcAll.filter(x=>{const r=rcOf(x.g);return r&&r.status!=='Completed'}).length;
@@ -2048,7 +2048,7 @@ function issues(){
 }
 function viewData(v){
   $('#title').textContent=L('البيانات والجودة','Data & Quality');
-  const A=allAssets();const iss=DB.sites.length?issues():[];
+  const A=allAssets().filter(x=>isCounted(x.s,x.a));const iss=DB.sites.length?issues():[];
   const counts=RULES.map(r=>({r,c:DB.sites.length?planFix([r.id]).length:0}));
   const nets=DB.sites.filter(s=>netRep(s.id)).length,pms=Object.keys(DB.pmReports).length;
   v.innerHTML=`<div class="grid half">
