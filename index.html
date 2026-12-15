@@ -28,7 +28,7 @@ if(/^https?:$/.test(location.protocol)){
       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})}).catch(()=>{}));
   }
 }
-const APP_VER='v39';
+const APP_VER='v40';
 </script>
 <style>
 [hidden]{display:none !important}
@@ -705,6 +705,7 @@ const isDone=v=>low(v)==='done';
 const pmDone=a=>hasQ(a)?isTrue(a['q'+curQ()+'s']):(isDone(a.pmStatus)||ISO.test(n0(a.pmDate)));
 const isNA=v=>['n/a','na'].includes(low(v));
 function kva(a){const s=n0(a.size).toLowerCase().replace(/o/g,'0');const m=s.match(/[\d.]+/);return m?parseFloat(m[0]):0}
+function activeSites(){return DB.sites.filter(s=>!s.excluded)}
 function allAssets(){const out=[];DB.sites.forEach(s=>s.assets.forEach(a=>out.push({a,s})));return out}
 // a unit counts in progress unless it is excluded by the user (unit or its site)
 function isCounted(s,a){return !a.excluded&&!(s&&s.excluded)}
@@ -770,7 +771,7 @@ function renderInner(){
   const overdue=AC.filter(({a})=>dueInfo(a).st==='overdue').length;
   const exC=DB.sites.filter(s=>s.excluded).length+allAssets().filter(x=>!x.s.excluded&&x.a.excluded).length;
   $('#brandSub').textContent='Corrective Operations';
-  const navItem=([k,ar,en])=>{const cnt=k==='sites'?DB.sites.length:k==='units'?AC.length:k==='corrective'?openCP:k==='schedule'?overdue:k==='excluded'?exC:'';
+  const navItem=([k,ar,en])=>{const cnt=k==='sites'?activeSites().length:k==='units'?AC.length:k==='corrective'?openCP:k==='schedule'?overdue:k==='excluded'?exC:'';
     const on=r.name===k||(r.name==='site'&&k==='sites')||(['netreport','roomchk','netunit','pmreport','pmprint','pmold'].includes(r.name)&&k==='reports');
     return `<a href="#/${k}" class="${on?'on':''}">${icon(k)}${L(ar,en)}${cnt?`<span class="cnt ${k==='corrective'||k==='schedule'?'red':''}">${cnt}</span>`:''}</a>`};
   $('#nav').innerHTML=NAV_GROUPS.map(([[ar,en],keys])=>{const items=ROUTES.filter(([k])=>keys.includes(k)&&routeAllowed(k));return items.length?`<div class="grp">${L(ar,en)}</div>`+items.map(navItem).join(''):''}).join('');
@@ -840,7 +841,7 @@ function dateChip(){let c=$('#dateChip');if(!c){c=document.createElement('span')
 /* region share card on the dashboard */
 const SHARE_C=['var(--g1)','#f5a524','#8e8e99','#4f9cf9','#35c48c','#b583f0'];
 function regionShareHtml(){
-  const m=new Map();DB.sites.forEach(s=>{const k=n0(s.region)||'—';const x=m.get(k)||{n:0,pm:0,sites:0};x.sites++;s.assets.forEach(a=>{x.n++;if(pmDone(a))x.pm++});m.set(k,x)});
+  const m=new Map();activeSites().forEach(s=>{const k=n0(s.region)||'—';const x=m.get(k)||{n:0,pm:0,sites:0};x.sites++;s.assets.forEach(a=>{x.n++;if(pmDone(a))x.pm++});m.set(k,x)});
   const L2=[...m].sort((a,b)=>b[1].n-a[1].n);const tot=L2.reduce((t,[,x])=>t+x.n,0);if(!tot)return '';window._shareKeys=L2.map(x=>x[0]);
   return `<div class="card" style="margin-top:16px"><h3>${L('توزيع وحدات UPS على المناطق','UPS units by region')}<span class="sp"></span><span class="small muted ltr">${tot} UPS</span></h3>
    <div class="share">${L2.map(([,x],i)=>`<i style="flex:${x.n};background:${SHARE_C[i%6]}"></i>`).join('')}</div>
@@ -925,7 +926,7 @@ function viewDashboard(v){
   const A=allAssets().filter(x=>isCounted(x.s,x.a));const n=A.length;   // excluded units are not counted in progress
   const exN=allAssets().filter(x=>(x.a.excluded||x.s.excluded)).length;
   let pm=0,ck=0,al=0,unk=0,kv=0;A.forEach(({a})=>{if(pmDone(a))pm++;if(isDone(a.checklistStatus))ck++;const s=upsState(a);if(s==='alarm')al++;if(s==='unknown')unk++;kv+=kva(a)});
-  const stats=DB.sites.map(s=>({s,st:siteStats(s)}));
+  const stats=activeSites().map(s=>({s,st:siteStats(s)}));
   const complete=stats.filter(x=>x.st.n&&x.st.pm===x.st.n).length,started=stats.filter(x=>x.st.pm>0||x.st.ck>0).length;
   const netDone=A.filter(({a})=>(nuRep(a.id)||{}).status==='Completed').length,netAny=A.filter(({a})=>nuRep(a.id)).length;
   const pmReps=Object.keys(DB.pmReports).filter(k=>findAsset(k)).length;
@@ -934,7 +935,7 @@ function viewDashboard(v){
   const rowbars=(g)=>g.map(([k,x])=>`<div class="rowbar"><div class="n">${esc(k)} <span class="muted small">· ${x.sites} ${L('موقع','sites')}</span></div><div><div class="bar" title="PM"><i class="ok" style="width:${pct(x.pm,x.n)}%"></i></div><div class="bar" style="margin-top:4px;height:5px" title="Checklist"><i style="width:${pct(x.ck,x.n)}%"></i></div></div><div class="p ltr">${x.pm}/${x.n} · ${pct(x.pm,x.n)}%</div></div>`).join('');
   const mon={};A.forEach(({a})=>{new Set([n0(a.pmDate),...QN.map(q=>n0(a['q'+q+'d']))]).forEach(d=>{if(ISO.test(d)){const k=d.slice(0,7);mon[k]=(mon[k]||0)+1}})});
   const mk=Object.keys(mon).sort().slice(-12);const mx=Math.max(1,...mk.map(k=>mon[k]));
-  const em={};DB.sites.forEach(s=>{const st=siteStats(s);st.engs.forEach(e=>{em[e]=em[e]||{sites:0,last:''};em[e].sites++;if(st.last>em[e].last)em[e].last=st.last})});
+  const em={};activeSites().forEach(s=>{const st=siteStats(s);st.engs.forEach(e=>{em[e]=em[e]||{sites:0,last:''};em[e].sites++;if(st.last>em[e].last)em[e].last=st.last})});
   const eng=Object.entries(em).sort((a,b)=>b[1].sites-a[1].sites);const emx=Math.max(1,...eng.map(e=>e[1].sites));
   const alarms=A.filter(({a})=>upsState(a)==='alarm');
   const recent=stats.filter(x=>x.st.last).sort((a,b)=>b.st.last.localeCompare(a.st.last)).slice(0,6);
@@ -950,7 +951,7 @@ function viewDashboard(v){
   <div class="hero"><div style="flex:1;min-width:240px"><p style="margin:0;font-size:15px">${L('نظرة سريعة على الصيانة والبنود المفتوحة','A quick view of maintenance and open items')}</p></div>
     <button class="btn pri sm" onclick="editSite()" ${can.editSite()?'':'hidden'}>＋ ${L('إضافة موقع جديد','Add new site')}</button></div>
   <div class="grid kpis">
-    ${kpi(L('المواقع','Sites'),fmt(DB.sites.length),`${complete} ${L('مكتمل','complete')}`,'acc')}
+    ${kpi(L('المواقع','Sites'),fmt(activeSites().length),`${complete} ${L('مكتمل','complete')}`,'acc')}
     ${kpi(L('وحدات UPS','UPS units'),fmt(n),`${fmt(Math.round(kv))} kVA${exN?` · ${exN} ${L('مستبعدة','excluded')}`:''}`)}
     ${kpi(L('إنجاز PM','PM done'),pct(pm,n)+'%',`${pm} / ${n}${overdueN?` · ${overdueN} ${L('متأخرة','overdue')}`:''}`,overdueN?'warn':'ok')}
     ${kpi(L('بنود مفتوحة','Open items'),cpOpen,`${al} ${L('إنذار UPS','UPS alarms')}`,cpOpen||al?'bad':'')}
@@ -2072,7 +2073,7 @@ function viewData(v){
   v.innerHTML=`<div class="grid half">
    <div class="card"><h3>⛁ ${L('النسخ الاحتياطي والاستيراد','Backup & import')}</h3>
     <p class="muted small" style="line-height:1.8">${L('الملف المُصدَّر بنفس صيغة النظام الأصلي ({ sites, reports, createdAt }) مع إضافة pmReports لتقارير PM. يمكن استيراده مرة أخرى في أي وقت، وكل التعديلات تُحفظ تلقائيًا في هذا المتصفح.','Exports use the original format ({ sites, reports, createdAt }) plus pmReports for PM service reports. Re-import any time; every change auto-saves in this browser.')}</p>
-    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(110px,1fr));margin:14px 0">${kpi(L('المواقع','Sites'),DB.sites.length,'')}${kpi('UPS',A.length,'')}${kpi(L('تقارير شبكة','Network'),nets,'')}${kpi(L('تقارير PM','PM'),pms,'')}</div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(110px,1fr));margin:14px 0">${kpi(L('المواقع','Sites'),activeSites().length,'')}${kpi('UPS',A.length,'')}${kpi(L('تقارير شبكة','Network'),nets,'')}${kpi(L('تقارير PM','PM'),pms,'')}</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">${can.backup()?`<button class="btn pri" onclick="exportBackup()">⤓ ${L('تصدير نسخة احتياطية JSON','Export JSON backup')}</button>`:''}${can.importJSON()?`<button class="btn" onclick="$('#fileIn').click()">⤒ ${L('استيراد ملف','Import file')}</button>`:''}${can.importXls()?`<button class="btn" onclick="$('#xlsIn').click()">⤒ ${L('استيراد مواقع ووحدات من Excel / CSV','Import sites & units from Excel / CSV')}</button>`:''}<button class="btn blue" onclick="exportExcel('all')">⤓ ${L('Master Sheet Excel (نفس الاستايل)','Master Sheet Excel (same style)')}</button><button class="btn" onclick="exportExcel('reports')">⤓ ${L('كل التقارير Excel','All reports Excel')}</button>${can.wipe()?`<button class="btn danger" onclick="wipe()">🗑 ${L('مسح كل البيانات','Clear all data')}</button>`:''}</div>
     ${CLOUD?`<p class="small muted" style="margin-top:10px">${L('البيانات متخزنة في قاعدة البيانات المركزية، وكل تعديل بيتسجل باسم اللي عمله في سجل التعديلات.','Data is stored in the central database; every change is recorded with its author in the audit log.')}</p>`:''}
     <div id="drop" class="drop" style="margin-top:14px;padding:24px">${L('أو اسحب ملف JSON هنا','or drop a JSON file here')}</div>
