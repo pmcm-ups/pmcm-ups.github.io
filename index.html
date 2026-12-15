@@ -28,9 +28,10 @@ if(/^https?:$/.test(location.protocol)){
       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})}).catch(()=>{}));
   }
 }
-const APP_VER='v34';
+const APP_VER='v35';
 </script>
 <style>
+[hidden]{display:none !important}
 :root{
   --bg:#f4f6fa;--panel:#fff;--panel2:#f8fafc;--line:#e3e8ef;--text:#0f1a2a;--muted:#64748b;
   --side:#0d1b2e;--side2:#15263f;--sideText:#c9d6e8;--accent:#0f8b8d;--accent2:#e6f4f4;--form:#8db3e2;
@@ -861,7 +862,7 @@ function unitCard({a,s}){const d=dueInfo(a),c=(DUE_T()[d.st]||['','#8e8e99'])[1]
   return `<div class="xc" style="--c:${c}"><span class="t"><a href="#/site/${encodeURIComponent(s.id)}"><b>${esc(s.name)}</b></a><span class="tag ltr">UPS ${esc(a.upsSn)}</span></span>
    <span class="m">${esc([a.building,a.floor,a.room].filter(n0).join(' · '))||'—'}<br><span class="ltr">${esc([a.size,a.upsId,a.ip].filter(x=>n0(x)&&!isNA(x)).join(' · '))}</span></span>
    <span class="f">${qDots(a)}<span>${badgeUps(a)} ${badgeDone(hasQ(a)?'':a.pmStatus,pmDone(a))}</span></span>
-   <span class="acts"><a class="btn sm" href="#/pmreport/${id}">${mark(pmRep(a.id))}PM</a><a class="btn sm" href="#/netunit/${id}">${mark(nuRep(a.id))}${L('شبكة','Net')}</a><a class="btn sm" href="#/roomchk/${id}">${L('الغرفة','Room')}</a><button type="button" class="btn sm" onclick="editAsset('${esc(s.id)}','${esc(a.id)}')" title="${L('تعديل','Edit')}">✎</button></span></div>`}
+   <span class="acts"><a class="btn sm" href="#/pmreport/${id}">${mark(pmRep(a.id))}PM</a><a class="btn sm" href="#/netunit/${id}">${mark(nuRep(a.id))}${L('شبكة','Net')}</a><a class="btn sm" href="#/roomchk/${id}">${L('الغرفة','Room')}</a>${can.addAsset()?`<button type="button" class="btn sm" onclick="toggleAssetExcl('${esc(s.id)}','${esc(a.id)}')" title="${a.excluded?L('إدراج في الحساب','Include in counts'):L('استبعاد من الحساب','Exclude from counts')}">${a.excluded?'↩':'⏸'}</button><button type="button" class="btn sm" onclick="editAsset('${esc(s.id)}','${esc(a.id)}')" title="${L('تعديل','Edit')}">✎</button>`:''}</span></div>`}
 function repCard(x){const {a,s}=x,rc=RF.tab==='rc',r=repOf(x),done=r&&r.status==='Completed',c=!r?'#8e8e99':done?'#35c48c':'#f5a524';
   const d=r&&r.data?(RF.tab==='pm'?(r.data.header||{}).date:r.data.date):'';
   return `<a class="xc" style="--c:${c}" href="#/${REP_ROUTE[RF.tab]}/${encodeURIComponent(a.id)}"><span class="t"><b>${esc(s.name)}</b><span class="tag ltr">UPS ${esc(rc&&x.g?rcUps(x.g):a.upsSn)}</span></span>
@@ -875,7 +876,7 @@ function siteUnitCard({a,s}){const d=dueInfo(a),c=(DUE_T()[d.st]||['','#8e8e99']
    <span class="m">${esc(place)||'—'}<br><span class="ltr">${esc(tech)}</span>${read?'<br>'+read:''}${n0(a.remarks)?'<br>✎ '+esc(a.remarks):''}</span>
    <span class="f">${qDots(a)}<span>${badgeUps(a)} ${badgeDone(hasQ(a)?'':a.pmStatus,pmDone(a))}</span></span>
    <span class="f"><span class="small muted ltr">${esc(lastPm(a)||'')}</span><span class="small muted">${esc(a.pmEngineer)}</span></span>
-   <span class="acts"><a class="btn sm" href="#/pmreport/${id}">${mark(pmRep(a.id))}PM</a><a class="btn sm" href="#/netunit/${id}">${mark(nuRep(a.id))}${L('شبكة','Net')}</a><a class="btn sm" href="#/roomchk/${id}">${mark(rcOf(rcGroupOf(s,a.id)))}${L('الغرفة','Room')}</a><button type="button" class="btn sm" onclick="editAsset('${esc(s.id)}','${esc(a.id)}')" title="${L('تعديل','Edit')}">✎</button></span></div>`}
+   <span class="acts"><a class="btn sm" href="#/pmreport/${id}">${mark(pmRep(a.id))}PM</a><a class="btn sm" href="#/netunit/${id}">${mark(nuRep(a.id))}${L('شبكة','Net')}</a><a class="btn sm" href="#/roomchk/${id}">${mark(rcOf(rcGroupOf(s,a.id)))}${L('الغرفة','Room')}</a>${can.addAsset()?`<button type="button" class="btn sm" onclick="toggleAssetExcl('${esc(s.id)}','${esc(a.id)}')" title="${a.excluded?L('إدراج في الحساب','Include in counts'):L('استبعاد من الحساب','Exclude from counts')}">${a.excluded?'↩':'⏸'}</button><button type="button" class="btn sm" onclick="editAsset('${esc(s.id)}','${esc(a.id)}')" title="${L('تعديل','Edit')}">✎</button>`:''}</span></div>`}
 /* grouping definitions: [key, label, columns(rows) -> [[title,color,rows]]] */
 function byField(rows,get){const m=new Map();rows.forEach(r=>{const k=n0(get(r))||'—';(m.get(k)||m.set(k,[]).get(k)).push(r)});return [...m].sort((a,b)=>b[1].length-a[1].length).map(([k,v],i)=>[k,SHARE_C[i%6],v])}
 const fixed=(rows,get,defs)=>defs.map(([k,t,c])=>[t,c,rows.filter(r=>get(r)===k)]);
@@ -1009,7 +1010,7 @@ function viewSite(v,id){
   <div class="head no-print"><div><a href="#/sites" class="small">← ${L('كل المواقع','All sites')}</a><h2>${esc(s.name)}</h2>
     <div class="meta"><span class="tag">${esc(s.category)}</span><span class="badge">${esc(s.region)}</span><span class="small muted ltr">${esc(s.id)}</span></div></div><div class="sp"></div>
     <button class="btn" onclick="toggleSiteExcl('${sid}')" ${can.editSite()?'':'hidden'}>${s.excluded?'↩ '+L('إدراج في الحساب','Include in counts'):'⏸ '+L('استبعاد من الحساب','Exclude from counts')}</button>
-    <button class="btn" onclick="editSite('${sid}')">✎ ${L('تعديل الموقع','Edit site')}</button>
+    <button class="btn" onclick="editSite('${sid}')" ${can.editSite()?'':'hidden'}>✎ ${L('تعديل الموقع','Edit site')}</button>
     <button class="btn" onclick="bulkPM('${sid}')">✔ ${L('تسجيل زيارة PM','Log PM visit')}</button>
     <button class="btn" onclick="window.print()">⎙ ${L('طباعة','Print')}</button>
     ${s.assets.some(a=>pmRep(a.id))?`<a class="btn" href="#/pmprint/${hid}">⎙ ${L('طباعة كل تقارير PM','Print all PM reports')}</a>`:''}
@@ -1022,20 +1023,21 @@ function viewSite(v,id){
   <div class="tbl" style="margin-top:16px"><table><thead><tr><th>#</th><th>${fl('building')}</th><th>${fl('floor')}</th><th>${fl('room')}</th><th>${fl('size')}</th><th>UPS ID</th><th>${fl('backupTime')}</th><th>${fl('powerSource')}</th><th>${fl('loadRatio')}</th><th>${fl('upsStatus')}</th><th>PM Q${curQ()}</th><th>Q1–Q4</th><th>${L('شبكة','Network')}</th><th>${fl('pmEngineer')}</th><th>${fl('remarks')}</th><th class="no-print">${L('تقرير PM','PM report')}</th><th class="no-print"></th></tr></thead>
   <tbody>${s.assets.map(a=>`<tr style="${a.excluded||s.excluded?'opacity:.55':''}"><td class="ltr"><b>${esc(a.upsSn)}</b>${a.excluded?` <span class="badge">${L('مستبعد','Excluded')}</span>`:''}</td><td>${esc(a.building)}</td><td>${esc(a.floor)}</td><td>${esc(a.room)}</td><td class="ltr">${esc(a.size)}</td><td class="ltr small">${esc(a.upsId||a.type||'')}</td><td class="ltr">${esc(a.backupTime)}</td><td class="ltr">${esc(a.powerSource)}</td><td class="ltr">${esc(a.loadRatio)}</td><td>${badgeUps(a)}</td><td>${badgeDone(hasQ(a)?'':a.pmStatus,pmDone(a))}${lastPm(a)?`<div class="small muted ltr">${lastPm(a)}</div>`:''}</td><td>${qDots(a)}</td><td>${badgeDone(a.networkFormStatus)}</td><td>${esc(a.pmEngineer)}${a.itResponsible?`<div class="small muted ltr">☎ ${esc(a.itResponsible)}</div>`:''}</td><td style="white-space:normal;min-width:140px" class="small">${esc(a.remarks)}</td>
   <td class="no-print"><a class="btn sm" href="#/pmreport/${encodeURIComponent(a.id)}">${pmRep(a.id)?(pmRep(a.id).status==='Completed'?'✔ ':'✎ '):'＋ '}PM</a> <a class="btn sm" href="#/netunit/${encodeURIComponent(a.id)}">${nuRep(a.id)?(nuRep(a.id).status==='Completed'?'✔ ':'✎ '):'＋ '}${L('شبكة','Net')}</a>${(()=>{const g=rcGroupOf(s,a.id);if(g[0]!==a)return '';const r=rcOf(g);return ` <a class="btn sm" href="#/roomchk/${encodeURIComponent(a.id)}" title="${g.length>1?esc(L('غرفة واحدة لـ UPS ','One room for UPS ')+rcUps(g)):''}">${r?(r.status==='Completed'?'✔ ':'✎ '):'＋ '}${L('الغرفة','Room')}${g.length>1?`<span class="ltr" style="opacity:.7"> ×${g.length}</span>`:''}</a>`})()}</td>
-  <td class="no-print"><button class="btn sm" onclick="toggleAssetExcl('${sid}','${esc(a.id)}')" ${can.addAsset()?'':'hidden'} title="${a.excluded?L('إدراج في الحساب','Include in counts'):L('استبعاد من الحساب','Exclude from counts')}">${a.excluded?'↩':'⏸'}</button> <button class="btn sm" onclick="editAsset('${sid}','${esc(a.id)}')">✎</button></td></tr>`).join('')||`<tr><td colspan="17" class="empty">${L('لا توجد وحدات','No units')}</td></tr>`}</tbody></table></div>`;
+  <td class="no-print"><button class="btn sm" onclick="toggleAssetExcl('${sid}','${esc(a.id)}')" ${can.addAsset()?'':'hidden'} title="${a.excluded?L('إدراج في الحساب','Include in counts'):L('استبعاد من الحساب','Exclude from counts')}">${a.excluded?'↩':'⏸'}</button> <button class="btn sm" onclick="editAsset('${sid}','${esc(a.id)}')" ${can.addAsset()?'':'hidden'}>✎</button></td></tr>`).join('')||`<tr><td colspan="17" class="empty">${L('لا توجد وحدات','No units')}</td></tr>`}</tbody></table></div>`;
 }
 
 function viewExcluded(v){
   $('#title').textContent=L('المستبعد من الحساب','Excluded from counts');
   const exS=DB.sites.filter(s=>s.excluded);
   const exA=allAssets().filter(x=>!x.s.excluded&&x.a.excluded);
-  v.innerHTML=`<div class="filters"><span class="muted small">${L('العناصر دي مش بتتحسب في التقدم ومش ظاهرة في القوايم. ارجعها بزرار ↩.','These items are not counted in progress and are hidden from the lists. Restore them with ↩.')}</span><span style="flex:1"></span><span class="muted small">${exS.length+exA.length} ${L('عنصر','items')}</span></div>
+  const bySite=new Map();exA.forEach(({a,s})=>{if(!bySite.has(s.id))bySite.set(s.id,{s,list:[]});bySite.get(s.id).list.push(a)});
+  const unitsHtml=[...bySite.values()].map(g=>`<div class="it" style="background:var(--line-soft,transparent)"><div class="grow"><div class="ell"><a href="#/site/${encodeURIComponent(g.s.id)}"><b>${esc(g.s.name)}</b></a> <span class="tag">${esc(g.s.category)}</span></div><div class="small muted">${g.list.length} UPS · ${esc(g.s.region)}</div></div></div>`+g.list.map(a=>`<div class="it" style="padding-inline-start:28px"><div class="grow"><div class="ell">UPS <span class="ltr">${esc(a.upsSn)}</span></div><div class="small muted ell">${esc(a.building)} · ${esc(a.room)}</div></div><button class="btn sm" onclick="toggleAssetExcl('${esc(g.s.id)}','${esc(a.id)}')" ${can.addAsset()?'':'hidden'}>↩ ${L('إرجاع','Restore')}</button></div>`).join('')).join('');
+  v.innerHTML=`<div class="filters"><span class="muted small">${L('العناصر دي مش بتتحسب في التقدم ومش ظاهرة في القوايم. ارجعها بزرار ↩ (للأدمن فقط).','These items are not counted in progress and are hidden from the lists. Restore with ↩ (admins only).')}</span><span style="flex:1"></span><span class="muted small">${exS.length+exA.length} ${L('عنصر','items')}</span></div>
   <div class="card"><h3>${L('مواقع مستبعدة','Excluded sites')} <span class="small muted">${exS.length}</span></h3>
    <div class="list">${exS.map(s=>`<div class="it"><div class="grow"><div class="ell"><b>${esc(s.name)}</b> <span class="tag">${esc(s.category)}</span></div><div class="small muted ell">${esc(s.region)} · ${s.assets.length} UPS</div></div><button class="btn sm" onclick="toggleSiteExcl('${esc(s.id)}')" ${can.editSite()?'':'hidden'}>↩ ${L('إرجاع','Restore')}</button></div>`).join('')||`<div class="empty small" style="padding:14px">${L('لا توجد مواقع مستبعدة','No excluded sites')}</div>`}</div></div>
-  <div class="card" style="margin-top:16px"><h3>${L('وحدات مستبعدة','Excluded units')} <span class="small muted">${exA.length}</span></h3>
-   <div class="list">${exA.map(({a,s})=>`<div class="it"><div class="grow"><div class="ell"><a href="#/site/${encodeURIComponent(s.id)}"><b>${esc(s.name)}</b></a> · UPS <span class="ltr">${esc(a.upsSn)}</span></div><div class="small muted ell">${esc(a.building)} · ${esc(a.room)}</div></div><button class="btn sm" onclick="toggleAssetExcl('${esc(s.id)}','${esc(a.id)}')" ${can.addAsset()?'':'hidden'}>↩ ${L('إرجاع','Restore')}</button></div>`).join('')||`<div class="empty small" style="padding:14px">${L('لا توجد وحدات مستبعدة','No excluded units')}</div>`}</div></div>`;
-}
-function viewUnits(v){
+  <div class="card" style="margin-top:16px"><h3>${L('وحدات مستبعدة (جوه مواقعها)','Excluded units (grouped by site)')} <span class="small muted">${exA.length}</span></h3>
+   <div class="list">${unitsHtml||`<div class="empty small" style="padding:14px">${L('لا توجد وحدات مستبعدة','No excluded units')}</div>`}</div></div>`;
+}function viewUnits(v){
   $('#title').textContent=L('وحدات UPS','UPS Units');
   const q=UF.q.toLowerCase();
   let rows=allAssets().filter(({a,s})=>!a.excluded&&!s.excluded&&(!UF.cat||s.category===UF.cat)&&(!UF.region||s.region===UF.region)&&(!UF.eng||n0(a.pmEngineer)===UF.eng)
@@ -1057,7 +1059,7 @@ function viewUnits(v){
    <span style="flex:1"></span><span class="muted small">${rows.length} ${L('وحدة','units')}</span>
    <button class="btn" onclick="exportExcel('units')">⤓ Excel</button></div>
   <div class="tbl"><table><thead><tr>${th('site',L('الموقع','Site'))}${th('region',L('المنطقة','Region'))}${th('','#')}${th('building',fl('building'))}${th('',fl('floor')+' / '+fl('room'))}${th('size',fl('size'))}${th('','UPS ID')}${th('status',fl('upsStatus'))}${th('pm','PM Q'+curQ())}${th('','Q1–Q4')}${th('date',fl('pmDate'))}${th('eng',fl('pmEngineer'))}${th('',L('تقرير PM','PM report'))}<th></th></tr></thead>
-  <tbody>${page.map(({a,s})=>`<tr><td class="wrapc" style="min-width:130px;max-width:230px"><a href="#/site/${encodeURIComponent(s.id)}"><b>${esc(s.name)}</b></a> <span class="tag">${esc(s.category)}</span></td><td>${esc(s.region)}</td><td class="ltr">${esc(a.upsSn)}</td><td class="wrapc" style="max-width:170px">${esc(a.building)}</td><td class="small wrapc" style="max-width:130px">${esc(a.floor)} · ${esc(a.room)}</td><td class="ltr">${esc(a.size)}</td><td class="ltr small">${esc(a.upsId||a.type||'')}</td><td>${badgeUps(a)}</td><td>${badgeDone(hasQ(a)?'':a.pmStatus,pmDone(a))}</td><td>${qDots(a)}</td><td class="ltr small">${esc(lastPm(a))}</td><td>${esc(a.pmEngineer)}</td><td><a href="#/pmreport/${encodeURIComponent(a.id)}">${repBadge(pmRep(a.id))}</a></td><td><button class="btn sm" onclick="editAsset('${esc(s.id)}','${esc(a.id)}')">✎</button></td></tr>`).join('')||`<tr><td colspan="14" class="empty">${L('لا نتائج','No results')}</td></tr>`}</tbody></table></div>
+  <tbody>${page.map(({a,s})=>`<tr><td class="wrapc" style="min-width:130px;max-width:230px"><a href="#/site/${encodeURIComponent(s.id)}"><b>${esc(s.name)}</b></a> <span class="tag">${esc(s.category)}</span></td><td>${esc(s.region)}</td><td class="ltr">${esc(a.upsSn)}</td><td class="wrapc" style="max-width:170px">${esc(a.building)}</td><td class="small wrapc" style="max-width:130px">${esc(a.floor)} · ${esc(a.room)}</td><td class="ltr">${esc(a.size)}</td><td class="ltr small">${esc(a.upsId||a.type||'')}</td><td>${badgeUps(a)}</td><td>${badgeDone(hasQ(a)?'':a.pmStatus,pmDone(a))}</td><td>${qDots(a)}</td><td class="ltr small">${esc(lastPm(a))}</td><td>${esc(a.pmEngineer)}</td><td><a href="#/pmreport/${encodeURIComponent(a.id)}">${repBadge(pmRep(a.id))}</a></td><td>${can.addAsset()?`<button class="btn sm" onclick="toggleAssetExcl('${esc(s.id)}','${esc(a.id)}')" title="${a.excluded?L('إدراج في الحساب','Include in counts'):L('استبعاد من الحساب','Exclude from counts')}">${a.excluded?'↩':'⏸'}</button> <button class="btn sm" onclick="editAsset('${esc(s.id)}','${esc(a.id)}')">✎</button>`:''}</td></tr>`).join('')||`<tr><td colspan="14" class="empty">${L('لا نتائج','No results')}</td></tr>`}</tbody></table></div>
   <div class="pager"><button class="btn sm" ${UF.page<=1?'disabled':''} onclick="UF.page--;render()">‹</button><span class="small muted">${UF.page} / ${pages}</span><button class="btn sm" ${UF.page>=pages?'disabled':''} onclick="UF.page++;render()">›</button></div>`;
 }
 
@@ -2067,7 +2069,7 @@ function viewData(v){
     <div style="margin-top:14px;display:flex;gap:8px"><button class="btn pri" onclick="applyFix()" ${counts.some(x=>x.c)&&can.cleanup()?'':'disabled'}>${L('تطبيق التنظيف','Apply cleanup')}</button><span class="small muted" style="align-self:center">${L('يمكن التراجع عنه','Can be undone')}</span></div></div>
   </div>
   <div class="card" style="margin-top:16px"><h3>🔍 ${L('ملاحظات تحتاج مراجعة يدوية','Needs manual review')}<span class="sp"></span><span class="badge ${iss.length?'warn':'ok'}">${iss.length}</span></h3>
-   <div class="list">${iss.slice(0,200).map(x=>`<div class="it"><div class="grow"><div class="ell"><a href="#/site/${encodeURIComponent(x.s.id)}">${esc(x.s.name)}</a>${x.a?` · UPS ${esc(x.a.upsSn)} <span class="small muted">${esc(x.a.building)}</span>`:''}</div><div class="small muted">${esc(x.msg)}</div></div>${x.a?`<button class="btn sm" onclick="editAsset('${esc(x.s.id)}','${esc(x.a.id)}')">✎ ${L('تصحيح','Fix')}</button>`:''}</div>`).join('')||`<div class="empty small">${L('لا توجد ملاحظات 👍','Nothing to review 👍')}</div>`}</div></div>`;
+   <div class="list">${iss.slice(0,200).map(x=>`<div class="it"><div class="grow"><div class="ell"><a href="#/site/${encodeURIComponent(x.s.id)}">${esc(x.s.name)}</a>${x.a?` · UPS ${esc(x.a.upsSn)} <span class="small muted">${esc(x.a.building)}</span>`:''}</div><div class="small muted">${esc(x.msg)}</div></div>${x.a?`<button class="btn sm" onclick="editAsset('${esc(x.s.id)}','${esc(x.a.id)}')" ${can.addAsset()?'':'hidden'}>✎ ${L('تصحيح','Fix')}</button>`:''}</div>`).join('')||`<div class="empty small">${L('لا توجد ملاحظات 👍','Nothing to review 👍')}</div>`}</div></div>`;
   bindDrop($('#drop'));
 }
 function applyFix(){const ids=[...document.querySelectorAll('.fixchk:checked')].map(x=>x.value);const ch=planFix(ids);if(!ch.length)return;
@@ -2559,8 +2561,8 @@ const T_ORDER=['sites','assets','net_reports','pm_reports','pm_history','net_uni
 const PK={sites:'id',assets:'id',net_reports:'site_id',pm_reports:'asset_id',pm_history:'id',net_unit_reports:'asset_id'};
 const role=()=>CLOUD?((ME&&ME.active&&ME.role)||'none'):'admin';
 const isLead=()=>['leader','admin'].includes(role());
-const can={editSite:isLead,delSite:()=>role()==='admin',addAsset:isLead,delAsset:isLead,delReport:isLead,importJSON:()=>role()==='admin',importXls:isLead,
-  cleanup:isLead,wipe:()=>!CLOUD,backup:()=>role()==='admin',users:()=>CLOUD&&role()==='admin',audit:()=>CLOUD&&isLead()};
+const can={editSite:()=>role()==='admin',delSite:()=>role()==='admin',addAsset:()=>role()==='admin',delAsset:()=>role()==='admin',delReport:()=>role()==='admin',importJSON:()=>role()==='admin',importXls:()=>role()==='admin',
+  cleanup:()=>role()==='admin',wipe:()=>!CLOUD,backup:()=>role()==='admin',users:()=>CLOUD&&role()==='admin',audit:()=>CLOUD&&isLead()};
 const ROLE_T={technician:['فني','Technician'],leader:['قائد فريق','Team Leader'],admin:['مدير النظام','Admin'],none:['بدون صلاحية','No access']};
 const roleName=r=>L(...(ROLE_T[r]||ROLE_T.none));
 function routeAllowed(k){if(k==='users')return can.users();if(k==='audit')return can.audit();return true}
