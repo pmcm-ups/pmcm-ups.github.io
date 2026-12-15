@@ -28,10 +28,13 @@ if(/^https?:$/.test(location.protocol)){
       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})}).catch(()=>{}));
   }
 }
-const APP_VER='v36';
+const APP_VER='v37';
 </script>
 <style>
 [hidden]{display:none !important}
+/* top bar: removed controls (kept in code, hidden) and smaller backup/export buttons */
+#regionSel,#gsearch,#undoBtn,#langSel,.datechip{display:none !important}
+#xlsBtn,#exportBtn{padding:6px 10px !important;font-size:12px !important}
 :root{
   --bg:#f4f6fa;--panel:#fff;--panel2:#f8fafc;--line:#e3e8ef;--text:#0f1a2a;--muted:#64748b;
   --side:#0d1b2e;--side2:#15263f;--sideText:#c9d6e8;--accent:#0f8b8d;--accent2:#e6f4f4;--form:#8db3e2;
@@ -942,7 +945,7 @@ function viewDashboard(v){
   const overdueN=A.filter(({a})=>dueInfo(a).st==='overdue').length;
   v.innerHTML=`
   <div class="hero"><div style="flex:1;min-width:240px"><p style="margin:0;font-size:15px">${L('نظرة سريعة على الصيانة والبنود المفتوحة','A quick view of maintenance and open items')}</p></div>
-    <button class="btn pri" style="padding:11px 18px" onclick="editSite()" ${can.editSite()?'':'hidden'}>＋ ${L('إضافة موقع جديد','Add new site')}</button></div>
+    <button class="btn pri sm" onclick="editSite()" ${can.editSite()?'':'hidden'}>＋ ${L('إضافة موقع جديد','Add new site')}</button></div>
   <div class="grid kpis">
     ${kpi(L('المواقع','Sites'),fmt(DB.sites.length),`${complete} ${L('مكتمل','complete')}`,'acc')}
     ${kpi(L('وحدات UPS','UPS units'),fmt(n),`${fmt(Math.round(kv))} kVA${exN?` · ${exN} ${L('مستبعدة','excluded')}`:''}`)}
@@ -994,7 +997,7 @@ function viewSites(v){
     <div class="seg">${[['',L('الكل','All')],['none',L('لم يبدأ','Not started')],['part',L('جاري','In progress')],['done',L('مكتمل','Complete')],['alarm',L('بها إنذار','Alarms')]].map(([k,t])=>`<button class="${SF.prog===k?'on':''}" onclick="SF.prog='${k}';render()">${t}</button>`).join('')}</div>
     <span style="flex:1"></span>
     <span class="muted small">${rows.length} ${L('موقع','sites')} · ${tot.n} UPS · PM ${pct(tot.pm,tot.n)}%</span>
-    <button class="btn pri" onclick="editSite()" ${can.editSite()?'':'hidden'}>＋ ${L('موقع جديد','New site')}</button>
+    <button class="btn pri sm" onclick="editSite()" ${can.editSite()?'':'hidden'}>＋ ${L('موقع جديد','New site')}</button>
   </div>
   <div class="tbl"><table><thead><tr>${th('name',L('الموقع','Site'))}${th('category',L('الفئة','Category'))}${th('region',L('المنطقة','Region'))}${th('n','UPS')}${th('pm','PM')}${th('ck','Checklist')}${th('al',L('إنذارات','Alarms'))}${th('last',L('آخر زيارة','Last visit'))}${th('rep',L('تقرير الشبكة','Network report'))}<th>${L('المهندس','Engineer')}</th></tr></thead>
   <tbody>${rows.map(({s,st,nr})=>`<tr class="click" onclick="location.hash='#/site/${encodeURIComponent(s.id)}'"><td class="wrapc" style="min-width:130px;max-width:230px"><b>${esc(s.name)}</b>${s.excluded?` <span class="badge">${L('مستبعد','Excluded')}</span>`:''}</td><td><span class="tag">${esc(s.category)}</span></td><td>${esc(s.region)}</td><td class="ltr">${st.n}</td><td>${progBar(st.pmP)}</td><td>${progBar(st.ckP)}</td><td>${st.al?`<span class="badge bad">${st.al}</span>`:'<span class="muted">—</span>'}</td><td>${st.last?fmtDate(st.last):'<span class="muted">—</span>'}</td><td>${repBadge(nr)}</td><td class="wrapc small" style="min-width:90px;max-width:170px">${esc(st.engs.join(', '))||'<span class="muted">—</span>'}</td></tr>`).join('')||`<tr><td colspan="10" class="empty">${L('لا نتائج','No results')}</td></tr>`}</tbody></table></div>`;
