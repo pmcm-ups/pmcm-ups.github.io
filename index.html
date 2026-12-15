@@ -28,7 +28,7 @@ if(/^https?:$/.test(location.protocol)){
       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})}).catch(()=>{}));
   }
 }
-const APP_VER='v38';
+const APP_VER='v39';
 </script>
 <style>
 [hidden]{display:none !important}
@@ -1033,7 +1033,8 @@ function viewSite(v,id){
   <td class="no-print"><button class="btn sm" onclick="toggleAssetExcl('${sid}','${esc(a.id)}')" ${can.addAsset()?'':'hidden'} title="${a.excluded?L('إدراج في الحساب','Include in counts'):L('استبعاد من الحساب','Exclude from counts')}">${a.excluded?'↩':'⏸'}</button> <button class="btn sm" onclick="editAsset('${sid}','${esc(a.id)}')" ${can.addAsset()?'':'hidden'}>✎</button></td></tr>`).join('')||`<tr><td colspan="17" class="empty">${L('لا توجد وحدات','No units')}</td></tr>`}</tbody></table></div>`;
 }
 
-const EF={q:'',cat:'',region:'',eng:''};
+const EF={q:'',cat:'',region:'',eng:'',open:new Set()};
+function toggleExOpen(id){EF.open.has(id)?EF.open.delete(id):EF.open.add(id);render()}
 function viewExcluded(v){
   $('#title').textContent=L('المستبعد من الحساب','Excluded from counts');
   const q=EF.q.toLowerCase();
@@ -1042,7 +1043,7 @@ function viewExcluded(v){
   const exS=DB.sites.filter(s=>s.excluded&&okS(s));
   const exA=allAssets().filter(x=>!x.s.excluded&&x.a.excluded&&okA(x));
   const bySite=new Map();exA.forEach(({a,s})=>{if(!bySite.has(s.id))bySite.set(s.id,{s,list:[]});bySite.get(s.id).list.push(a)});
-  const unitsHtml=[...bySite.values()].map(g=>`<div class="it" style="background:var(--line-soft,transparent)"><div class="grow"><div class="ell"><a href="#/site/${encodeURIComponent(g.s.id)}"><b>${esc(g.s.name)}</b></a> <span class="tag">${esc(g.s.category)}</span></div><div class="small muted">${g.list.length} UPS · ${esc(g.s.region)}</div></div></div>`+g.list.map(a=>`<div class="it" style="padding-inline-start:28px"><div class="grow"><div class="ell">UPS <span class="ltr">${esc(a.upsSn)}</span></div><div class="small muted ell">${esc(a.building)} · ${esc(a.room)}</div></div><button class="btn sm" onclick="toggleAssetExcl('${esc(g.s.id)}','${esc(a.id)}')" ${can.addAsset()?'':'hidden'}>↩ ${L('إرجاع','Restore')}</button></div>`).join('')).join('');
+  const siteRowsHtml=[...bySite.values()].map(g=>{const op=EF.open.has(g.s.id);return `<div class="it" style="cursor:pointer" onclick="toggleExOpen('${esc(g.s.id)}')"><div class="grow"><div class="ell"><b>${op?'▾':'▸'} ${esc(g.s.name)}</b> <span class="tag">${esc(g.s.category)}</span></div><div class="small muted">${g.list.length} UPS · ${esc(g.s.region)}</div></div><span class="small muted">${L('اضغط لعرض الوحدات','Click to show units')}</span></div>`+(op?g.list.map(a=>`<div class="it" style="padding-inline-start:28px"><div class="grow"><div class="ell">UPS <span class="ltr">${esc(a.upsSn)}</span></div><div class="small muted ell">${esc(a.building)} · ${esc(a.room)}</div></div><button class="btn sm" onclick="toggleAssetExcl('${esc(g.s.id)}','${esc(a.id)}')" ${can.addAsset()?'':'hidden'}>↩ ${L('إرجاع','Restore')}</button></div>`).join(''):'')}).join('');
   v.innerHTML=`<div class="filters">
     <input type="search" placeholder="${L('بحث في كل الحقول…','Search all fields…')}" value="${esc(EF.q)}" oninput="EF.q=this.value;rerenderKeepFocus(this)">
     <select onchange="EF.cat=this.value;render()">${selOpts(cats(),EF.cat,L('كل الفئات','All categories'))}</select>
@@ -1053,7 +1054,7 @@ function viewExcluded(v){
   <div class="card"><h3>${L('مواقع مستبعدة','Excluded sites')} <span class="small muted">${exS.length}</span></h3>
    <div class="list">${exS.map(s=>`<div class="it"><div class="grow"><div class="ell"><b>${esc(s.name)}</b> <span class="tag">${esc(s.category)}</span></div><div class="small muted ell">${esc(s.region)} · ${s.assets.length} UPS</div></div><button class="btn sm" onclick="toggleSiteExcl('${esc(s.id)}')" ${can.editSite()?'':'hidden'}>↩ ${L('إرجاع','Restore')}</button></div>`).join('')||`<div class="empty small" style="padding:14px">${L('لا توجد مواقع مستبعدة','No excluded sites')}</div>`}</div></div>
   <div class="card" style="margin-top:16px"><h3>${L('وحدات مستبعدة (جوه مواقعها)','Excluded units (grouped by site)')} <span class="small muted">${exA.length}</span></h3>
-   <div class="list">${unitsHtml||`<div class="empty small" style="padding:14px">${L('لا توجد وحدات مستبعدة','No excluded units')}</div>`}</div></div>`;
+   <div class="list">${siteRowsHtml||`<div class="empty small" style="padding:14px">${L('لا توجد وحدات مستبعدة','No excluded units')}</div>`}</div></div>`;
 }function viewUnits(v){
   $('#title').textContent=L('وحدات UPS','UPS Units');
   const q=UF.q.toLowerCase();
@@ -1073,7 +1074,7 @@ function viewExcluded(v){
    <select onchange="UF.eng=this.value;UF.page=1;render()">${selOpts(engineers(),UF.eng,L('كل المهندسين','All engineers'))}</select>
    <div class="seg">${[['',L('كل الحالات','Any status')],['ok',L('سليم','OK')],['alarm',L('إنذار','Alarm')],['unknown',L('غير مسجل','Unknown')]].map(([k,t])=>`<button class="${UF.status===k?'on':''}" onclick="UF.status='${k}';UF.page=1;render()">${t}</button>`).join('')}</div>
    <div class="seg">${[['','PM: '+L('الكل','All')],['done',L('تم','Done')],['pending',L('معلّق','Pending')]].map(([k,t])=>`<button class="${UF.pm===k?'on':''}" onclick="UF.pm='${k}';UF.page=1;render()">${t}</button>`).join('')}</div>
-   <span style="flex:1"></span><span class="muted small">${rows.length} ${L('وحدة','units')}</span>
+   <span style="flex:1"></span><span class="muted small">${rows.length} ${L('وحدة','units')}</span>${can.addAsset()?`<button class="btn sm" onclick="bulkExclUnits('110')">⏸ ${L('استبعاد كل 110V','Exclude all 110V')}</button><button class="btn sm" onclick="bulkExclUnits('space')">⏸ ${L('استبعاد بدون مساحة','Exclude no-space')}</button>`:''}
    <button class="btn" onclick="exportExcel('units')">⤓ Excel</button></div>
   <div class="tbl"><table><thead><tr>${th('site',L('الموقع','Site'))}${th('region',L('المنطقة','Region'))}${th('','#')}${th('building',fl('building'))}${th('',fl('floor')+' / '+fl('room'))}${th('size',fl('size'))}${th('','UPS ID')}${th('status',fl('upsStatus'))}${th('pm','PM Q'+curQ())}${th('','Q1–Q4')}${th('date',fl('pmDate'))}${th('eng',fl('pmEngineer'))}${th('',L('تقرير PM','PM report'))}<th></th></tr></thead>
   <tbody>${page.map(({a,s})=>`<tr><td class="wrapc" style="min-width:130px;max-width:230px"><a href="#/site/${encodeURIComponent(s.id)}"><b>${esc(s.name)}</b></a> <span class="tag">${esc(s.category)}</span></td><td>${esc(s.region)}</td><td class="ltr">${esc(a.upsSn)}</td><td class="wrapc" style="max-width:170px">${esc(a.building)}</td><td class="small wrapc" style="max-width:130px">${esc(a.floor)} · ${esc(a.room)}</td><td class="ltr">${esc(a.size)}</td><td class="ltr small">${esc(a.upsId||a.type||'')}</td><td>${badgeUps(a)}</td><td>${badgeDone(hasQ(a)?'':a.pmStatus,pmDone(a))}</td><td>${qDots(a)}</td><td class="ltr small">${esc(lastPm(a))}</td><td>${esc(a.pmEngineer)}</td><td><a href="#/pmreport/${encodeURIComponent(a.id)}">${repBadge(pmRep(a.id))}</a></td><td>${can.addAsset()?`<button class="btn sm" onclick="toggleAssetExcl('${esc(s.id)}','${esc(a.id)}')" title="${a.excluded?L('إدراج في الحساب','Include in counts'):L('استبعاد من الحساب','Exclude from counts')}">${a.excluded?'↩':'⏸'}</button> <button class="btn sm" onclick="editAsset('${esc(s.id)}','${esc(a.id)}')">✎</button>`:''}</td></tr>`).join('')||`<tr><td colspan="14" class="empty">${L('لا نتائج','No results')}</td></tr>`}</tbody></table></div>
@@ -2122,6 +2123,15 @@ function editAsset(siteId,assetId){
   },a&&can.delAsset()?`<button class="btn danger" onclick="delAsset('${esc(s.id)}','${esc(a.id)}')">🗑 ${L('حذف','Delete')}</button>`:'');
 }
 function toggleSiteExcl(id){const s=DB.sites.find(x=>x.id===id);if(!s)return;const was=!!s.excluded;mutate(()=>{s.excluded=!was},was?L('تم إدراج الموقع في الحساب','Site included in counts'):L('تم استبعاد الموقع من الحساب','Site excluded from counts'))}
+// bulk exclude: units on 110V power, or units with no space provided (admin only, counted units only)
+function bulkExclUnits(kind){
+  const test=({a})=>kind==='110'?/110/.test(n0(a.powerSource)):/not\s*provided/i.test(n0(a.space));
+  const list=allAssets().filter(x=>!x.a.excluded&&!x.s.excluded&&test(x));
+  if(!list.length){toast(L('لا توجد وحدات مطابقة','No matching units'));return}
+  const msg=kind==='110'?L(`استبعاد ${list.length} وحدة كهرباءها 110V؟`,`Exclude ${list.length} units on 110V?`):L(`استبعاد ${list.length} وحدة مفيش لها مساحة؟`,`Exclude ${list.length} units with no space?`);
+  if(!confirm(msg))return;
+  mutate(()=>list.forEach(x=>{x.a.excluded=true}),L(`تم استبعاد ${list.length} وحدة`,`${list.length} units excluded`));
+}
 function toggleAssetExcl(sid,aid){const s=DB.sites.find(x=>x.id===sid);const a=s&&s.assets.find(x=>x.id===aid);if(!a)return;const was=!!a.excluded;mutate(()=>{a.excluded=!was},was?L('تم إدراج الوحدة في الحساب','Unit included in counts'):L('تم استبعاد الوحدة من الحساب','Unit excluded from counts'))}
 function delAsset(sid,aid){if(!confirm(L('حذف هذه الوحدة؟','Delete this unit?')))return;const s=DB.sites.find(x=>x.id===sid);mutate(()=>{s.assets=s.assets.filter(a=>a.id!==aid);delete DB.pmReports[aid];delete DB.pmHistory[aid];delete DB.netReports[aid]},L('تم الحذف','Deleted'));closeModal()}
 function editSite(id){
