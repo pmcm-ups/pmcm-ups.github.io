@@ -28,7 +28,7 @@ if(/^https?:$/.test(location.protocol)){
       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})}).catch(()=>{}));
   }
 }
-const APP_VER='v33';
+const APP_VER='v34';
 </script>
 <style>
 :root{
@@ -736,7 +736,7 @@ const kpi=(l,v,s,c='')=>`<div class="card kpi ${c}"><div class="l">${l}</div><di
 function selOpts(list,cur,all){return `<option value="">${all}</option>`+list.map(x=>`<option ${x===cur?'selected':''} value="${esc(x)}">${esc(x)}</option>`).join('')}
 
 /* ================= Router ================= */
-const ROUTES=[['dashboard','لوحة التحكم','Dashboard','▦'],['sites','المواقع','Sites','⌂'],['units','وحدات UPS','UPS Units','⚡'],['schedule','جدول الصيانة','PM Schedule','🗓'],['reports','التقارير','Reports','▤'],['corrective','خطة التصحيح','Corrective Plan','⚠'],['data','البيانات والجودة','Data & Quality','⛁'],['users','المستخدمين','Users','👥'],['audit','سجل التعديلات','Audit log','🕘']];
+const ROUTES=[['dashboard','لوحة التحكم','Dashboard','▦'],['sites','المواقع','Sites','⌂'],['units','وحدات UPS','UPS Units','⚡'],['schedule','جدول الصيانة','PM Schedule','🗓'],['reports','التقارير','Reports','▤'],['corrective','خطة التصحيح','Corrective Plan','⚠'],['excluded','المستبعد','Excluded','🗂'],['data','البيانات والجودة','Data & Quality','⛁'],['users','المستخدمين','Users','👥'],['audit','سجل التعديلات','Audit log','🕘']];
 function route(){const h=location.hash.replace(/^#\/?/,'').split('/');return {name:h[0]||'dashboard',arg:decodeURIComponent(h.slice(1).join('/')||'')}}
 window.addEventListener('hashchange',()=>{
   const r=route();
@@ -762,8 +762,9 @@ function renderInner(){
   applySkin();
   const r=route();const A=allAssets();const openCP=correctiveItems().filter(x=>!x.obj.closed).length;
   const overdue=A.filter(({a})=>dueInfo(a).st==='overdue').length;
+  const exC=DB.sites.filter(s=>s.excluded).length+allAssets().filter(x=>!x.s.excluded&&x.a.excluded).length;
   $('#brandSub').textContent='Corrective Operations';
-  const navItem=([k,ar,en])=>{const cnt=k==='sites'?DB.sites.length:k==='units'?A.length:k==='corrective'?openCP:k==='schedule'?overdue:'';
+  const navItem=([k,ar,en])=>{const cnt=k==='sites'?DB.sites.length:k==='units'?A.length:k==='corrective'?openCP:k==='schedule'?overdue:k==='excluded'?exC:'';
     const on=r.name===k||(r.name==='site'&&k==='sites')||(['netreport','roomchk','netunit','pmreport','pmprint','pmold'].includes(r.name)&&k==='reports');
     return `<a href="#/${k}" class="${on?'on':''}">${icon(k)}${L(ar,en)}${cnt?`<span class="cnt ${k==='corrective'||k==='schedule'?'red':''}">${cnt}</span>`:''}</a>`};
   $('#nav').innerHTML=NAV_GROUPS.map(([[ar,en],keys])=>{const items=ROUTES.filter(([k])=>keys.includes(k)&&routeAllowed(k));return items.length?`<div class="grp">${L(ar,en)}</div>`+items.map(navItem).join(''):''}).join('');
@@ -785,7 +786,7 @@ function renderInner(){
   $('#regionSel').innerHTML=`<option value="">${L('كل المناطق','All regions')}</option>`+rs.map(x=>`<option ${P.region===x?'selected':''} value="${esc(x)}">${esc(x)}</option>`).join('');
   $('#exportBtn').hidden=CLOUD&&!can.backup();
   const v=$('#view');
-  const map={dashboard:viewDashboard,sites:viewSites,site:viewSite,units:viewUnits,schedule:viewSchedule,reports:viewReports,corrective:viewCorrective,data:viewData,netreport:viewNetReport,netunit:viewNetUnit,roomchk:viewRoomChk,pmreport:viewPmReport,pmprint:viewPmPrint,pmold:viewPmOld,users:viewUsers,audit:viewAudit};
+  const map={dashboard:viewDashboard,sites:viewSites,site:viewSite,units:viewUnits,schedule:viewSchedule,reports:viewReports,corrective:viewCorrective,excluded:viewExcluded,data:viewData,netreport:viewNetReport,netunit:viewNetUnit,roomchk:viewRoomChk,pmreport:viewPmReport,pmprint:viewPmPrint,pmold:viewPmOld,users:viewUsers,audit:viewAudit};
   if(!routeAllowed(r.name)&&map[r.name]){location.hash='#/dashboard';return}
   if(!DB.sites.length&&!['data','users','audit'].includes(r.name)){$('#title').textContent=L('مرحبًا','Welcome');$('#subtitle').textContent='';
     v.innerHTML=CLOUD&&!can.importJSON()?`<div class="drop"><div style="font-size:42px">⌂</div><h2>${CS.firstPull?L('مفيش مواقع في مناطقك','No sites in your regions'):L('جاري تحميل البيانات…','Loading data…')}</h2><p>${CS.firstPull?L('كلّم الأدمن عشان يحدد المناطق بتاعتك.','Ask an admin to assign your regions.'):''}</p></div>`:welcome();
@@ -800,6 +801,7 @@ function renderInner(){
 const SUBT={dashboard:['Corrective Plan + UPS Connected Network Devices Verification','Corrective Plan + UPS Connected Network Devices Verification'],
   sites:['كل المواقع وحالة الصيانة في كل موقع','All sites and their maintenance status'],site:['وحدات الموقع وتقاريره وخطة التصحيح','Site units, reports and corrective plan'],
   units:['كل وحدات UPS مع الفلترة والتصدير','All UPS units with filters and export'],schedule:['مواعيد الصيانة الوقائية الجاية والمتأخرة','Upcoming and overdue preventive maintenance'],
+  excluded:['المواقع والوحدات المستبعدة من الحساب','Sites and units excluded from counts'],
   reports:['الغرفة ثم الشبكة ثم PM','Room, network and PM service reports'],corrective:['البنود المفتوحة من كل التقارير','Open items collected from all reports'],
   data:['النسخ الاحتياطي، الاستيراد، وجودة البيانات','Backup, import and data quality'],netreport:['UPS Connected Network Devices Verification','UPS Connected Network Devices Verification'],netunit:['UPS Connected Network Devices Verification','UPS Connected Network Devices Verification'],roomchk:['التحقق من غرفة UPS','UPS Room Verification'],
   pmreport:['Huawei iMagic UPS — PM Service Report','Huawei iMagic UPS — PM Service Report'],pmprint:['كل تقارير PM للموقع في ملف واحد','All site PM reports in one document'],pmold:['من سجل الزيارات السابقة','From the visit history'],
@@ -813,6 +815,7 @@ const ICONS={
  schedule:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
  reports:'<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h7"/>',
  corrective:'<path d="M12 4 2.5 20h19z"/><path d="M12 10v4M12 17.5v.1"/>',
+ excluded:'<rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v10h14V9M10 13h4"/>',
  data:'<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.600 3 8 3s8-1.300 8-3V6M4 12c0 1.700 3.600 3 8 3s8-1.300 8-3"/>',
  users:'<circle cx="9" cy="8" r="3.500"/><path d="M3 20c0-3.300 2.700-6 6-6s6 2.700 6 6M16 5.500a3.500 3.500 0 0 1 0 6.500M18 15c1.800.8 3 2.700 3 5"/>',
  audit:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/>',
@@ -820,7 +823,7 @@ const ICONS={
  cards:'<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/>',
  board:'<rect x="3" y="3" width="5" height="18" rx="1.500"/><rect x="10" y="3" width="5" height="12" rx="1.500"/><rect x="17" y="3" width="4" height="15" rx="1.500"/>'};
 const icon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]||''}</svg>`;
-const NAV_GROUPS=[[['العمل','Work'],['dashboard','sites','units','schedule']],[['التقارير','Reports'],['reports','corrective']],[['الإدارة','Manage'],['data','users','audit']]];
+const NAV_GROUPS=[[['العمل','Work'],['dashboard','sites','units','schedule','excluded']],[['التقارير','Reports'],['reports','corrective']],[['الإدارة','Manage'],['data','users','audit']]];
 function todayCardHtml(A){
   if(!A.length)return '';const done=A.filter(({a})=>pmDone(a)).length,p=done/A.length,C=2*Math.PI*20;
   return `<a class="today" href="#/schedule"><svg width="52" height="52" viewBox="0 0 52 52"><circle cx="26" cy="26" r="20" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="6"/><circle cx="26" cy="26" r="20" fill="none" style="stroke:var(--g1)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${C*p} ${C}" transform="rotate(-90 26 26)"/><text x="26" y="30" text-anchor="middle" font-size="11.500" font-weight="800" fill="#fff">${Math.round(p*100)}%</text></svg>
@@ -974,7 +977,7 @@ function goCat(i){Object.assign(SF,{cat:window._catKeys[i]||'',region:'',q:'',pr
 
 function viewSites(v){
   $('#title').textContent=L('المواقع','Sites');
-  let rows=DB.sites.map(s=>({s,st:siteStats(s),nr:netRep(s.id)}));
+  let rows=DB.sites.filter(s=>!s.excluded).map(s=>({s,st:siteStats(s),nr:netRep(s.id)}));
   const q=SF.q.toLowerCase();
   rows=rows.filter(({s,st})=>(!SF.cat||s.category===SF.cat)&&(!SF.region||s.region===SF.region)&&(!q||(s.name+' '+s.id+' '+st.engs.join(' ')).toLowerCase().includes(q))
     &&(!SF.prog||(SF.prog==='done'?st.n&&st.pm===st.n:SF.prog==='none'?st.pm===0&&st.ck===0:SF.prog==='part'?(st.pm>0||st.ck>0)&&st.pm<st.n:SF.prog==='alarm'?st.al>0:SF.prog==='excl'?!!s.excluded:true)));
@@ -987,7 +990,7 @@ function viewSites(v){
     <input type="search" placeholder="${L('بحث بالاسم أو المهندس…','Search name or engineer…')}" value="${esc(SF.q)}" oninput="SF.q=this.value;rerenderKeepFocus(this)">
     <select onchange="SF.cat=this.value;render()">${selOpts(cats(),SF.cat,L('كل الفئات','All categories'))}</select>
     <select onchange="SF.region=this.value;render()">${selOpts(regions(),SF.region,L('كل المناطق','All regions'))}</select>
-    <div class="seg">${[['',L('الكل','All')],['none',L('لم يبدأ','Not started')],['part',L('جاري','In progress')],['done',L('مكتمل','Complete')],['alarm',L('بها إنذار','Alarms')],['excl',L('مستبعد','Excluded')]].map(([k,t])=>`<button class="${SF.prog===k?'on':''}" onclick="SF.prog='${k}';render()">${t}</button>`).join('')}</div>
+    <div class="seg">${[['',L('الكل','All')],['none',L('لم يبدأ','Not started')],['part',L('جاري','In progress')],['done',L('مكتمل','Complete')],['alarm',L('بها إنذار','Alarms')]].map(([k,t])=>`<button class="${SF.prog===k?'on':''}" onclick="SF.prog='${k}';render()">${t}</button>`).join('')}</div>
     <span style="flex:1"></span>
     <span class="muted small">${rows.length} ${L('موقع','sites')} · ${tot.n} UPS · PM ${pct(tot.pm,tot.n)}%</span>
     <button class="btn pri" onclick="editSite()" ${can.editSite()?'':'hidden'}>＋ ${L('موقع جديد','New site')}</button>
@@ -1022,10 +1025,20 @@ function viewSite(v,id){
   <td class="no-print"><button class="btn sm" onclick="toggleAssetExcl('${sid}','${esc(a.id)}')" ${can.addAsset()?'':'hidden'} title="${a.excluded?L('إدراج في الحساب','Include in counts'):L('استبعاد من الحساب','Exclude from counts')}">${a.excluded?'↩':'⏸'}</button> <button class="btn sm" onclick="editAsset('${sid}','${esc(a.id)}')">✎</button></td></tr>`).join('')||`<tr><td colspan="17" class="empty">${L('لا توجد وحدات','No units')}</td></tr>`}</tbody></table></div>`;
 }
 
+function viewExcluded(v){
+  $('#title').textContent=L('المستبعد من الحساب','Excluded from counts');
+  const exS=DB.sites.filter(s=>s.excluded);
+  const exA=allAssets().filter(x=>!x.s.excluded&&x.a.excluded);
+  v.innerHTML=`<div class="filters"><span class="muted small">${L('العناصر دي مش بتتحسب في التقدم ومش ظاهرة في القوايم. ارجعها بزرار ↩.','These items are not counted in progress and are hidden from the lists. Restore them with ↩.')}</span><span style="flex:1"></span><span class="muted small">${exS.length+exA.length} ${L('عنصر','items')}</span></div>
+  <div class="card"><h3>${L('مواقع مستبعدة','Excluded sites')} <span class="small muted">${exS.length}</span></h3>
+   <div class="list">${exS.map(s=>`<div class="it"><div class="grow"><div class="ell"><b>${esc(s.name)}</b> <span class="tag">${esc(s.category)}</span></div><div class="small muted ell">${esc(s.region)} · ${s.assets.length} UPS</div></div><button class="btn sm" onclick="toggleSiteExcl('${esc(s.id)}')" ${can.editSite()?'':'hidden'}>↩ ${L('إرجاع','Restore')}</button></div>`).join('')||`<div class="empty small" style="padding:14px">${L('لا توجد مواقع مستبعدة','No excluded sites')}</div>`}</div></div>
+  <div class="card" style="margin-top:16px"><h3>${L('وحدات مستبعدة','Excluded units')} <span class="small muted">${exA.length}</span></h3>
+   <div class="list">${exA.map(({a,s})=>`<div class="it"><div class="grow"><div class="ell"><a href="#/site/${encodeURIComponent(s.id)}"><b>${esc(s.name)}</b></a> · UPS <span class="ltr">${esc(a.upsSn)}</span></div><div class="small muted ell">${esc(a.building)} · ${esc(a.room)}</div></div><button class="btn sm" onclick="toggleAssetExcl('${esc(s.id)}','${esc(a.id)}')" ${can.addAsset()?'':'hidden'}>↩ ${L('إرجاع','Restore')}</button></div>`).join('')||`<div class="empty small" style="padding:14px">${L('لا توجد وحدات مستبعدة','No excluded units')}</div>`}</div></div>`;
+}
 function viewUnits(v){
   $('#title').textContent=L('وحدات UPS','UPS Units');
   const q=UF.q.toLowerCase();
-  let rows=allAssets().filter(({a,s})=>(!UF.cat||s.category===UF.cat)&&(!UF.region||s.region===UF.region)&&(!UF.eng||n0(a.pmEngineer)===UF.eng)
+  let rows=allAssets().filter(({a,s})=>!a.excluded&&!s.excluded&&(!UF.cat||s.category===UF.cat)&&(!UF.region||s.region===UF.region)&&(!UF.eng||n0(a.pmEngineer)===UF.eng)
    &&(!UF.status||upsState(a)===UF.status)&&(!UF.pm||(UF.pm==='done'?pmDone(a):!pmDone(a)))&&(!UF.inst||(UF.inst==='true'?a.upsInstalled===true:a.upsInstalled===false))
    &&(!q||[s.name,a.building,a.room,a.floor,a.size,a.type,a.upsStatus,a.remarks,a.pmEngineer,a.itResponsible].join(' ').toLowerCase().includes(q)));
   const key={site:x=>x.s.name.toLowerCase()+String(x.a.upsSn).padStart(4,'0'),region:x=>x.s.region,size:x=>kva(x.a),status:x=>upsState(x.a),pm:x=>pmDone(x.a)?1:0,date:x=>n0(x.a.pmDate),eng:x=>n0(x.a.pmEngineer),building:x=>n0(x.a.building).toLowerCase()}[UF.sort]||(x=>x.s.name);
