@@ -28,7 +28,7 @@ if(/^https?:$/.test(location.protocol)){
       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})}).catch(()=>{}));
   }
 }
-const APP_VER='v41';
+const APP_VER='v42';
 </script>
 <style>
 [hidden]{display:none !important}
@@ -923,7 +923,7 @@ function applyViewMode(page,v){
     +(mode==='board'?`<select class="no-print" onchange="setGroup('${page}',this.value)">${groups.map(x=>`<option value="${x[0]}" ${x===g?'selected':''}>${x[1]}</option>`).join('')}</select>`:'');
   bar.insertAdjacentHTML('beforeend',sw);
   if(mode==='table'||!rows)return;const tbl=v.querySelector(':scope>.tbl');if(!tbl)return;
-  const card=inSite?siteUnitCard:page==='sites'?siteCard:page==='units'?unitCard:repCard,mk=inSite?page+':'+vs.id:page;let html;
+  const card=inSite?siteUnitCard:page==='sites'?siteCard:(page==='units'||page==='excluded')?unitCard:repCard,mk=inSite?page+':'+vs.id:page;let html;
   if(!rows.length)html=`<div class="empty">${L('لا نتائج','No results')}</div>`;
   else if(mode==='cards'){const k=mk+':cards',n=60+(MORE[k]||0);html=`<div class="cards">${rows.slice(0,n).map(card).join('')}</div><p style="text-align:center">${moreBtn(k,rows.length-n)}</p>`}
   else html=`<div class="board">${g[2](rows).map(([t,c,list],i)=>{const k=`${mk}:${g[0]}:${i}`,n=20+(MORE[k]||0);return `<section class="col" style="--c:${c}"><h4><i></i>${esc(t)}<span class="ltr">${list.length}</span></h4>${list.slice(0,n).map(card).join('')||`<div class="empty small" style="padding:14px">—</div>`}${moreBtn(k,list.length-n)}</section>`}).join('')}</div>`;
