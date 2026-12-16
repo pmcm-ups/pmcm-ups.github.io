@@ -28,7 +28,7 @@ if(/^https?:$/.test(location.protocol)){
       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})}).catch(()=>{}));
   }
 }
-const APP_VER='v1';
+const APP_VER='v2';
 </script>
 <style>
 [hidden]{display:none !important}
@@ -1058,6 +1058,8 @@ function viewExcluded(v){
   const okA=({a,s})=>(!EF.cat||s.category===EF.cat)&&(!EF.region||s.region===EF.region)&&(!EF.eng||n0(a.pmEngineer)===EF.eng)&&(!q||[s.name,a.building,a.room,a.floor,a.size,a.type,a.upsStatus,a.remarks,a.pmEngineer,a.itResponsible].join(' ').toLowerCase().includes(q));
   const exS=DB.sites.filter(s=>s.excluded&&okS(s));
   const exA=allAssets().filter(x=>!x.s.excluded&&x.a.excluded&&okA(x));
+  const vmEx=viewOf('excluded');
+  const sitesBlock=exS.length?(vmEx==='table'?`<div class="tbl"><table><thead><tr><th>${L('الموقع','Site')}</th><th>${L('الفئة','Category')}</th><th>${L('المنطقة','Region')}</th><th>UPS</th><th></th></tr></thead><tbody>${exS.map(s=>`<tr><td><a href="#/site/${encodeURIComponent(s.id)}"><b>${esc(s.name)}</b></a></td><td>${esc(s.category)}</td><td>${esc(s.region)}</td><td>${s.assets.length}</td><td><button class="btn sm" onclick="toggleSiteExcl('${esc(s.id)}')" ${can.editSite()?'':'hidden'}>↩ ${L('إرجاع','Restore')}</button></td></tr>`).join('')}</tbody></table></div>`:`<div class="cards">${exS.map(s=>`<div class="card" style="padding:14px"><a href="#/site/${encodeURIComponent(s.id)}" style="text-decoration:none;color:inherit"><b>${esc(s.name)}</b></a> <span class="tag">${esc(s.category)}</span><div class="small muted">${esc(s.region)} · ${s.assets.length} UPS</div><div style="margin-top:8px"><button class="btn sm" onclick="toggleSiteExcl('${esc(s.id)}')" ${can.editSite()?'':'hidden'}>↩ ${L('إرجاع','Restore')}</button></div></div>`).join('')}</div>`):`<div class="empty small" style="padding:14px">${L('لا توجد مواقع مستبعدة','No excluded sites')}</div>`;
   window._exRows=exA;
   const unitsTbl=exA.length?`<div class="tbl" style="margin-top:16px"><table><thead><tr><th>${L('الموقع','Site')}</th><th>UPS</th><th>${L('المبنى','Building')}</th><th>${L('الغرفة','Room')}</th><th>${L('المهندس','Engineer')}</th><th></th></tr></thead><tbody>${exA.map(({a,s})=>`<tr><td><a href="#/site/${encodeURIComponent(s.id)}"><b>${esc(s.name)}</b></a> <span class="tag">${esc(s.category)}</span></td><td class="ltr"><a href="#/pmreport/${encodeURIComponent(a.id)}"><b>${esc(a.upsSn)}</b></a></td><td>${esc(a.building)}</td><td>${esc(a.room)}</td><td>${esc(a.pmEngineer)}</td><td><button class="btn sm" onclick="toggleAssetExcl('${esc(s.id)}','${esc(a.id)}')" ${can.addAsset()?'':'hidden'}>↩ ${L('إرجاع','Restore')}</button></td></tr>`).join('')}</tbody></table></div>`:`<div class="empty small" style="padding:14px">${L('لا توجد وحدات مستبعدة','No excluded units')}</div>`;  v.innerHTML=`<div class="filters">
     <input type="search" placeholder="${L('بحث في كل الحقول…','Search all fields…')}" value="${esc(EF.q)}" oninput="EF.q=this.value;rerenderKeepFocus(this)">
@@ -1066,8 +1068,8 @@ function viewExcluded(v){
     <select onchange="EF.eng=this.value;render()">${selOpts(engineers(),EF.eng,L('كل المهندسين','All engineers'))}</select>
     <span style="flex:1"></span><span class="muted small">${exS.length+exA.length} ${L('عنصر','items')}</span></div>
   <div class="muted small" style="margin:6px 2px 12px">${L('العناصر دي مش بتتحسب في التقدم ومش ظاهرة في القوايم. ارجعها بزرار ↩ (للأدمن فقط).','These items are not counted in progress and are hidden from the lists. Restore with ↩ (admins only).')}</div>
-  <div class="card"><h3>${L('مواقع مستبعدة','Excluded sites')} <span class="small muted">${exS.length}</span></h3>
-   <div class="list">${exS.map(s=>`<div class="it"><div class="grow"><div class="ell"><b>${esc(s.name)}</b> <span class="tag">${esc(s.category)}</span></div><div class="small muted ell">${esc(s.region)} · ${s.assets.length} UPS</div></div><button class="btn sm" onclick="toggleSiteExcl('${esc(s.id)}')" ${can.editSite()?'':'hidden'}>↩ ${L('إرجاع','Restore')}</button></div>`).join('')||`<div class="empty small" style="padding:14px">${L('لا توجد مواقع مستبعدة','No excluded sites')}</div>`}</div></div>
+  <h3 style="margin:8px 2px">${L('مواقع مستبعدة','Excluded sites')} <span class="small muted">${exS.length}</span></h3>
+  ${sitesBlock}
   ${unitsTbl}
 `;
 }function viewUnits(v){
