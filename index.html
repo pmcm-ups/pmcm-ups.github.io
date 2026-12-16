@@ -28,7 +28,7 @@ if(/^https?:$/.test(location.protocol)){
       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})}).catch(()=>{}));
   }
 }
-const APP_VER='v40';
+const APP_VER='v41';
 </script>
 <style>
 [hidden]{display:none !important}
@@ -706,7 +706,21 @@ const pmDone=a=>hasQ(a)?isTrue(a['q'+curQ()+'s']):(isDone(a.pmStatus)||ISO.test(
 const isNA=v=>['n/a','na'].includes(low(v));
 function kva(a){const s=n0(a.size).toLowerCase().replace(/o/g,'0');const m=s.match(/[\d.]+/);return m?parseFloat(m[0]):0}
 function activeSites(){return DB.sites.filter(s=>!s.excluded)}
-function allAssets(){const out=[];DB.sites.forEach(s=>s.assets.forEach(a=>out.push({a,s})));return out}
+/* one-time seed: site "Qassim Control Center" from the Corrective Plan (admin only, runs once per browser, skips if the site already exists) */
+const QCC_SEED_ID='oth-qassim-control-center';
+function seedQassim(){
+  if(role()!=='admin')return;
+  if(localStorage.getItem('pmcm_seed_qcc_v1'))return;
+  if(DB.sites.some(s=>s.id===QCC_SEED_ID||low(s.name)==='qassim control center')){localStorage.setItem('pmcm_seed_qcc_v1','1');return}
+  mutate(()=>{
+    const as=Object.assign({id:QCC_SEED_ID+'-ups-1',sourceRow:null},Object.fromEntries(FIELDS.map(f=>[f[0],''])),{
+      upsSn:'1',building:'Emergency BLD',floor:'Ground',room:'IT Room',size:'6Kva',loadRatio:'14%',powerSource:'220.V',
+      upsStatus:'No Alarm',pmEngineer:'Hammad',checklistStatus:'Done',networkFormStatus:'N/A',remarks:'Tel: 0569617383'});
+    logPm(as,'2026-10-21',false);
+    DB.sites.push({id:QCC_SEED_ID,name:'Qassim Control Center',category:'OTH',region:'COA',group:'',sourceSheet:'OTH',assets:[as]});
+  },L('تمت إضافة موقع Qassim Control Center','Added Qassim Control Center'));
+  localStorage.setItem('pmcm_seed_qcc_v1','1');
+}function allAssets(){const out=[];DB.sites.forEach(s=>s.assets.forEach(a=>out.push({a,s})));return out}
 // a unit counts in progress unless it is excluded by the user (unit or its site)
 function isCounted(s,a){return !a.excluded&&!(s&&s.excluded)}
 function findAsset(aid){for(const s of DB.sites){const a=s.assets.find(x=>x.id===aid);if(a)return {s,a}}return null}
@@ -887,6 +901,7 @@ function siteUnitCard({a,s}){const d=dueInfo(a),c=(DUE_T()[d.st]||['','#8e8e99']
 function byField(rows,get){const m=new Map();rows.forEach(r=>{const k=n0(get(r))||'—';(m.get(k)||m.set(k,[]).get(k)).push(r)});return [...m].sort((a,b)=>b[1].length-a[1].length).map(([k,v],i)=>[k,SHARE_C[i%6],v])}
 const fixed=(rows,get,defs)=>defs.map(([k,t,c])=>[t,c,rows.filter(r=>get(r)===k)]);
 const GROUPS={
+  excluded:()=>GROUPS.units(),
  sites:()=>[['prog',L('حسب الإنجاز','By progress'),r=>fixed(r,siteProg,[['none',L('لم يبدأ','Not started'),'#8e8e99'],['part',L('جاري','In progress'),'#f5a524'],['done',L('مكتمل','Complete'),'#35c48c']])],
    ['region',L('حسب المنطقة','By region'),r=>byField(r,x=>x.s.region)],['cat',L('حسب الفئة','By category'),r=>byField(r,x=>x.s.category)]],
  units:()=>[['due',L('حسب ميعاد الصيانة','By PM due'),r=>fixed(r,x=>dueInfo(x.a).st,Object.entries(DUE_T()).map(([k,[t,c]])=>[k,t,c])).filter(x=>x[2].length)],
@@ -898,12 +913,12 @@ const GROUPS={
    ['room',L('حسب الغرفة','By room'),r=>byField(r,x=>[stripSite(x.a.building,x.s.name),floorTxt(x.a.floor),x.a.room].filter(n0).join(' · '))],]};
 function siteShownAssets(s){return !s?[]:(s.excluded?s.assets:s.assets.filter(a=>!a.excluded))}
 function applyViewMode(page,v){
-  if(!['sites','units','reports','site'].includes(page))return;const inSite=page==='site',vs=window._viewedSite;
+  if(!['sites','units','reports','site','excluded'].includes(page))return;const inSite=page==='site',vs=window._viewedSite;
   let bar=v.querySelector(':scope>.filters');
   if(inSite){const t=v.querySelector(':scope>.tbl');if(!t||!vs||!siteShownAssets(vs).length)return;
     t.insertAdjacentHTML('beforebegin',`<div class="filters no-print" style="margin-top:16px"><h3 style="margin:0">${L('وحدات الموقع','Site units')} <span class="muted small ltr">${siteShownAssets(vs).length}</span></h3></div>`);bar=t.previousElementSibling}
   if(!bar)return;
-  const rows=inSite?siteShownAssets(vs).map(a=>({a,s:vs})):page==='sites'?window._siteRows:page==='units'?window._unitRows:window._repRows;const mode=viewOf(page);const groups=GROUPS[page]();const g=groups.find(x=>x[0]===groupOf(page,groups[0][0]))||groups[0];
+  const rows=inSite?siteShownAssets(vs).map(a=>({a,s:vs})):page==='sites'?window._siteRows:page==='units'?window._unitRows:page==='excluded'?window._exRows:window._repRows;const mode=viewOf(page);const groups=GROUPS[page]();const g=groups.find(x=>x[0]===groupOf(page,groups[0][0]))||groups[0];
   const sw=`<div class="seg vsw no-print">${[['table',L('جدول','Table')],['cards',L('كروت','Cards')],['board',L('لوحة','Board')]].map(([k,t])=>`<button type="button" class="${mode===k?'on':''}" onclick="setView('${page}','${k}')">${icon(k)}${t}</button>`).join('')}</div>`
     +(mode==='board'?`<select class="no-print" onchange="setGroup('${page}',this.value)">${groups.map(x=>`<option value="${x[0]}" ${x===g?'selected':''}>${x[1]}</option>`).join('')}</select>`:'');
   bar.insertAdjacentHTML('beforeend',sw);
@@ -1043,9 +1058,8 @@ function viewExcluded(v){
   const okA=({a,s})=>(!EF.cat||s.category===EF.cat)&&(!EF.region||s.region===EF.region)&&(!EF.eng||n0(a.pmEngineer)===EF.eng)&&(!q||[s.name,a.building,a.room,a.floor,a.size,a.type,a.upsStatus,a.remarks,a.pmEngineer,a.itResponsible].join(' ').toLowerCase().includes(q));
   const exS=DB.sites.filter(s=>s.excluded&&okS(s));
   const exA=allAssets().filter(x=>!x.s.excluded&&x.a.excluded&&okA(x));
-  const bySite=new Map();exA.forEach(({a,s})=>{if(!bySite.has(s.id))bySite.set(s.id,{s,list:[]});bySite.get(s.id).list.push(a)});
-  const siteRowsHtml=[...bySite.values()].map(g=>{const op=EF.open.has(g.s.id);return `<div class="it" style="cursor:pointer" onclick="toggleExOpen('${esc(g.s.id)}')"><div class="grow"><div class="ell"><b>${op?'▾':'▸'} ${esc(g.s.name)}</b> <span class="tag">${esc(g.s.category)}</span></div><div class="small muted">${g.list.length} UPS · ${esc(g.s.region)}</div></div><span class="small muted">${L('اضغط لعرض الوحدات','Click to show units')}</span></div>`+(op?g.list.map(a=>`<div class="it" style="padding-inline-start:28px"><div class="grow"><div class="ell">UPS <span class="ltr">${esc(a.upsSn)}</span></div><div class="small muted ell">${esc(a.building)} · ${esc(a.room)}</div></div><button class="btn sm" onclick="toggleAssetExcl('${esc(g.s.id)}','${esc(a.id)}')" ${can.addAsset()?'':'hidden'}>↩ ${L('إرجاع','Restore')}</button></div>`).join(''):'')}).join('');
-  v.innerHTML=`<div class="filters">
+  window._exRows=exA;
+  const unitsTbl=exA.length?`<div class="tbl" style="margin-top:16px"><table><thead><tr><th>${L('الموقع','Site')}</th><th>UPS</th><th>${L('المبنى','Building')}</th><th>${L('الغرفة','Room')}</th><th>${L('المهندس','Engineer')}</th><th></th></tr></thead><tbody>${exA.map(({a,s})=>`<tr><td><a href="#/site/${encodeURIComponent(s.id)}"><b>${esc(s.name)}</b></a> <span class="tag">${esc(s.category)}</span></td><td class="ltr"><a href="#/pmreport/${encodeURIComponent(a.id)}"><b>${esc(a.upsSn)}</b></a></td><td>${esc(a.building)}</td><td>${esc(a.room)}</td><td>${esc(a.pmEngineer)}</td><td><button class="btn sm" onclick="toggleAssetExcl('${esc(s.id)}','${esc(a.id)}')" ${can.addAsset()?'':'hidden'}>↩ ${L('إرجاع','Restore')}</button></td></tr>`).join('')}</tbody></table></div>`:`<div class="empty small" style="padding:14px">${L('لا توجد وحدات مستبعدة','No excluded units')}</div>`;  v.innerHTML=`<div class="filters">
     <input type="search" placeholder="${L('بحث في كل الحقول…','Search all fields…')}" value="${esc(EF.q)}" oninput="EF.q=this.value;rerenderKeepFocus(this)">
     <select onchange="EF.cat=this.value;render()">${selOpts(cats(),EF.cat,L('كل الفئات','All categories'))}</select>
     <select onchange="EF.region=this.value;render()">${selOpts(regions(),EF.region,L('كل المناطق','All regions'))}</select>
@@ -1054,8 +1068,8 @@ function viewExcluded(v){
   <div class="muted small" style="margin:6px 2px 12px">${L('العناصر دي مش بتتحسب في التقدم ومش ظاهرة في القوايم. ارجعها بزرار ↩ (للأدمن فقط).','These items are not counted in progress and are hidden from the lists. Restore with ↩ (admins only).')}</div>
   <div class="card"><h3>${L('مواقع مستبعدة','Excluded sites')} <span class="small muted">${exS.length}</span></h3>
    <div class="list">${exS.map(s=>`<div class="it"><div class="grow"><div class="ell"><b>${esc(s.name)}</b> <span class="tag">${esc(s.category)}</span></div><div class="small muted ell">${esc(s.region)} · ${s.assets.length} UPS</div></div><button class="btn sm" onclick="toggleSiteExcl('${esc(s.id)}')" ${can.editSite()?'':'hidden'}>↩ ${L('إرجاع','Restore')}</button></div>`).join('')||`<div class="empty small" style="padding:14px">${L('لا توجد مواقع مستبعدة','No excluded sites')}</div>`}</div></div>
-  <div class="card" style="margin-top:16px"><h3>${L('وحدات مستبعدة (جوه مواقعها)','Excluded units (grouped by site)')} <span class="small muted">${exA.length}</span></h3>
-   <div class="list">${siteRowsHtml||`<div class="empty small" style="padding:14px">${L('لا توجد وحدات مستبعدة','No excluded units')}</div>`}</div></div>`;
+  ${unitsTbl}
+`;
 }function viewUnits(v){
   $('#title').textContent=L('وحدات UPS','UPS Units');
   const q=UF.q.toLowerCase();
@@ -2542,7 +2556,7 @@ function sortBy(F,k){if(F.sort===k)F.dir*=-1;else{F.sort=k;F.dir=1}render()}
 function rerenderKeepFocus(el){const pos=el.selectionStart,ph=el.placeholder;render();const n=[...document.querySelectorAll('#view input[type=search]')].find(x=>x.placeholder===ph);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}}
 function toast(msg,canUndo){const t=document.createElement('div');t.className='toast';t.innerHTML=`<span>${esc(msg)}</span>${canUndo?`<button>${L('تراجع','Undo')}</button>`:''}`;
   if(canUndo)t.querySelector('button').onclick=()=>{undo();t.remove()};$('#toast').appendChild(t);setTimeout(()=>t.remove(),canUndo?6000:3000)}
-$('#undoBtn').onclick=undo;
+$('#undoBtn').onclick=undo;setTimeout(seedQassim,0);
 $('#langSel').onchange=e=>{P.lang=e.target.value;savePref();if(typeof cloudSaveLang==='function')cloudSaveLang();render()};
 $('#themeBtn').onclick=themePicker;
 $('#exportBtn').onclick=exportBackup;
@@ -2660,7 +2674,7 @@ async function pullAll(force){
       if(!(ED&&ED.dirty)&&$('#modal').classList.contains('hidden'))render()}
     else if(first)render();
   }catch(e){CS.err=e.message||String(e);console.warn('pull',e)}
-  CS.pulling=false;setCS();
+  CS.pulling=false;setCS();seedQassim();
 }
 let PULL_T=null;const pullSoon=(ms=1500)=>{clearTimeout(PULL_T);PULL_T=setTimeout(()=>pullAll(),ms)};
 function setCS(){const el=$('#syncSt');if(el)el.innerHTML=syncHtml()}
