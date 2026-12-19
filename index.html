@@ -28,13 +28,13 @@ if(/^https?:$/.test(location.protocol)){
       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})}).catch(()=>{}));
   }
 }
-const APP_VER='v3';
+const APP_VER='v4';
 </script>
 <style>
 [hidden]{display:none !important}
 #backBtn{padding:4px 8px !important;line-height:0}
 /* top bar: removed controls (kept in code, hidden) and smaller backup/export buttons */
-#regionSel,#gsearch,#undoBtn,#langSel,.datechip{display:none !important}
+#regionSel,#gsearch,#langSel,.datechip{display:none !important}
 #xlsBtn,#exportBtn{padding:6px 10px !important;font-size:12px !important}
 :root{
   --bg:#f4f6fa;--panel:#fff;--panel2:#f8fafc;--line:#e3e8ef;--text:#0f1a2a;--muted:#64748b;
@@ -2834,6 +2834,7 @@ function auditChanges(r){if(r.action!=='UPDATE')return [];const out=[];const ski
     if(a&&b&&typeof a==='object'&&typeof b==='object'&&!Array.isArray(a)&&depth<4)cmp(a,b,pre+k+'.',depth+1);else out.push([(pre+k).replace(/^data\./,''),a,b])})};
   cmp(r.before,r.after,'',0);return out}
 const shortV=v=>{if(v==null||v==='')return '∅';const s=typeof v==='object'?JSON.stringify(v):String(v);return s.length>60?s.slice(0,57)+'…':s};
+function delSiteFromAudit(id){const s=DB.sites.find(x=>x.id===id);if(!s){alert(L('الموقع مش موجود في البيانات الحالية','Site not in current data'));return}delSite(id)}
 function viewAudit(v){$('#title').textContent=L('سجل التعديلات','Audit log');
   if(!AU.rows){v.innerHTML=`<div class="empty">${L('جاري التحميل…','Loading…')}</div>`;if(!AU.loading)loadAudit();return}
   const q=AU.q.toLowerCase();const users=uniq(AU.rows.map(r=>r.user_email||''));
@@ -2846,7 +2847,7 @@ function viewAudit(v){$('#title').textContent=L('سجل التعديلات','Aud
   <div class="tbl"><table><thead><tr><th>${L('الوقت','Time')}</th><th>${L('المستخدم','User')}</th><th>${L('العملية','Action')}</th><th>${L('النوع','Type')}</th><th>${L('على','Target')}</th><th>${L('التغييرات','Changes')}</th></tr></thead><tbody>
   ${rows.map(r=>{const ch=auditChanges(r);return `<tr><td class="ltr small" style="white-space:nowrap">${esc(new Date(r.at).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}))}</td><td class="small ltr">${esc(r.user_email||'—')}</td>
     <td><span class="badge ${r.action==='DELETE'?'bad':r.action==='INSERT'?'ok':'info'}">${r.action==='DELETE'?L('حذف','Deleted'):r.action==='INSERT'?L('إضافة','Added'):L('تعديل','Changed')}</span></td>
-    <td class="small">${L(...(ENT_T[r.entity]||[r.entity,r.entity]))}</td><td class="small">${esc(auditTarget(r))}</td>
+    <td class="small">${L(...(ENT_T[r.entity]||[r.entity,r.entity]))}</td><td class="small">${esc(auditTarget(r))}${r.entity==='sites'&&r.action==='INSERT'&&can.delSite()?`  <button class="btn danger sm" title="حذف مؤقت" onclick="delSiteFromAudit('${esc(r.site_id||((r.after||r.before||{}).id)||'')}')">🗑 ${L('حذف','Delete')}</button>`:''}</td>
     <td class="chg ltr" style="white-space:normal;min-width:260px">${ch.slice(0,6).map(([k,a,b])=>`<div><b>${esc(k)}</b>: <del>${esc(shortV(a))}</del> → <ins>${esc(shortV(b))}</ins></div>`).join('')}${ch.length>6?`<div class="muted">+${ch.length-6}</div>`:''}</td></tr>`}).join('')||`<tr><td colspan="6" class="empty">${L('مفيش تعديلات','No changes')}</td></tr>`}</tbody></table></div>`}
 
 /* ================= Urdu / Chinese UI text (keyed by the English text; report forms stay in English) ================= */
