@@ -28,7 +28,7 @@ if(/^https?:$/.test(location.protocol)){
       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})}).catch(()=>{}));
   }
 }
-const APP_VER='v2';
+const APP_VER='v3';
 </script>
 <style>
 [hidden]{display:none !important}
@@ -428,7 +428,7 @@ body.auth .app{display:none}body.auth #auth{display:grid;place-items:center;min-
 .chart{height:190px}
 .chart .c i{width:3px;max-width:3px;position:relative;border-radius:3px;background:linear-gradient(180deg,var(--accent),transparent)}
 .chart .c i::before{content:"";position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:11px;height:11px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 22%,transparent)}
-.chart .c b{margin-bottom:6px}
+.chart .c b{margin-bottom:6px}.chart.bars{height:200px;gap:12px;align-items:flex-end}.chart.bars .c{justify-content:flex-end}.chart.bars .c i{width:100%;max-width:40px;min-height:6px;height:auto;position:relative;border-radius:10px 10px 4px 4px;background:linear-gradient(180deg,var(--accent) 0%,color-mix(in srgb,var(--accent) 55%,#000) 100%);box-shadow:0 6px 14px -6px color-mix(in srgb,var(--accent) 60%,transparent)}.chart.bars .c i::before{display:none}.chart.bars .c span{margin-top:4px}
 .dlg{border:1px solid var(--line);border-radius:18px}
 .modal{background:rgba(8,8,10,.6);backdrop-filter:blur(3px)}
 .toast{background:#2a2a2f;border:1px solid rgba(255,255,255,.08)}
@@ -982,7 +982,7 @@ function viewDashboard(v){
     </div>
   </div>
   <div class="grid two" style="margin-top:18px">
-    <div class="card"><h3>${L('الزيارات الشهرية (وحدات PM)','Monthly PM (units)')}</h3>${mk.length?`<div class="chart">${mk.map(k=>`<div class="c"><b>${mon[k]}</b><i style="height:${Math.round(mon[k]*130/mx)}px"></i><span class="ltr">${k}</span></div>`).join('')}</div>`:`<div class="empty">${L('لا توجد تواريخ PM','No PM dates')}</div>`}</div>
+    <div class="card"><h3>${L('الزيارات الشهرية (وحدات PM)','Monthly PM (units)')}</h3>${mk.length?`<div class="chart bars">${mk.map(k=>`<div class="c"><b>${mon[k]}</b><i style="height:${Math.round(mon[k]*130/mx)}px"></i><span class="ltr">${k}</span></div>`).join('')}</div>`:`<div class="empty">${L('لا توجد تواريخ PM','No PM dates')}</div>`}</div>
     <div class="card"><h3>${L('المهندسون','Engineers')}<span class="sp"></span><span class="small muted">${L('عدد المواقع','sites')}</span></h3>
       ${eng.length?eng.slice(0,6).map(([e,x])=>`<div class="rowbar"><div class="n ell">${esc(e)}</div><div class="bar"><i style="width:${x.sites*100/emx}%"></i></div><div class="p">${x.sites}</div></div>`).join(''):`<div class="empty">—</div>`}</div>
   </div>
