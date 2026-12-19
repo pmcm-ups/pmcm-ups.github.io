@@ -28,7 +28,7 @@ if(/^https?:$/.test(location.protocol)){
       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})}).catch(()=>{}));
   }
 }
-const APP_VER='v4';
+const APP_VER='v5';
 </script>
 <style>
 [hidden]{display:none !important}
@@ -2090,7 +2090,7 @@ function viewData(v){
    <div class="card"><h3>⛁ ${L('النسخ الاحتياطي والاستيراد','Backup & import')}</h3>
     <p class="muted small" style="line-height:1.8">${L('الملف المُصدَّر بنفس صيغة النظام الأصلي ({ sites, reports, createdAt }) مع إضافة pmReports لتقارير PM. يمكن استيراده مرة أخرى في أي وقت، وكل التعديلات تُحفظ تلقائيًا في هذا المتصفح.','Exports use the original format ({ sites, reports, createdAt }) plus pmReports for PM service reports. Re-import any time; every change auto-saves in this browser.')}</p>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(110px,1fr));margin:14px 0">${kpi(L('المواقع','Sites'),activeSites().length,'')}${kpi('UPS',A.length,'')}${kpi(L('تقارير شبكة','Network'),nets,'')}${kpi(L('تقارير PM','PM'),pms,'')}</div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap">${can.backup()?`<button class="btn pri" onclick="exportBackup()">⤓ ${L('تصدير نسخة احتياطية JSON','Export JSON backup')}</button>`:''}${can.importJSON()?`<button class="btn" onclick="$('#fileIn').click()">⤒ ${L('استيراد ملف','Import file')}</button>`:''}${can.importXls()?`<button class="btn" onclick="$('#xlsIn').click()">⤒ ${L('استيراد مواقع ووحدات من Excel / CSV','Import sites & units from Excel / CSV')}</button>`:''}<button class="btn blue" onclick="exportExcel('all')">⤓ ${L('Master Sheet Excel (نفس الاستايل)','Master Sheet Excel (same style)')}</button><button class="btn" onclick="exportExcel('reports')">⤓ ${L('كل التقارير Excel','All reports Excel')}</button>${can.wipe()?`<button class="btn danger" onclick="wipe()">🗑 ${L('مسح كل البيانات','Clear all data')}</button>`:''}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${can.backup()?`<button class="btn pri" onclick="exportBackup()">⤓ ${L('تصدير نسخة احتياطية JSON','Export JSON backup')}</button>`:''}${can.backup()?`<button class="btn" onclick="openSnaps()">⟲ ${L('نقاط الاسترجاع','Restore points')}</button>`:''}${can.importJSON()?`<button class="btn" onclick="$('#fileIn').click()">⤒ ${L('استيراد ملف','Import file')}</button>`:''}${can.importXls()?`<button class="btn" onclick="$('#xlsIn').click()">⤒ ${L('استيراد مواقع ووحدات من Excel / CSV','Import sites & units from Excel / CSV')}</button>`:''}<button class="btn blue" onclick="exportExcel('all')">⤓ ${L('Master Sheet Excel (نفس الاستايل)','Master Sheet Excel (same style)')}</button><button class="btn" onclick="exportExcel('reports')">⤓ ${L('كل التقارير Excel','All reports Excel')}</button>${can.wipe()?`<button class="btn danger" onclick="wipe()">🗑 ${L('مسح كل البيانات','Clear all data')}</button>`:''}</div>
     ${CLOUD?`<p class="small muted" style="margin-top:10px">${L('البيانات متخزنة في قاعدة البيانات المركزية، وكل تعديل بيتسجل باسم اللي عمله في سجل التعديلات.','Data is stored in the central database; every change is recorded with its author in the audit log.')}</p>`:''}
     <div id="drop" class="drop" style="margin-top:14px;padding:24px">${L('أو اسحب ملف JSON هنا','or drop a JSON file here')}</div>
     <h3 style="margin-top:20px">💾 ${L('الحفظ التلقائي في ملف','Auto-save to a file')}</h3>
@@ -2162,7 +2162,7 @@ function editSite(id){
   },s&&can.delSite()?`<button class="btn danger" onclick="delSite('${esc(s.id)}')">🗑 ${L('حذف الموقع','Delete site')}</button>`:'');
 }
 function delSite(id){const s=DB.sites.find(x=>x.id===id);if(!confirm(L(`حذف "${s.name}" وكل وحداته (${s.assets.length})؟`,`Delete "${s.name}" and its ${s.assets.length} units?`)))return;
-  mutate(()=>{s.assets.forEach(a=>{delete DB.pmReports[a.id];delete DB.pmHistory[a.id];delete DB.netReports[a.id]});delete DB.reports[id];DB.sites=DB.sites.filter(x=>x.id!==id)},L('تم حذف الموقع','Site deleted'));closeModal();location.hash='#/sites'}
+  snapPush(L('حذف موقع: ','Site deleted: ')+s.name);mutate(()=>{s.assets.forEach(a=>{delete DB.pmReports[a.id];delete DB.pmHistory[a.id];delete DB.netReports[a.id]});delete DB.reports[id];DB.sites=DB.sites.filter(x=>x.id!==id)},L('تم حذف الموقع','Site deleted'));closeModal();location.hash='#/sites'}
 function bulkPM(id){
   const s=DB.sites.find(x=>x.id===id);
   modal(L('تسجيل زيارة PM للموقع','Log site PM visit'),`<p class="muted small">${L('سيتم تعليم الوحدات المختارة: PM = Done، تاريخ PM، والمهندس (إن كان فارغًا).','Selected units get PM = Done, the PM date, and the engineer (if empty).')}</p>
@@ -2389,7 +2389,7 @@ async function importMaster(sheets,fileName){
     `⚠ Replace the data with the Master Sheet "${fileName}":\n\n• ${sites.length} sites / ${nU} UPS (was ${DB.sites.length} sites / ${oldN} UPS)\n• ${keptAssets} UPS matched — their extra data was carried over\n• ${moved} of ${oldR} reports carried over\n\nA full backup of the current data (with all reports) downloads first.${CLOUD?'\n\nThis changes the CENTRAL database for all users.':''}\n\nContinue?`);
   if(!confirm(msg))return;
   if(DB.sites.length){try{const out=await backupFull();download(`PM_CM_Backup_before_master_${todayL()}.json`,JSON.stringify(out,null,2),'application/json')}catch(e){if(!confirm(L('تعذر تنزيل النسخة الاحتياطية. أكمل برضه؟','Could not download the backup. Continue anyway?')))return}}
-  ED=null;mutate(()=>{DB=fixDB(nd)},L(`تم استيراد ${sites.length} موقع و ${nU} UPS`,`Imported ${sites.length} sites, ${nU} UPS`));location.hash='#/dashboard';
+  ED=null;snapPush(L('استيراد Excel: ','Excel import: ')+fileName);mutate(()=>{DB=fixDB(nd)},L(`تم استيراد ${sites.length} موقع و ${nU} UPS`,`Imported ${sites.length} sites, ${nU} UPS`));location.hash='#/dashboard';
 }
 
 /* export: fill the data-free template (master-template.xlsx = the master sheet's own styles, checkboxes, widths) */
@@ -2448,7 +2448,17 @@ async function exportMaster(assetFilter,fileName){
 
 async function exportBackup(){if(!DB.sites.length)return toast(L('لا توجد بيانات','No data'));if(ED&&ED.dirty&&confirm(L('حفظ التقرير المفتوح قبل النسخ؟','Save the open report first?')))saveReport(null,true);
   const out=await backupFull();download(`PM_CM_Backup_${todayL()}.json`,JSON.stringify(out,null,2),'application/json');P.lastBackup=out.createdAt;P.snooze=0;savePref();render();toast(L('تم تصدير النسخة الاحتياطية','Backup exported'))}
-function importText(txt,name){
+/* ---- restore points: a copy of the data is kept before each big change (last 10) ---- */
+async function snapPush(label){const txt=JSON.stringify(DB);const at=new Date().toISOString();const k='snap:'+at;const sites=DB.sites.length,units=DB.sites.reduce((t,s)=>t+((s.assets||[]).length),0);
+  try{await KV.set(k,{label,at,sites,units,txt});const list=((await KV.get('snapIdx'))||[]).concat([{k,label,at,sites,units}]);while(list.length>10){const old=list.shift();await KV.del(old.k)}await KV.set('snapIdx',list)}catch(e){console.warn('restore point failed',e)}}
+async function snapList(){return (await KV.get('snapIdx'))||[]}
+async function snapRestore(k){const rec=await KV.get(k);if(!rec)return alert(L('النسخة دي مش موجودة','Restore point not found'));
+  if(!confirm(L(`ترجع للحالة دي؟ (${rec.sites} موقع، ${rec.units} UPS)\nالحالة الحالية هتتحفظ كنقطة استرجاع جديدة.`,`Restore this state? (${rec.sites} sites, ${rec.units} UPS)\nThe current state will be saved as a new restore point.`)))return;
+  await snapPush(L('قبل الاسترجاع','Before restore'));let d;try{d=JSON.parse(rec.txt)}catch(e){return alert(L('النسخة تالفة','Restore point is corrupt'))}
+  ED=null;closeModal();mutate(()=>{DB=fixDB(d)},L('تم الاسترجاع','Restored'));location.hash='#/dashboard'}
+async function openSnaps(){const list=((await KV.get('snapIdx'))||[]).slice().reverse();
+  const rows=list.length?list.map(x=>`<tr><td class="ltr small">${esc(new Date(x.at).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}))}</td><td>${esc(x.label)}</td><td class="ltr">${x.sites} / ${x.units}</td><td><button class="btn sm pri" onclick="snapRestore('${esc(x.k)}')">⟲ ${L('استرجاع','Restore')}</button></td></tr>`).join(''):`<tr><td colspan="4" class="empty">${L('مفيش نقاط استرجاع بعد','No restore points yet')}</td></tr>`;
+  modal(L('نقاط الاسترجاع','Restore points'),`<p class="small muted">${L('بتتحفظ تلقائي قبل الاستيراد وحذف المواقع ومسح البيانات. آخر 10 بس.','Saved automatically before imports, site deletions and data clears. Last 10 only.')}</p><div class="tbl"><table><thead><tr><th>${L('الوقت','Time')}</th><th>${L('العملية','Action')}</th><th>${L('مواقع / UPS','Sites / UPS')}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`)}function importText(txt,name){
   let d;try{d=JSON.parse(txt)}catch(e){return alert(L('الملف ليس JSON صالحًا','Not valid JSON'))}
   if(!d||!Array.isArray(d.sites))return alert(L('الملف لا يحتوي على "sites" — ليس نسخة PM/CM','No "sites" array — not a PM/CM backup'));
   const n=d.sites.reduce((t,s)=>t+((s.assets||[]).length),0);
@@ -2456,9 +2466,9 @@ function importText(txt,name){
   if(CLOUD&&DB.sites.length&&!confirm(L(`⚠ ده هيستبدل قاعدة البيانات المركزية كلها عند كل المستخدمين بـ ${d.sites.length} موقع و ${n} وحدة من "${name}". أي حاجة مش في الملف هتتمسح. متأكد؟`,`⚠ This replaces the CENTRAL database for all users with ${d.sites.length} sites / ${n} units from "${name}". Anything not in the file will be deleted. Are you sure?`)))return;
   if(!CLOUD&&DB.sites.length&&!confirm(L(`استبدال البيانات الحالية بـ ${d.sites.length} موقع و ${n} وحدة من "${name}"؟ (يمكن التراجع)`,`Replace current data with ${d.sites.length} sites / ${n} units from "${name}"? (undoable)`)))return;
   const ph=d.photos;delete d.photos;if(ph&&typeof ph==='object')Object.entries(ph).forEach(([id,v])=>{PHC.set(id,v);KV.set('ph:'+id,v).then(()=>{if(CLOUD)phQueue(id)}).catch(()=>{})});
-  ED=null;mutate(()=>{DB=fixDB(d)},L(`تم استيراد ${d.sites.length} موقع و ${n} وحدة`,`Imported ${d.sites.length} sites, ${n} units`));location.hash='#/dashboard';
+  ED=null;snapPush(L('استيراد ملف: ','File import: ')+name);mutate(()=>{DB=fixDB(d)},L(`تم استيراد ${d.sites.length} موقع و ${n} وحدة`,`Imported ${d.sites.length} sites, ${n} units`));location.hash='#/dashboard';
 }
-function wipe(){if(!confirm(L('مسح كل البيانات من هذا المتصفح؟ صدّر نسخة احتياطية أولًا.','Clear all data from this browser? Export a backup first.')))return;ED=null;mutate(()=>{DB=fixDB({sites:[],reports:{},createdAt:null})},L('تم المسح — يمكن التراجع','Cleared — undo available'))}
+function wipe(){if(!confirm(L('مسح كل البيانات من هذا المتصفح؟ صدّر نسخة احتياطية أولًا.','Clear all data from this browser? Export a backup first.')))return;ED=null;snapPush(L('قبل المسح','Before clear'));mutate(()=>{DB=fixDB({sites:[],reports:{},createdAt:null})},L('تم المسح — يمكن التراجع','Cleared — undo available'))}
 $('#fileIn').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>importText(t,f.name));e.target.value=''};
 function bindDrop(el){if(!el)return;['dragover','dragenter'].forEach(ev=>el.addEventListener(ev,e=>{e.preventDefault();el.classList.add('over')}));
   ['dragleave','drop'].forEach(ev=>el.addEventListener(ev,()=>el.classList.remove('over')));
