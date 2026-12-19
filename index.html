@@ -28,11 +28,10 @@ if(/^https?:$/.test(location.protocol)){
       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})}).catch(()=>{}));
   }
 }
-const APP_VER='v4';
+const APP_VER='v2';
 </script>
 <style>
 [hidden]{display:none !important}
-.catGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}.catTile{display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px 14px;border-radius:16px;background:#0f1f17;border:1px solid #2b3d33;color:#e8d9a0;text-decoration:none;text-align:center}.catTile:hover{border-color:#d4af37}.catTile b{color:#f3e6b4;font-size:15px}.catIco svg{width:120px;height:120px;display:block}.catIco.big svg{width:150px;height:150px}.catIco img{width:120px;height:120px;object-fit:contain;display:block;mix-blend-mode:screen}.catIco.big img{width:150px;height:150px}.catImg{width:100%;height:100%;object-fit:contain;display:block}.catC{text-align:center;align-items:center}.catBig{position:relative;display:block;width:130px;height:130px;margin:6px auto 2px}.cards:has(>.catC){grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;justify-content:start}.catC{padding:6px;gap:4px;border-radius:12px}.catC .catBig{margin-bottom:4px;border-radius:12px}.catC .t b{font-size:13px}.catC .m{font-size:11px}.catPill{position:absolute;top:8px;inset-inline-start:8px;z-index:2;background:#fff;color:#111;font-size:10px;font-weight:700;padding:2px 8px;border-radius:6px}.catBig svg,.catBig img{position:absolute;inset:0;width:100%!important;height:100%!important;max-width:none;display:block;object-fit:contain}.catC .t{justify-content:center}.catMini svg,.catMini img{width:100%;height:100%;display:block;object-fit:contain}.catHead{display:flex;align-items:center;gap:16px;margin-bottom:14px}
 #backBtn{padding:4px 8px !important;line-height:0}
 /* top bar: removed controls (kept in code, hidden) and smaller backup/export buttons */
 #regionSel,#gsearch,#undoBtn,#langSel,.datechip{display:none !important}
@@ -757,7 +756,7 @@ const kpi=(l,v,s,c='')=>`<div class="card kpi ${c}"><div class="l">${l}</div><di
 function selOpts(list,cur,all){return `<option value="">${all}</option>`+list.map(x=>`<option ${x===cur?'selected':''} value="${esc(x)}">${esc(x)}</option>`).join('')}
 
 /* ================= Router ================= */
-const ROUTES=[['dashboard','لوحة التحكم','Dashboard','▦'],['sites','المواقع','Sites','⌂'],['cats','الفئات','Categories','▣'],['units','وحدات UPS','UPS Units','⚡'],['schedule','جدول الصيانة','PM Schedule','🗓'],['reports','التقارير','Reports','▤'],['corrective','خطة التصحيح','Corrective Plan','⚠'],['excluded','المستبعد','Excluded','🗂'],['data','البيانات والجودة','Data & Quality','⛁'],['users','المستخدمين','Users','👥'],['audit','سجل التعديلات','Audit log','🕘']];
+const ROUTES=[['dashboard','لوحة التحكم','Dashboard','▦'],['sites','المواقع','Sites','⌂'],['units','وحدات UPS','UPS Units','⚡'],['schedule','جدول الصيانة','PM Schedule','🗓'],['reports','التقارير','Reports','▤'],['corrective','خطة التصحيح','Corrective Plan','⚠'],['excluded','المستبعد','Excluded','🗂'],['data','البيانات والجودة','Data & Quality','⛁'],['users','المستخدمين','Users','👥'],['audit','سجل التعديلات','Audit log','🕘']];
 function route(){const h=location.hash.replace(/^#\/?/,'').split('/');return {name:h[0]||'dashboard',arg:decodeURIComponent(h.slice(1).join('/')||'')}}
 window.addEventListener('hashchange',()=>{
   const r=route();
@@ -808,7 +807,7 @@ function renderInner(){
   $('#regionSel').innerHTML=`<option value="">${L('كل المناطق','All regions')}</option>`+rs.map(x=>`<option ${P.region===x?'selected':''} value="${esc(x)}">${esc(x)}</option>`).join('');
   $('#exportBtn').hidden=CLOUD&&!can.backup();
   const v=$('#view');
-  const map={dashboard:viewDashboard,sites:viewSites,site:viewSite,units:viewUnits,schedule:viewSchedule,reports:viewReports,corrective:viewCorrective,excluded:viewExcluded,cats:viewCats,cat:viewCat,bld:viewBld,data:viewData,netreport:viewNetReport,netunit:viewNetUnit,roomchk:viewRoomChk,pmreport:viewPmReport,pmprint:viewPmPrint,pmold:viewPmOld,users:viewUsers,audit:viewAudit};
+  const map={dashboard:viewDashboard,sites:viewSites,site:viewSite,units:viewUnits,schedule:viewSchedule,reports:viewReports,corrective:viewCorrective,excluded:viewExcluded,data:viewData,netreport:viewNetReport,netunit:viewNetUnit,roomchk:viewRoomChk,pmreport:viewPmReport,pmprint:viewPmPrint,pmold:viewPmOld,users:viewUsers,audit:viewAudit};
   if(!routeAllowed(r.name)&&map[r.name]){location.hash='#/dashboard';return}
   if(!DB.sites.length&&!['data','users','audit'].includes(r.name)){$('#title').textContent=L('مرحبًا','Welcome');$('#subtitle').textContent='';
     v.innerHTML=CLOUD&&!can.importJSON()?`<div class="drop"><div style="font-size:42px">⌂</div><h2>${CS.firstPull?L('مفيش مواقع في مناطقك','No sites in your regions'):L('جاري تحميل البيانات…','Loading data…')}</h2><p>${CS.firstPull?L('كلّم الأدمن عشان يحدد المناطق بتاعتك.','Ask an admin to assign your regions.'):''}</p></div>`:welcome();
@@ -821,10 +820,8 @@ function renderInner(){
   hydratePhotos();
 }
 const SUBT={dashboard:['Corrective Plan + UPS Connected Network Devices Verification','Corrective Plan + UPS Connected Network Devices Verification'],
-  sites:['كل المواقع وحالة الصيانة في كل موقع','All sites and their maintenance status'],site:['وحدات الموقع وتقاريره وخطة التصحيح','Site units, reports and corrective plan'],bld:['غرف ووحدات UPS في المبنى','Rooms and UPS units in the building'],
+  sites:['كل المواقع وحالة الصيانة في كل موقع','All sites and their maintenance status'],site:['وحدات الموقع وتقاريره وخطة التصحيح','Site units, reports and corrective plan'],
   units:['كل وحدات UPS مع الفلترة والتصدير','All UPS units with filters and export'],schedule:['مواعيد الصيانة الوقائية الجاية والمتأخرة','Upcoming and overdue preventive maintenance'],
-  cats:['الفئات: محطات توليد ومكاتب ومواقع أخرى','Categories: power plants, offices and other sites'],
-  cat:['فئة','Category'],
   excluded:['المواقع والوحدات المستبعدة من الحساب','Sites and units excluded from counts'],
   reports:['الغرفة ثم الشبكة ثم PM','Room, network and PM service reports'],corrective:['البنود المفتوحة من كل التقارير','Open items collected from all reports'],
   data:['النسخ الاحتياطي، الاستيراد، وجودة البيانات','Backup, import and data quality'],netreport:['UPS Connected Network Devices Verification','UPS Connected Network Devices Verification'],netunit:['UPS Connected Network Devices Verification','UPS Connected Network Devices Verification'],roomchk:['التحقق من غرفة UPS','UPS Room Verification'],
@@ -833,7 +830,6 @@ const SUBT={dashboard:['Corrective Plan + UPS Connected Network Devices Verifica
 
 /* ================= Interface: icons, sidebar, view modes (table / cards / board) ================= */
 const ICONS={
-  cats:'<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/>',
  dashboard:'<rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/>',
  sites:'<path d="M4 21V9l8-6 8 6v12"/><path d="M9 21v-7h6v7"/>',
  units:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
@@ -848,7 +844,7 @@ const ICONS={
  cards:'<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/>',
  board:'<rect x="3" y="3" width="5" height="18" rx="1.500"/><rect x="10" y="3" width="5" height="12" rx="1.500"/><rect x="17" y="3" width="4" height="15" rx="1.500"/>'};
 const icon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]||''}</svg>`;
-const NAV_GROUPS=[[['العمل','Work'],['dashboard','sites','cats','units','schedule','excluded']],[['التقارير','Reports'],['reports','corrective']],[['الإدارة','Manage'],['data','users','audit']]];
+const NAV_GROUPS=[[['العمل','Work'],['dashboard','sites','units','schedule','excluded']],[['التقارير','Reports'],['reports','corrective']],[['الإدارة','Manage'],['data','users','audit']]];
 function todayCardHtml(A){
   if(!A.length)return '';const done=A.filter(({a})=>pmDone(a)).length,p=done/A.length,C=2*Math.PI*20;
   return `<a class="today" href="#/schedule"><svg width="52" height="52" viewBox="0 0 52 52"><circle cx="26" cy="26" r="20" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="6"/><circle cx="26" cy="26" r="20" fill="none" style="stroke:var(--g1)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${C*p} ${C}" transform="rotate(-90 26 26)"/><text x="26" y="30" text-anchor="middle" font-size="11.500" font-weight="800" fill="#fff">${Math.round(p*100)}%</text></svg>
@@ -905,7 +901,7 @@ function siteUnitCard({a,s}){const d=dueInfo(a),c=(DUE_T()[d.st]||['','#8e8e99']
 function byField(rows,get){const m=new Map();rows.forEach(r=>{const k=n0(get(r))||'—';(m.get(k)||m.set(k,[]).get(k)).push(r)});return [...m].sort((a,b)=>b[1].length-a[1].length).map(([k,v],i)=>[k,SHARE_C[i%6],v])}
 const fixed=(rows,get,defs)=>defs.map(([k,t,c])=>[t,c,rows.filter(r=>get(r)===k)]);
 const GROUPS={
-  excluded:()=>GROUPS.units(),cat:()=>GROUPS.sites(),
+  excluded:()=>GROUPS.units(),
  sites:()=>[['prog',L('حسب الإنجاز','By progress'),r=>fixed(r,siteProg,[['none',L('لم يبدأ','Not started'),'#8e8e99'],['part',L('جاري','In progress'),'#f5a524'],['done',L('مكتمل','Complete'),'#35c48c']])],
    ['region',L('حسب المنطقة','By region'),r=>byField(r,x=>x.s.region)],['cat',L('حسب الفئة','By category'),r=>byField(r,x=>x.s.category)]],
  units:()=>[['due',L('حسب ميعاد الصيانة','By PM due'),r=>fixed(r,x=>dueInfo(x.a).st,Object.entries(DUE_T()).map(([k,[t,c]])=>[k,t,c])).filter(x=>x[2].length)],
@@ -917,17 +913,17 @@ const GROUPS={
    ['room',L('حسب الغرفة','By room'),r=>byField(r,x=>[stripSite(x.a.building,x.s.name),floorTxt(x.a.floor),x.a.room].filter(n0).join(' · '))],]};
 function siteShownAssets(s){return !s?[]:(s.excluded?s.assets:s.assets.filter(a=>!a.excluded))}
 function applyViewMode(page,v){
-  if(!['sites','units','reports','site','excluded','cat'].includes(page))return;const inSite=page==='site',vs=window._viewedSite;
+  if(!['sites','units','reports','site','excluded'].includes(page))return;const inSite=page==='site',vs=window._viewedSite;
   let bar=v.querySelector(':scope>.filters');
   if(inSite){const t=v.querySelector(':scope>.tbl');if(!t||!vs||!siteShownAssets(vs).length)return;
     t.insertAdjacentHTML('beforebegin',`<div class="filters no-print" style="margin-top:16px"><h3 style="margin:0">${L('وحدات الموقع','Site units')} <span class="muted small ltr">${siteShownAssets(vs).length}</span></h3></div>`);bar=t.previousElementSibling}
   if(!bar)return;
-  const rows=inSite?siteShownAssets(vs).map(a=>({a,s:vs})):page==='sites'?window._siteRows:page==='cat'?window._catRows:page==='units'?window._unitRows:page==='excluded'?window._exRows:window._repRows;const mode=viewOf(page);const groups=GROUPS[page]();const g=groups.find(x=>x[0]===groupOf(page,groups[0][0]))||groups[0];
+  const rows=inSite?siteShownAssets(vs).map(a=>({a,s:vs})):page==='sites'?window._siteRows:page==='units'?window._unitRows:page==='excluded'?window._exRows:window._repRows;const mode=viewOf(page);const groups=GROUPS[page]();const g=groups.find(x=>x[0]===groupOf(page,groups[0][0]))||groups[0];
   const sw=`<div class="seg vsw no-print">${[['table',L('جدول','Table')],['cards',L('كروت','Cards')],['board',L('لوحة','Board')]].map(([k,t])=>`<button type="button" class="${mode===k?'on':''}" onclick="setView('${page}','${k}')">${icon(k)}${t}</button>`).join('')}</div>`
     +(mode==='board'?`<select class="no-print" onchange="setGroup('${page}',this.value)">${groups.map(x=>`<option value="${x[0]}" ${x===g?'selected':''}>${x[1]}</option>`).join('')}</select>`:'');
   bar.insertAdjacentHTML('beforeend',sw);
   if(mode==='table'||!rows)return;const tbl=v.querySelector(':scope>.tbl');if(!tbl)return;
-  const card=inSite?siteUnitCard:page==='sites'?siteCard:page==='cat'?catCard:(page==='units'||page==='excluded')?unitCard:repCard,mk=inSite?page+':'+vs.id:page;let html;
+  const card=inSite?siteUnitCard:page==='sites'?siteCard:(page==='units'||page==='excluded')?unitCard:repCard,mk=inSite?page+':'+vs.id:page;let html;
   if(!rows.length)html=`<div class="empty">${L('لا نتائج','No results')}</div>`;
   else if(mode==='cards'){const k=mk+':cards',n=60+(MORE[k]||0);html=`<div class="cards">${rows.slice(0,n).map(card).join('')}</div><p style="text-align:center">${moreBtn(k,rows.length-n)}</p>`}
   else html=`<div class="board">${g[2](rows).map(([t,c,list],i)=>{const k=`${mk}:${g[0]}:${i}`,n=20+(MORE[k]||0);return `<section class="col" style="--c:${c}"><h4><i></i>${esc(t)}<span class="ltr">${list.length}</span></h4>${list.slice(0,n).map(card).join('')||`<div class="empty small" style="padding:14px">—</div>`}${moreBtn(k,list.length-n)}</section>`}).join('')}</div>`;
@@ -1032,7 +1028,6 @@ function viewSite(v,id){
   window._viewedSite=s;
   const st=siteStats(s);const nr=netRep(s.id);const sid=esc(s.id),hid=encodeURIComponent(s.id);
   const cps=correctiveItems().filter(x=>x.s.id===s.id);
-  const bldBlk=bldTiles(s);
   v.innerHTML=`<div class="printhead"><h2>${esc(s.name)} — ${L('تقرير صيانة UPS','UPS maintenance report')}</h2><div>${esc(s.category)} · ${esc(s.region)} · ${L('طُبع','Printed')} ${today()}</div></div>
   <div class="head no-print"><div><a href="#/sites" class="small">← ${L('كل المواقع','All sites')}</a><h2>${esc(s.name)}</h2>
     <div class="meta"><span class="tag">${esc(s.category)}</span><span class="badge">${esc(s.region)}</span><span class="small muted ltr">${esc(s.id)}</span></div></div><div class="sp"></div>
@@ -1048,92 +1043,14 @@ function viewSite(v,id){
   <div class="card no-print" style="margin-top:16px"><h3>⚠ ${L('خطة التصحيح للموقع','Site corrective plan')}<span class="sp"></span><span class="badge ${cps.some(x=>!x.obj.closed)?'bad':'ok'}">${cps.filter(x=>!x.obj.closed).length} ${L('مفتوح','open')}</span>${cps.length>6?`<a class="btn sm ghost" href="#/corrective">${L('عرض الكل','View all')} (${cps.length})</a>`:''}</h3>
     <div class="list">${cps.slice(0,6).map(x=>`<a class="it" href="${x.link}" style="text-decoration:none;color:inherit"><div class="grow"><div class="ell"><b class="ltr">UPS ${esc(x.ups||'—')}</b> · ${esc(x.issue)} <span class="tag">${esc(x.src)}</span></div><div class="small muted ell">${esc(x.action||'—')}</div></div>${x.obj.closed?`<span class="badge ok">${L('مغلق','Closed')}</span>`:`<span class="badge bad">${L('مفتوح','Open')}</span>`}</a>`).join('')||`<div class="empty small" style="padding:14px">${L('لا توجد بنود','No items')}</div>`}</div></div>
   ${(()=>{const ex=s.assets.filter(a=>a.excluded).length;return ex&&!s.excluded?`<div class="small muted no-print" style="margin-top:12px">${ex} UPS ${L('مستبعدة من الحساب','excluded from counts')} · <a href="#/excluded">${L('عرض المستبعد ←','Show excluded →')}</a></div>`:''})()}
-  ${bldBlk}<div class="tbl" style="margin-top:16px"><table><thead><tr><th>#</th><th>${fl('building')}</th><th>${fl('floor')}</th><th>${fl('room')}</th><th>${fl('size')}</th><th>UPS ID</th><th>${fl('backupTime')}</th><th>${fl('powerSource')}</th><th>${fl('loadRatio')}</th><th>${fl('upsStatus')}</th><th>PM Q${curQ()}</th><th>Q1–Q4</th><th>${L('شبكة','Network')}</th><th>${fl('pmEngineer')}</th><th>${fl('remarks')}</th><th class="no-print">${L('تقرير PM','PM report')}</th><th class="no-print"></th></tr></thead>
+  <div class="tbl" style="margin-top:16px"><table><thead><tr><th>#</th><th>${fl('building')}</th><th>${fl('floor')}</th><th>${fl('room')}</th><th>${fl('size')}</th><th>UPS ID</th><th>${fl('backupTime')}</th><th>${fl('powerSource')}</th><th>${fl('loadRatio')}</th><th>${fl('upsStatus')}</th><th>PM Q${curQ()}</th><th>Q1–Q4</th><th>${L('شبكة','Network')}</th><th>${fl('pmEngineer')}</th><th>${fl('remarks')}</th><th class="no-print">${L('تقرير PM','PM report')}</th><th class="no-print"></th></tr></thead>
   <tbody>${siteShownAssets(s).map(a=>`<tr style="${a.excluded||s.excluded?'opacity:.55':''}"><td class="ltr"><b>${esc(a.upsSn)}</b>${a.excluded?` <span class="badge">${L('مستبعد','Excluded')}</span>`:''}</td><td>${esc(a.building)}</td><td>${esc(a.floor)}</td><td>${esc(a.room)}</td><td class="ltr">${esc(a.size)}</td><td class="ltr small">${esc(a.upsId||a.type||'')}</td><td class="ltr">${esc(a.backupTime)}</td><td class="ltr">${esc(a.powerSource)}</td><td class="ltr">${esc(a.loadRatio)}</td><td>${badgeUps(a)}</td><td>${badgeDone(hasQ(a)?'':a.pmStatus,pmDone(a))}${lastPm(a)?`<div class="small muted ltr">${lastPm(a)}</div>`:''}</td><td>${qDots(a)}</td><td>${badgeDone(a.networkFormStatus)}</td><td>${esc(a.pmEngineer)}${a.itResponsible?`<div class="small muted ltr">☎ ${esc(a.itResponsible)}</div>`:''}</td><td style="white-space:normal;min-width:140px" class="small">${esc(a.remarks)}</td>
   <td class="no-print"><a class="btn sm" href="#/pmreport/${encodeURIComponent(a.id)}">${pmRep(a.id)?(pmRep(a.id).status==='Completed'?'✔ ':'✎ '):'＋ '}PM</a> <a class="btn sm" href="#/netunit/${encodeURIComponent(a.id)}">${nuRep(a.id)?(nuRep(a.id).status==='Completed'?'✔ ':'✎ '):'＋ '}${L('شبكة','Net')}</a>${(()=>{const g=rcGroupOf(s,a.id);if(g[0]!==a)return '';const r=rcOf(g);return ` <a class="btn sm" href="#/roomchk/${encodeURIComponent(a.id)}" title="${g.length>1?esc(L('غرفة واحدة لـ UPS ','One room for UPS ')+rcUps(g)):''}">${r?(r.status==='Completed'?'✔ ':'✎ '):'＋ '}${L('الغرفة','Room')}${g.length>1?`<span class="ltr" style="opacity:.7"> ×${g.length}</span>`:''}</a>`})()}</td>
   <td class="no-print"><button class="btn sm" onclick="toggleAssetExcl('${sid}','${esc(a.id)}')" ${can.addAsset()?'':'hidden'} title="${a.excluded?L('إدراج في الحساب','Include in counts'):L('استبعاد من الحساب','Exclude from counts')}">${a.excluded?'↩':'⏸'}</button> <button class="btn sm" onclick="editAsset('${sid}','${esc(a.id)}')" ${can.addAsset()?'':'hidden'}>✎</button></td></tr>`).join('')||`<tr><td colspan="17" class="empty">${L('لا توجد وحدات','No units')}</td></tr>`}</tbody></table></div>`;
 }
 
-function bldTiles(s){
-  if(s.excluded)return '';
-  const m=new Map();
-  s.assets.forEach(a=>{if(a.excluded)return;const b=n0(a.building);m.set(b,(m.get(b)||0)+1)});
-  if(!m.size)return '';
-  const gi=Math.max(0,M_SHEETS.indexOf(mGroupOf(s)));
-  const cards=[...m.entries()].sort((x,y)=>x[0].localeCompare(y[0])).map(([b,n])=>`<a class="xc catC" href="#/bld/${encodeURIComponent(s.id+'|'+b)}"><span class="catBig" style="display:block;position:relative;width:100%;height:0;padding-top:100%;border-radius:14px;overflow:hidden;background:none">${CAT_ICONS[gi]}</span><span class="t"><b>${esc(b||L('بدون مبنى','No building'))}</b></span><span class="m"><span class="ltr">${n} UPS</span></span></a>`).join('');
-  return `<div class="filters no-print" style="margin-top:16px"><h3 style="margin:0">${L('المباني','Buildings')} <span class="muted small ltr">${m.size}</span></h3></div><div class="cards no-print" style="margin-top:10px">${cards}</div>`;
-}
-function viewBld(v,arg){
-  const k=arg.indexOf('|');const sid=k<0?arg:arg.slice(0,k),bn=k<0?'':arg.slice(k+1);
-  const s=DB.sites.find(x=>x.id===sid);
-  if(!s){v.innerHTML=`<div class="empty">${L('الموقع غير موجود','Site not found')}</div>`;return}
-  const units=s.assets.filter(a=>!a.excluded&&n0(a.building)===bn).sort((x,y)=>n0(x.room).localeCompare(n0(y.room))||String(x.upsSn).localeCompare(String(y.upsSn),undefined,{numeric:true}));
-  const title=bn||L('بدون مبنى','No building');
-  $('#title').textContent=title;
-  const rows=units.map(a=>`<tr><td>${esc(n0(a.room)||'—')}</td><td class="ltr"><a href="#/pmreport/${encodeURIComponent(a.id)}"><b>${esc(a.upsSn)}</b></a></td><td class="ltr">${esc(a.size||'—')}</td><td>${esc(a.upsStatus||'—')}</td><td>${pmDone(a)?'✔':'—'}</td></tr>`).join('');
-  v.innerHTML=`<div class="head"><div><a href="#/site/${encodeURIComponent(s.id)}" class="small">← ${esc(s.name)}</a><h2>${esc(title)}</h2><div class="meta"><span class="tag">${esc(s.category)}</span><span class="badge">${units.length} UPS</span></div></div></div>${units.length?`<div class="tbl" style="margin-top:16px"><table><thead><tr><th>${fl('room')}</th><th>UPS</th><th>${fl('size')}</th><th>${fl('upsStatus')}</th><th>PM</th></tr></thead><tbody>${rows}</tbody></table></div>`:`<div class="empty">${L('مفيش UPS في المبنى ده','No UPS in this building')}</div>`}`;
-}const EF={q:'',cat:'',region:'',eng:'',open:new Set()};
-const DOTS='<defs><pattern id="gdots" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.05" fill="#d4af37"/></pattern></defs>';
-const GI=(body)=>`<svg viewBox="0 0 120 120" fill="none" stroke="#d4af37" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${DOTS}${body}</svg>`;
-const DF='fill="url(#gdots)"';
-const PPT_BODY=`<path d="M2 106 H118"/>
-<path ${DF} d="M2 106 C10 72 12 50 15 34 H37 C40 50 42 72 50 106 Z"/>
-<ellipse cx="26" cy="34" rx="11" ry="2.6"/>
-<path d="M8 84 H44"/>
-<rect ${DF} x="55" y="12" width="7" height="94"/>
-<path d="M55 22 H62"/>
-<rect ${DF} x="64" y="74" width="22" height="32"/>
-<rect x="68" y="82" width="4" height="5"/><rect x="75" y="82" width="4" height="5"/><rect x="82" y="82" width="2" height="5"/>
-<path d="M100 6 L93 106 M100 6 L107 106"/>
-<path d="M88 26 H112 M84 48 H116"/>
-<path d="M90 26 L107 48 M110 26 L93 48 M88 48 L104 74 M116 48 L97 74 M91 74 L104 106 M109 74 L96 106"/>
-<path d="M88 26 V31 M112 26 V31 M84 48 V54 M116 48 V54"/>`;
-function stationIcon(code){return GI(PPT_BODY+`<circle cx="20" cy="18" r="16" fill="#0f1f17"/><text x="20" y="23.5" text-anchor="middle" font-size="${code.length>2?12:16}" font-weight="700" fill="#d4af37" stroke="none" font-family="sans-serif">${esc(code)}</text>`)}
-function stationCodes(list){const used=new Map();return list.map(s=>{const w=String(s.name).replace(/[^A-Za-z0-9 ]/g,' ').split(/\s+/).filter(Boolean);const sig=w.filter(x=>!/^(power|plant|ppt|pp|station|generation|green|steam|cc|the)$/i.test(x)); if(sig.length>1&&/^al$/i.test(sig[0]))sig.shift();let c;const m=(sig[0]||'').match(/^([A-Za-z]+)(\d+)$/);if(m)c=m[1][0].toUpperCase()+m[2];else if(sig[0]&&/^\d/.test(sig[0]))c='P'+sig[0];else c=((sig[0]||w[0]||'?').slice(0,2)); c=c[0].toUpperCase()+c.slice(1,3).toLowerCase(); const n=used.get(c)||0;used.set(c,n+1);return n?c+(n+1):c})}
-const CAT_ICONS=[
- // power plant: cooling tower, chimney, buildings
- `<img src="ppt_icon.webp" alt="" class="catImg">`,
- // head office: tall tower with windows
- GI(`<path d="M2 106 H118"/><rect ${DF} x="30" y="12" width="60" height="94"/><path d="M60 12 V4"/><path d="M52 4 H68"/>`+[0,1,2,3].map(r=>[0,1,2].map(cl=>`<rect x="${38+cl*16}" y="${22+r*18}" width="9" height="11" rx="1"/>`).join('')).join('')+`<rect x="50" y="88" width="20" height="18"/>`),
- // service office: low building with headset and counter
- `<img src="cso_icon.png" alt="" class="catImg">`,
- // other: warehouse with roll door
- GI(`<path d="M2 106 H118"/><path ${DF} d="M12 58 L60 26 L108 58 V106 H12 Z"/><path d="M26 106 V76 H94 V106"/><path d="M26 86 H94 M26 96 H94"/>`),
- // data center: server racks with LEDs
-  `<img src="dc_icon.png" alt="" class="catImg">`,
-];
-const CAT_GROUP_NAMES=[['محطات توليد','Power plants'],['المكاتب الرئيسية','Head offices'],['مكاتب الخدمات','Service offices'],['أخرى','Other'],['داتا سنتر','Data centers']];
-const isDCUnit=a=>/data\s*cent|\bDC\b|\bDC-|server\s*room/i.test(`${n0(a.building)} ${n0(a.room)}`);
-function viewCats(v){
-  $('#title').textContent=L('الفئات','Categories');
-  const tiles=CAT_GROUP_NAMES.map(([ar,en],i)=>{
-    let ss,units;
-    if(i<4){ss=DB.sites.filter(s=>!s.excluded&&mGroupOf(s)===M_SHEETS[i]);units=ss.reduce((t,s)=>t+s.assets.filter(a=>isCounted(s,a)).length,0)}
-    else{const dc=allAssets().filter(x=>!x.s.excluded&&isCounted(x.s,x.a)&&isDCUnit(x.a));units=dc.length;ss=[...new Set(dc.map(x=>x.s.id))]}
-    return `<a class="catTile" href="#/cat/${i}"><div class="catIco">${CAT_ICONS[i]}</div><b>${L(ar,en)}</b><div class="small muted">${ss.length} ${L('موقع','sites')} · ${units} UPS</div></a>`;
-  }).join('');
-  v.innerHTML=`<div class="catGrid">${tiles}</div>`;
-}
-function viewCat(v,arg){
-  const i=Math.max(0,Math.min(4,Number(arg)||0));
-  $('#title').textContent=L(CAT_GROUP_NAMES[i][0],CAT_GROUP_NAMES[i][1]);
-  let head,body;
-  if(i<4){
-    const ss=DB.sites.filter(s=>!s.excluded&&mGroupOf(s)===M_SHEETS[i]).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
-    head=ss.length;
-    const codes=stationCodes(ss);window._catRows=ss.map((s,k)=>({s,st:siteStats(s),nr:netRep(s.id),code:codes[k]}));const rows=ss.map((s,k)=>{const st=siteStats(s);const ic=i===0?`<div style="position:relative;width:56px;height:56px;display:inline-block;vertical-align:middle;margin-inline-end:10px"><img src="ppt_icon.webp" alt="" style="width:100%;height:100%;object-fit:contain;display:block"><span style="position:absolute;top:0;inset-inline-start:0;background:#0f1f17;color:#d4af37;border:1px solid #d4af37;border-radius:10px;min-width:20px;height:20px;padding:0 4px;font-size:10px;font-weight:700;display:grid;place-items:center">${esc(codes[k])}</span></div>`:"";return `<tr><td>${ic}<a href="#/site/${encodeURIComponent(s.id)}"><b>${esc(s.name)}</b></a></td><td><span class="tag">${esc(s.category)}</span></td><td>${esc(s.region)}</td><td class="ltr">${st.n}</td><td class="ltr">${st.pm}/${st.n}</td></tr>`}).join('');
-    body=ss.length?`<div class="tbl"><table><thead><tr><th>${L('الموقع','Site')}</th><th>${L('الفئة','Category')}</th><th>${L('المنطقة','Region')}</th><th>UPS</th><th>PM</th></tr></thead><tbody>${rows}</tbody></table></div>`:`<div class="empty">${L('لا توجد مواقع في الفئة دي','No sites in this category')}</div>`;
-  }else{
-    const dc=allAssets().filter(x=>!x.s.excluded&&isCounted(x.s,x.a)&&isDCUnit(x.a)).sort((x,y)=>String(x.s.name).localeCompare(String(y.s.name)));
-    head=dc.length;
-    const rows=dc.map(({a,s})=>`<tr><td><a href="#/site/${encodeURIComponent(s.id)}"><b>${esc(s.name)}</b></a></td><td class="ltr"><a href="#/pmreport/${encodeURIComponent(a.id)}"><b>${esc(a.upsSn)}</b></a></td><td>${esc(a.building)}</td><td>${esc(a.room)}</td><td>${pmDone(a)?'✔':'—'}</td></tr>`).join('');
-    body=dc.length?`<div class="tbl"><table><thead><tr><th>${L('الموقع','Site')}</th><th>UPS</th><th>${L('المبنى','Building')}</th><th>${L('الغرفة','Room')}</th><th>PM</th></tr></thead><tbody>${rows}</tbody></table></div>`:`<div class="empty">${L('لا توجد وحدات داتا سنتر','No data center units')}</div>`;
-  }
-  v.innerHTML=`<div class="filters"><span style="flex:1"></span><span class="muted small"> </span></div><div class="catHead"><div class="catIco big" style="width:150px">${CAT_ICONS[i]}</div><div><h2 style="margin:0">${L(CAT_GROUP_NAMES[i][0],CAT_GROUP_NAMES[i][1])}</h2><div class="small muted">${head} ${i<4?L('موقع','sites'):L('UPS','UPS')}</div></div></div>
-  ${body}`;
-}function catCard(x){const {s,st,code}=x;const gi=M_SHEETS.indexOf(mGroupOf(s));
-  const ic=gi===0?`<img src="ppt_icon.webp" alt="" style="width:100%;height:100%;object-fit:contain;display:block;transform:scale(1.25)">`:(CAT_ICONS[gi]||'');
-  return `<a class="xc catC" href="#/site/${encodeURIComponent(s.id)}"><span class="catBig" style="display:block;position:relative;width:100%;height:0;padding-top:100%;border-radius:14px;overflow:hidden;background:none"><span class="catPill">${esc(s.category)}</span>${ic}</span><span class="t"><b>${esc(s.name)}</b></span><span class="m">${esc(s.region)} · <span class="ltr">${st.n} UPS</span></span>${progBar(st.pmP)}<span class="f"><span class="small muted">${st.last?fmtDate(st.last):L('مفيش زيارة','No visit')}</span></span></a>`}function toggleExOpen(id){EF.open.has(id)?EF.open.delete(id):EF.open.add(id);render()}
+const EF={q:'',cat:'',region:'',eng:'',open:new Set()};
+function toggleExOpen(id){EF.open.has(id)?EF.open.delete(id):EF.open.add(id);render()}
 function viewExcluded(v){
   $('#title').textContent=L('المستبعد من الحساب','Excluded from counts');
   const q=EF.q.toLowerCase();
