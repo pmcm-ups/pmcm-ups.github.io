@@ -28,7 +28,7 @@ if(/^https?:$/.test(location.protocol)){
       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})}).catch(()=>{}));
   }
 }
-const APP_VER='v6';
+const APP_VER='v7';
 </script>
 <style>
 [hidden]{display:none !important}
@@ -1357,6 +1357,8 @@ function netImportXlsx(){
 
 /* ================= Network devices verification — one report per UPS ================= */
 const NU_GND=['UPS Earthing','Battery-1 Earthing','IT Cabinets-1 Earthing'];
+/* cabinet rack sheet: 42 U positions, from the top (42) down to 1, as in the Rabigh sheet */
+const rackRows=()=>Array.from({length:42},(_,i)=>({u:String(42-i),dev:'',gnd:'',port:''}));
 const NU_AV=[['ac','A.C Availability in IT Room'],['ff','FireFighting Availability in IT Room'],['fe','Fire Extinguisher Availability in IT Room'],['fa','Fire Alarm Availability in IT Room']];
 function stripSite(b,site){const x=n0(b),s=n0(site);if(s&&x.toLowerCase().startsWith(s.toLowerCase())){const r=x.slice(s.length).replace(/^[\s\-–_:]+/,'');return r||x}return x}
 function floorTxt(f){const x=n0(f);return !x||/floor|طابق|دور|^f\d|^\d+f$/i.test(x)?x:x+' Floor'}
@@ -1375,7 +1377,7 @@ function nuInit(a,s){const d=nuDefaults(a,s);const ups=d.upsNo;
   return {v:2,title:'',date:today(),...d,
     devices:[{},{},{}],
     cabs:[{ups,size:d.upsSize,cab:noNA(a.connectedCab),d1:'',f1:'',d2:'',f2:'',d3:'',f3:''}],
-    casc:[{cab:noNA(a.connectedCab)||'1',c1:'',c2:'',c3:'',det:''}],rack:[],
+    casc:[{cab:noNA(a.connectedCab)||'1',c1:'',c2:'',c3:'',det:''}],rackName:noNA(a.connectedCab)||'',rack:rackRows(),
     grounding:NU_GND.map(c=>({ups,comp:c,conn:'',remarks:'',response:''})),
     remarksDate:'',responseDate:'',rep:''};
 }
@@ -1388,7 +1390,7 @@ function nuMigrate(D,a,s){
     (D.devices||[]).forEach(d=>{if(!n0(d.remarks))d.remarks=nuRemark(d)});
     if(!(D.cabs||[]).length&&(D.pdu||[]).length){D.cabs=D.pdu.map(p=>({ups:p.ups,size:p.size,cab:n0(p.cab)?'IT Cabinets: '+n0(p.cab):'',d1:p.d1,f1:p.f1,d2:p.d2,f2:p.f2,d3:'',f3:''}));D.pdu=[]}}
   if(a&&s){const d=nuDefaults(a,s);Object.keys(d).forEach(k=>{if(D[k]==null)D[k]=d[k]})}
-  if(!D.cabs)D.cabs=[];if(!D.grounding)D.grounding=[];if(!D.devices)D.devices=[];if(!D.casc)D.casc=[];if(!D.rack)D.rack=[];
+  if(!D.cabs)D.cabs=[];if(!D.grounding)D.grounding=[];if(!D.devices)D.devices=[];if(!D.casc)D.casc=[];if(!D.rack||!D.rack.length)D.rack=rackRows();if(D.rackName==null)D.rackName=noNA(a&&a.connectedCab)||'';
   if(!D.addCols)D.addCols={};
   {const old=D.extraCols||((n0(D.extraCol)||D.devices.some(d=>n0(d.extra)))?[{k:'extra',name:D.extraCol}]:[]);if(old.length&&!D.addCols.devices)D.addCols.devices=old.map((c,i)=>({k:c.k,name:n0(c.name),pos:10+i}));delete D.extraCols;delete D.extraCol}
   return D;
@@ -1470,7 +1472,8 @@ function viewNetUnit(v,aid){
     ${rowsTable('grounding',nuEdCols(D,'grounding'),{delCol:'grounding',more:nuColBtn('grounding')+nuBackBtns(D,'grounding')})}
     <p class="small muted no-print">${L('ضيف صف لكل بطارية (Battery-2 Earthing…) ولكل كابينة (IT Cabinets-2 Earthing…).','Add a row per battery (Battery-2 Earthing…) and per cabinet (IT Cabinets-2 Earthing…).')}</p>
    </div>
-   <div class="rsec"><div class="band">RACK (CABINET U-POSITIONS)</div>
+   <div class="rsec"><div class="band">CABINET RACK</div>
+     <table class="ft nu-kv"><tbody><tr><th class="lab">Cabinet Name</th><td>${tin('rackName',D.rackName)}</td></tr></tbody></table>
      ${rowsTable('rack',[{k:'u',l:'U No.',w:70},{k:'dev',l:'Device',w:230},{k:'gnd',l:'Grounding Status',w:130,dl:'dl-nugnd'},{k:'port',l:'PDU Port',w:170}],{noLabel:'Row'})}
     </div>
     <table class="ft" style="margin-top:18px"><tbody><tr><th class="lab">Network Representative</th><td>${tin('rep',D.rep)}</td><th class="lab">Signature</th>${sigCell(D,'repSig','Network Representative')}</tr></tbody></table>
@@ -1513,7 +1516,7 @@ function nuPrintHtml(D){
   ${(D.casc||[]).some(c=>n0(c.cab)||n0(c.c1)||n0(c.c2)||n0(c.c3)||n0(c.det))?`<div class="pt-band">CASCADING DETAILS</div>${tbl(H(['Cabinet Name/No.','Cascading in UPS PDU-1','Cascading in UPS PDU-2','Cascading in UPS PDU-3','Cascading Details']),(D.casc||[]).map(c=>`<tr><td>${e(c.cab)}</td>${yn(c.c1)}${yn(c.c2)}${yn(c.c3)}<td>${e(c.det)}</td></tr>`).join(''),5)}`:''}
    <div class="pt-band">GROUNDING VERIFICATION</div>
    ${tbl(H(['Sr.No',...head('grounding',NU_COLS.grounding.filter(c=>!c.np).map(c=>c.l))]),gRows,1+nuLen(D,'grounding'))}
-   ${(D.rack||[]).some(r=>n0(r.u)||n0(r.dev)||n0(r.gnd)||n0(r.port))?`<div class="pt-band">RACK (CABINET U-POSITIONS)</div>${tbl(H(['Row','U No.','Device','Grounding Status','PDU Port']),(D.rack||[]).map((r,i)=>`<tr><td class="c">${i+1}</td><td class="c">${e(r.u)}</td><td>${e(r.dev)}</td><td class="c">${e(r.gnd)}</td><td>${e(r.port)}</td></tr>`).join(''),5)}`:''}
+   ${(D.rack||[]).some(r=>n0(r.dev)||n0(r.gnd)||n0(r.port))?`<div class="pt-band">CABINET RACK${n0(D.rackName)?' — '+e(D.rackName):''}</div>${tbl(H(['Row','U No.','Device','Grounding Status','PDU Port']),(D.rack||[]).map((r,i)=>`<tr><td class="c">${i+1}</td><td class="c">${e(r.u)}</td><td>${e(r.dev)}</td><td class="c">${e(r.gnd)}</td><td>${e(r.port)}</td></tr>`).join(''),5)}`:''}
   <table class="pt kv" style="margin-top:14px"><tbody><tr><th>Network Representative</th><td>${e(D.rep)}</td><th>Signature</th><td style="height:34px;width:30%;text-align:center">${n0(D.repSig)?`<img src="${esc(D.repSig)}" alt="signature" style="max-height:50px;max-width:100%">`:''}</td></tr></tbody></table>`;
 }
 
