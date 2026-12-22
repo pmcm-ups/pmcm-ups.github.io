@@ -28,7 +28,7 @@ if(/^https?:$/.test(location.protocol)){
       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})}).catch(()=>{}));
   }
 }
-const APP_VER='v13';
+const APP_VER='v14';
 </script>
 <style>
 [hidden]{display:none !important}
@@ -1518,8 +1518,8 @@ function nuPrintHtml(D){
   ${(D.casc||[]).some(c=>n0(c.cab)||n0(c.c1)||n0(c.c2)||n0(c.c3)||n0(c.det))?`<div class="pt-band">CASCADING DETAILS</div>${tbl(H(['Cabinet Name/No.','Cascading in UPS PDU-1','Cascading in UPS PDU-2','Cascading in UPS PDU-3','Cascading Details']),(D.casc||[]).map(c=>`<tr><td>${e(c.cab)}</td>${yn(c.c1)}${yn(c.c2)}${yn(c.c3)}<td>${e(c.det)}</td></tr>`).join(''),5)}`:''}
    <div class="pt-band">GROUNDING VERIFICATION</div>
    ${tbl(H(['Sr.No',...head('grounding',NU_COLS.grounding.filter(c=>!c.np).map(c=>c.l))]),gRows,1+nuLen(D,'grounding'))}
-   ${(D.rack||[]).some(r=>n0(r.dev)||n0(r.gnd)||n0(r.port))?`<div class="rack-blk" style="break-before:page;page-break-before:always;break-inside:avoid;page-break-inside:avoid;font-size:10px;line-height:1.15"><style>.rack-blk .pt th,.rack-blk .pt td{padding:1px 4px}.rack-blk .pt-title{margin:0 0 4px;padding:3px}</style><h2 class="pt-title">Cabinet Name-${e(D.rackName)}</h2>${tbl(H(['U No.','PDU 1 (huawei UPS)','Grounding Status','Device','PDU Port']),(()=>{let b='';const RK=D.rack||[];const auto=D.rackMerge!==false;for(let i=0;i<RK.length;){let j=i;while(j+1<RK.length&&(RK[j].mg||(auto&&n0(RK[j].dev)&&n0(RK[j+1].dev)===n0(RK[j].dev))))j++;for(let k=i;k<=j;k++){const r=RK[k];b+=`<tr><td class="c">${e(r.u)}</td><td>${e(r.pdu1)}</td><td class="c">${e(r.gnd)}</td>${k===i?`<td${j>i?` rowspan="${j-i+1}"`:''}>${e(r.dev)}</td>`:''}<td>${e(r.port)}</td></tr>`}i=j+1}return b})(),4)}`:''}
-  <table class="pt kv" style="margin-top:14px"><tbody><tr><th>Network Representative</th><td>${e(D.rep)}</td><th>Signature</th><td style="height:34px;width:30%;text-align:center">${n0(D.repSig)?`<img src="${esc(D.repSig)}" alt="signature" style="max-height:50px;max-width:100%">`:''}</td></tr></tbody></table>`;
+   <table class="pt kv" style="margin-top:14px"><tbody><tr><th>Network Representative</th><td>${e(D.rep)}</td><th>Signature</th><td style="height:34px;width:30%;text-align:center">${n0(D.repSig)?`<img src="${esc(D.repSig)}" alt="signature" style="max-height:50px;max-width:100%">`:''}</td></tr></tbody></table>
+   ${(D.rack||[]).some(r=>n0(r.dev)||n0(r.gnd)||n0(r.port))?`<div class="rack-blk" style="break-before:page;page-break-before:always;break-inside:avoid;page-break-inside:avoid;font-size:10px;line-height:1.15"><style>.rack-blk .pt th,.rack-blk .pt td{padding:1px 4px}.rack-blk .pt-title{margin:0 0 4px;padding:3px}</style><h2 class="pt-title">Cabinet Name-${e(D.rackName)}</h2>${tbl(H(['U No.','PDU 1 (huawei UPS)','Grounding Status','Device','PDU Port']),(()=>{let b='';const RK=D.rack||[];const auto=D.rackMerge!==false;for(let i=0;i<RK.length;){let j=i;while(j+1<RK.length&&(RK[j].mg||(auto&&n0(RK[j].dev)&&n0(RK[j+1].dev)===n0(RK[j].dev))))j++;for(let k=i;k<=j;k++){const r=RK[k];b+=`<tr><td class="c">${e(r.u)}</td><td>${e(r.pdu1)}</td><td class="c">${e(r.gnd)}</td>${k===i?`<td${j>i?` rowspan="${j-i+1}"`:''}>${e(r.dev)}</td>`:''}<td>${e(r.port)}</td></tr>`}i=j+1}return b})(),4)}</div>`:''}`;
 }
 
 /* read one per-UPS report sheet — current layout (Region / Visit Date / UPS No. …) or the earlier "Al Murooj" layout */
