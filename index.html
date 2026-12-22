@@ -28,7 +28,7 @@ if(/^https?:$/.test(location.protocol)){
       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})}).catch(()=>{}));
   }
 }
-const APP_VER='v8';
+const APP_VER='v9';
 </script>
 <style>
 [hidden]{display:none !important}
@@ -1588,7 +1588,22 @@ function nuFromSheetV1(rows){
   return D;
 }
 async function nuReadFile(f){const sheets=await readXlsx(await f.arrayBuffer());
-  const sh=sheets.find(s=>s.rows.some(r=>r&&r.some(v=>/CONNECTED NETWORK DEVICES/i.test(String(v||'')))))||sheets[0];return nuFromSheet(sh.rows)}
+  const sh=sheets.find(s=>s.rows.some(r=>r&&r.some(v=>/CONNECTED NETWORK DEVICES/i.test(String(v||'')))))||sheets[0];
+  const D=nuFromSheet(sh.rows);const rk=nuRackFromSheets(sheets,sh);if(rk){D.rack=rk.rack;if(rk.name)D.rackName=rk.name}
+  return D}
+/* cabinet rack sheet (e.g. "CCR-2 Building 4th Floor | rack 01"): header row has DEVICE + PDU Port, rows are U positions */
+function nuRackFromSheets(sheets,skip){
+  const T=x=>String(x==null?'':x).replace(/ /g,' ').replace(/\s+/g,' ').trim();const cl=x=>{const t=T(x);return isNA(t)?'':t};
+  for(const s of sheets){if(s===skip)continue;const rows=s.rows.map(r=>r||[]);
+    const hi=rows.findIndex(r=>r.some(v=>T(v).toUpperCase()==='DEVICE')&&r.some(v=>/pdu\s*port/i.test(T(v))));if(hi<0)continue;
+    const H=rows[hi].map(v=>T(v).toUpperCase());const ci=re=>H.findIndex(t=>re.test(t));
+    const iu=ci(/^U\b/),id=ci(/^DEVICE$/),ig=ci(/GROUNDING/),ip=ci(/PDU\s*PORT/);
+    let name='';rows.forEach(r=>r.forEach(v=>{const m=T(v).match(/Cabinet Name\s*[-–]\s*(.+)$/i);if(m&&!name)name=m[1].trim()}));
+    const rack=[];
+    for(let i=hi+1;i<rows.length;i++){const r=rows[i];const u=iu>=0?T(r[iu]):'';if(!/^\d{1,2}$/.test(u))continue;
+      rack.push({u,dev:id>=0?cl(r[id]):'',gnd:ig>=0?cl(r[ig]):'',port:ip>=0?cl(r[ip]):''})}
+    if(rack.length)return {rack,name}}
+  return null}
 const nuSummary=N=>`${N.devices.length} ${L('جهاز','devices')} · ${(N.cabs||[]).length} ${L('كابينة','cabinets')} · ${N.grounding.length} ${L('صف تأريض','grounding rows')}`;
 const nuValid=N=>N.devices.length||n0(N.upsNo)||n0(N.siteName)||(N.ups&&n0(N.ups.desc));
 function nuImportXlsx(){
