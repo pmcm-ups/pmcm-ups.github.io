@@ -28,7 +28,7 @@ if(/^https?:$/.test(location.protocol)){
       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})}).catch(()=>{}));
   }
 }
-const APP_VER='v12';
+const APP_VER='v13';
 </script>
 <style>
 [hidden]{display:none !important}
@@ -1359,7 +1359,7 @@ function netImportXlsx(){
 /* ================= Network devices verification — one report per UPS ================= */
 const NU_GND=['UPS Earthing','Battery-1 Earthing','IT Cabinets-1 Earthing'];
 /* cabinet rack sheet: 42 U positions, from the top (42) down to 1, as in the Rabigh sheet */
-const rackRows=()=>Array.from({length:42},(_,i)=>({u:String(42-i),dev:'',gnd:'',port:''}));
+const rackRows=()=>Array.from({length:42},(_,i)=>({u:String(42-i),pdu1:'',gnd:'',dev:'',port:''}));
 const NU_AV=[['ac','A.C Availability in IT Room'],['ff','FireFighting Availability in IT Room'],['fe','Fire Extinguisher Availability in IT Room'],['fa','Fire Alarm Availability in IT Room']];
 function stripSite(b,site){const x=n0(b),s=n0(site);if(s&&x.toLowerCase().startsWith(s.toLowerCase())){const r=x.slice(s.length).replace(/^[\s\-–_:]+/,'');return r||x}return x}
 function floorTxt(f){const x=n0(f);return !x||/floor|طابق|دور|^f\d|^\d+f$/i.test(x)?x:x+' Floor'}
@@ -1476,7 +1476,7 @@ function viewNetUnit(v,aid){
    <div class="rsec"><div class="band">CABINET RACK</div>
      <table class="ft nu-kv"><tbody><tr><th class="lab">Cabinet Name</th><td>${tin('rackName',D.rackName)}</td></tr></tbody></table>
      <label class="chk no-print" style="margin:6px 0;display:inline-block"><input type="checkbox" data-pc="rackMerge" ${D.rackMerge!==false?'checked':''}> ${L('دمج الأجهزة المتكررة في الطباعة','Merge repeated devices in print')}</label>
-     ${rowsTable('rack',[{k:'u',l:'U No.',w:70},{k:'dev',l:'Device',w:230},{k:'gnd',l:'Grounding Status',w:130,dl:'dl-nugnd'},{k:'port',l:'PDU Port',w:170},{k:'mg',l:'دمج الخلايا',t:'mgc',w:170}],{noIndex:true})}
+     ${rowsTable('rack',[{k:'u',l:'U No.',w:70},{k:'pdu1',l:'PDU 1 (huawei UPS)',w:170},{k:'gnd',l:'Grounding Status',w:130,dl:'dl-nugnd'},{k:'dev',l:'Device',w:230},{k:'port',l:'PDU Port',w:170},{k:'mg',l:'دمج الخلايا',t:'mgc',w:110}],{noIndex:true})}
     </div>
     <table class="ft" style="margin-top:18px"><tbody><tr><th class="lab">Network Representative</th><td>${tin('rep',D.rep)}</td><th class="lab">Signature</th>${sigCell(D,'repSig','Network Representative')}</tr></tbody></table>
    </div>
@@ -1518,7 +1518,7 @@ function nuPrintHtml(D){
   ${(D.casc||[]).some(c=>n0(c.cab)||n0(c.c1)||n0(c.c2)||n0(c.c3)||n0(c.det))?`<div class="pt-band">CASCADING DETAILS</div>${tbl(H(['Cabinet Name/No.','Cascading in UPS PDU-1','Cascading in UPS PDU-2','Cascading in UPS PDU-3','Cascading Details']),(D.casc||[]).map(c=>`<tr><td>${e(c.cab)}</td>${yn(c.c1)}${yn(c.c2)}${yn(c.c3)}<td>${e(c.det)}</td></tr>`).join(''),5)}`:''}
    <div class="pt-band">GROUNDING VERIFICATION</div>
    ${tbl(H(['Sr.No',...head('grounding',NU_COLS.grounding.filter(c=>!c.np).map(c=>c.l))]),gRows,1+nuLen(D,'grounding'))}
-   ${(D.rack||[]).some(r=>n0(r.dev)||n0(r.gnd)||n0(r.port))?`<div class="pt-band">CABINET RACK${n0(D.rackName)?' — '+e(D.rackName):''}</div>${tbl(H(['U No.','Device','Grounding Status','PDU Port']),(()=>{let b='';const RK=D.rack||[];const auto=D.rackMerge!==false;for(let i=0;i<RK.length;){let j=i;while(j+1<RK.length&&(RK[j].mg||(auto&&n0(RK[j].dev)&&n0(RK[j+1].dev)===n0(RK[j].dev))))j++;for(let k=i;k<=j;k++){const r=RK[k];b+=`<tr><td class="c">${e(r.u)}</td>${k===i?`<td${j>i?` rowspan="${j-i+1}"`:''}>${e(r.dev)}</td>`:''}<td class="c">${e(r.gnd)}</td><td>${e(r.port)}</td></tr>`}i=j+1}return b})(),4)}`:''}
+   ${(D.rack||[]).some(r=>n0(r.dev)||n0(r.gnd)||n0(r.port))?`<div class="rack-blk" style="break-before:page;page-break-before:always;break-inside:avoid;page-break-inside:avoid;font-size:10px;line-height:1.15"><style>.rack-blk .pt th,.rack-blk .pt td{padding:1px 4px}.rack-blk .pt-title{margin:0 0 4px;padding:3px}</style><h2 class="pt-title">Cabinet Name-${e(D.rackName)}</h2>${tbl(H(['U No.','PDU 1 (huawei UPS)','Grounding Status','Device','PDU Port']),(()=>{let b='';const RK=D.rack||[];const auto=D.rackMerge!==false;for(let i=0;i<RK.length;){let j=i;while(j+1<RK.length&&(RK[j].mg||(auto&&n0(RK[j].dev)&&n0(RK[j+1].dev)===n0(RK[j].dev))))j++;for(let k=i;k<=j;k++){const r=RK[k];b+=`<tr><td class="c">${e(r.u)}</td><td>${e(r.pdu1)}</td><td class="c">${e(r.gnd)}</td>${k===i?`<td${j>i?` rowspan="${j-i+1}"`:''}>${e(r.dev)}</td>`:''}<td>${e(r.port)}</td></tr>`}i=j+1}return b})(),4)}`:''}
   <table class="pt kv" style="margin-top:14px"><tbody><tr><th>Network Representative</th><td>${e(D.rep)}</td><th>Signature</th><td style="height:34px;width:30%;text-align:center">${n0(D.repSig)?`<img src="${esc(D.repSig)}" alt="signature" style="max-height:50px;max-width:100%">`:''}</td></tr></tbody></table>`;
 }
 
@@ -1598,11 +1598,11 @@ function nuRackFromSheets(sheets,skip){
   for(const s of sheets){if(s===skip)continue;const rows=s.rows.map(r=>r||[]);
     const hi=rows.findIndex(r=>r.some(v=>T(v).toUpperCase()==='DEVICE')&&r.some(v=>/pdu\s*port/i.test(T(v))));if(hi<0)continue;
     const H=rows[hi].map(v=>T(v).toUpperCase());const ci=re=>H.findIndex(t=>re.test(t));
-    const iu=ci(/^U\b/),id=ci(/^DEVICE$/),ig=ci(/GROUNDING/),ip=ci(/PDU\s*PORT/);
+    const iu=ci(/^U\b/),ip1=ci(/^PDU\s*1\b/),id=ci(/^DEVICE$/),ig=ci(/GROUNDING/),ip=ci(/PDU\s*PORT/);
     let name='';rows.forEach(r=>r.forEach(v=>{const m=T(v).match(/Cabinet Name\s*[-–]\s*(.+)$/i);if(m&&!name)name=m[1].trim()}));
     const rack=[];
     for(let i=hi+1;i<rows.length;i++){const r=rows[i];const u=iu>=0?T(r[iu]):'';if(!/^\d{1,2}$/.test(u))continue;
-      rack.push({u,dev:id>=0?cl(r[id]):'',gnd:ig>=0?cl(r[ig]):'',port:ip>=0?cl(r[ip]):''})}
+      rack.push({u,pdu1:ip1>=0?cl(r[ip1]):'',gnd:ig>=0?cl(r[ig]):'',dev:id>=0?cl(r[id]):'',port:ip>=0?cl(r[ip]):''})}
     if(rack.length)return {rack,name}}
   return null}
 const nuSummary=N=>`${N.devices.length} ${L('جهاز','devices')} · ${(N.cabs||[]).length} ${L('كابينة','cabinets')} · ${N.grounding.length} ${L('صف تأريض','grounding rows')}`;
@@ -2292,7 +2292,7 @@ function reportPdf(){const t=fileSafe(reportTitle()),old=document.title;document
 /* turn the report (its print layout, or the PM form) into a styled one-sheet workbook */
 /* one worksheet from a printed HTML block: tables become grids (merges kept) */
 function xlSheetFromRoot(root,first){
-  root.querySelectorAll('.no-print,button,datalist,script,.photos,figure').forEach(e=>e.remove());
+  root.querySelectorAll('.no-print,button,datalist,script,style,.photos,figure').forEach(e=>e.remove());
   root.querySelectorAll('.pills').forEach(p=>{p.replaceWith(document.createTextNode([...p.querySelectorAll('.pill.on')].map(x=>x.textContent.trim()).join(', ')))});
   root.querySelectorAll('input,textarea,select').forEach(el=>el.replaceWith(document.createTextNode((el.type==='checkbox'?'  ':'')+(el.dataset.x||'')+' ')));
   root.querySelectorAll('img').forEach(i=>i.replaceWith(document.createTextNode(/signature/i.test(i.alt||'')?'✍ (signed)':'')));
@@ -2336,8 +2336,7 @@ function xlSheetFromRoot(root,first){
   const wide=NC>8;
   const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="${NS}" xmlns:r="${RNS}"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0" ${first?' tabSelected="1"':''}/></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${W.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${sd}</sheetData>${merges.length?`<mergeCells count="${merges.length}">${merges.map(m=>`<mergeCell ref="${col(m[1])}${m[0]+1}:${col(m[3])}${m[2]+1}"/>`).join('')}</mergeCells>`:''}<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="${wide?'landscape':'portrait'}" fitToWidth="1" fitToHeight="0"/></worksheet>`;
   return sheet}
-function xlSplitRack(full){const band=[...full.querySelectorAll('.pt-band')].find(b=>/^CABINET RACK/.test(b.textContent.trim()));if(!band)return null;
-  const tbl=band.nextElementSibling;const rk=document.createElement('div');rk.appendChild(band);if(tbl&&tbl.tagName==='TABLE')rk.appendChild(tbl);return rk}
+function xlSplitRack(full){const blk=full.querySelector('.rack-blk');if(!blk)return null;const rk=document.createElement('div');rk.appendChild(blk);return rk}
 function xlSheetName(n){return String(n||'').replace(/[\\\/?*:\[\]<>&"']/g,' ').replace(/\s+/g,' ').trim().slice(0,31)||'Sheet'}
 function reportExcel(){
   if(!ED)return;let roots;
