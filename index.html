@@ -28,7 +28,7 @@ if(/^https?:$/.test(location.protocol)){
       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})}).catch(()=>{}));
   }
 }
-const APP_VER='v7';
+const APP_VER='v8';
 </script>
 <style>
 [hidden]{display:none !important}
@@ -559,7 +559,7 @@ const HIST=[];
 let ED=null; // open report editor {kind:'net'|'pm', page, key, data, status, dirty}
 const UF={q:'',cat:'',region:'',status:'',pm:'',eng:'',inst:'',page:1,sort:'site',dir:1};
 const SF={q:'',cat:'',region:'',prog:'',sort:'name',dir:1};
-const RF={tab:'rc',q:'',st:'',cat:''};
+const RF={tab:'rc',q:'',st:'',cat:'',region:''};
 const CF={st:'open',q:''};
 
 function loadDB(){try{const d=JSON.parse(localStorage.getItem(LS_DATA));if(d&&Array.isArray(d.sites))return fixDB(d)}catch(e){}return fixDB({sites:[],reports:{},createdAt:null})}
@@ -1108,18 +1108,18 @@ function viewReports(v){
   const rcAll=DB.sites.flatMap(s=>rcGroups(s).map(g=>({s,g,a:g[0]}))),rcDone=rcAll.filter(x=>(rcOf(x.g)||{}).status==='Completed').length,rcDraft=rcAll.filter(x=>{const r=rcOf(x.g);return r&&r.status!=='Completed'}).length;
   let body='';
   if(RF.tab==='rc'){
-    const rows=rcAll.filter(({a,s,g})=>(!RF.cat||s.category===RF.cat)&&(!q||(s.name+' '+g.map(x=>x.building+' '+x.floor+' '+x.room).join(' ')).toLowerCase().includes(q))&&stf(rcOf(g)));window._repRows=rows;
+    const rows=rcAll.filter(({a,s,g})=>(!RF.cat||s.category===RF.cat)&&(!RF.region||s.region===RF.region)&&(!q||(s.name+' '+g.map(x=>x.building+' '+x.floor+' '+x.room).join(' ')).toLowerCase().includes(q))&&stf(rcOf(g)));window._repRows=rows;
     body=`<div class="tbl"><table><thead><tr><th>${L('الموقع','Site')}</th><th>UPS</th><th>${L('المبنى / الدور / الغرفة','Building / floor / room')}</th><th>${L('الحالة','Status')}</th><th>${L('التاريخ','Date')}</th><th>${L('المهندس','Engineer')}</th><th>${L('بنود فيها مشكلة','Items with a problem')}</th><th></th></tr></thead><tbody>
     ${rows.slice(0,300).map(({a,s,g})=>{const r=rcOf(g),d=(r&&r.data)||{},it=d.items||{},bad=RC_ITEMS.filter(x=>x.bad&&(it[x.k]||{}).v===x.bad).length;
       return `<tr><td><b>${esc(s.name)}</b> <span class="tag">${esc(s.category)}</span></td><td class="ltr">${esc(rcUps(g))}</td><td class="small">${esc([stripSite(a.building,s.name),a.floor,a.room].filter(n0).join(' · '))}</td><td>${repBadge(r)}</td><td class="ltr small">${esc(d.date||'')}</td><td>${esc(d.eng||'')}</td><td>${r?(bad?`<span class="badge bad">${bad}</span>`:'<span class="badge ok">0</span>'):'—'}</td><td><a class="btn sm ${r?'':'pri'}" href="#/roomchk/${encodeURIComponent(a.id)}">${r?L('فتح','Open'):'＋ '+L('إنشاء','Create')}</a></td></tr>`}).join('')||`<tr><td colspan="8" class="empty">${L('لا نتائج','No results')}</td></tr>`}</tbody></table></div>${rows.length>300?`<p class="small muted">${L('يتم عرض أول 300 — استخدم البحث أو الفلاتر','Showing first 300 — use search/filters')}</p>`:''}`;
   }else if(RF.tab==='net'){
-    const rows=pmAll.filter(({a,s})=>(!RF.cat||s.category===RF.cat)&&(!q||(s.name+' '+a.building+' '+a.floor+' '+a.room).toLowerCase().includes(q))&&stf(nuRep(a.id)));window._repRows=rows;
+    const rows=pmAll.filter(({a,s})=>(!RF.cat||s.category===RF.cat)&&(!RF.region||s.region===RF.region)&&(!q||(s.name+' '+a.building+' '+a.floor+' '+a.room).toLowerCase().includes(q))&&stf(nuRep(a.id)));window._repRows=rows;
     const cpAll=correctiveItems().filter(x=>!x.obj.closed&&x.aid);
     body=`<div class="tbl"><table><thead><tr><th>${L('الموقع','Site')}</th><th>UPS</th><th>${L('المبنى / الدور / الغرفة','Building / floor / room')}</th><th>${L('الحالة','Status')}</th><th>${L('التاريخ','Date')}</th><th>${L('أجهزة الشبكة','Network devices')}</th><th>${L('بنود مفتوحة','Open items')}</th><th></th></tr></thead><tbody>
     ${rows.slice(0,300).map(({a,s})=>{const r=nuRep(a.id);const d=r?r.data:{};const open=r?cpAll.filter(x=>x.aid===a.id).length:0;
       return `<tr><td><b>${esc(s.name)}</b> <span class="tag">${esc(s.category)}</span></td><td class="ltr">${esc(a.upsSn)}</td><td class="small">${esc([stripSite(a.building,s.name),a.floor,a.room].filter(n0).join(' · '))}</td><td>${repBadge(r)}</td><td class="ltr small">${esc(d.date||'')}</td><td class="ltr">${r?netDevCount(d):'—'}</td><td>${open?`<span class="badge bad">${open}</span>`:'—'}</td><td><a class="btn sm ${r?'':'pri'}" href="#/netunit/${encodeURIComponent(a.id)}">${r?L('فتح','Open'):'＋ '+L('إنشاء','Create')}</a></td></tr>`}).join('')||`<tr><td colspan="8" class="empty">${L('لا نتائج','No results')}</td></tr>`}</tbody></table></div>${rows.length>300?`<p class="small muted">${L('يتم عرض أول 300 — استخدم البحث أو الفلاتر','Showing first 300 — use search/filters')}</p>`:''}`;
   }else{
-    const rows=pmAll.filter(({a,s})=>(!RF.cat||s.category===RF.cat)&&(!q||(s.name+' '+a.building).toLowerCase().includes(q))&&stf(pmRep(a.id)));window._repRows=rows;
+    const rows=pmAll.filter(({a,s})=>(!RF.cat||s.category===RF.cat)&&(!RF.region||s.region===RF.region)&&(!q||(s.name+' '+a.building).toLowerCase().includes(q))&&stf(pmRep(a.id)));window._repRows=rows;
     body=`<div class="tbl"><table><thead><tr><th>${L('الموقع','Site')}</th><th>UPS</th><th>${fl('building')}</th><th>${fl('size')}</th><th>${L('الحالة','Status')}</th><th>${L('تاريخ التقرير','Report date')}</th><th>${L('الفني','Technician')}</th><th>${L('بنود فاشلة','Failed')}</th><th></th></tr></thead><tbody>
     ${rows.slice(0,300).map(({a,s})=>{const r=pmRep(a.id);const h=r?r.data.header||{}:{};const fails=r?pmFailCount(r.data):0;
       return `<tr><td><b>${esc(s.name)}</b> <span class="tag">${esc(s.category)}</span></td><td class="ltr">${esc(a.upsSn)}</td><td class="ell" style="max-width:220px">${esc(a.building)}</td><td class="ltr">${esc(a.size)}</td><td>${repBadge(r)}</td><td class="ltr small">${esc(h.date||'')}</td><td>${esc(h.techs||'')}</td><td>${r?(fails?`<span class="badge bad">${fails}</span>`:'<span class="badge ok">0</span>'):'—'}</td><td><a class="btn sm ${r?'':'pri'}" href="#/pmreport/${encodeURIComponent(a.id)}">${r?L('فتح','Open'):'＋ '+L('إنشاء','Create')}</a></td></tr>`}).join('')||`<tr><td colspan="9" class="empty">${L('لا نتائج','No results')}</td></tr>`}</tbody></table></div>${rows.length>300?`<p class="small muted">${L('يتم عرض أول 300 — استخدم البحث أو الفلاتر','Showing first 300 — use search/filters')}</p>`:''}`;
@@ -1134,6 +1134,7 @@ function viewReports(v){
     <div class="tabs">${REP_TABS().map(([k,t])=>`<button class="${RF.tab===k?'on':''}" onclick="RF.tab='${k}';render()">${t}</button>`).join('')}</div>
     <input type="search" placeholder="${L('بحث…','Search…')}" value="${esc(RF.q)}" oninput="RF.q=this.value;rerenderKeepFocus(this)">
     <select onchange="RF.cat=this.value;render()">${selOpts(cats(),RF.cat,L('كل الفئات','All categories'))}</select>
+    <select onchange="RF.region=this.value;render()">${selOpts(regionsAll(),RF.region,L('كل المناطق','All regions'))}</select>
     <div class="seg">${[['',L('الكل','All')],['none',L('لا يوجد','None')],['draft',L('مسودة','Draft')],['done',L('مكتمل','Completed')]].map(([k,t])=>`<button class="${RF.st===k?'on':''}" onclick="RF.st='${k}';render()">${t}</button>`).join('')}</div>
   </div>${body}`;
 }
