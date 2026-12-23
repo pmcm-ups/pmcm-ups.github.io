@@ -28,7 +28,7 @@ if(/^https?:$/.test(location.protocol)){
       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})}).catch(()=>{}));
   }
 }
-const APP_VER='v16';
+const APP_VER='v17';
 </script>
 <style>
 [hidden]{display:none !important}
@@ -2305,8 +2305,62 @@ function reportTitle(){
 }
 const fileSafe=s=>n0(s).replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim().slice(0,120)||'Report';
 const stampName=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`};
-function reportPdf(){const t=fileSafe(reportTitle())+' '+stampName(),old=document.title;document.title=t;logDl(t+'.pdf','PDF (print)');window.addEventListener('afterprint',()=>{document.title=old},{once:true});
-  toast(L('في شاشة الطباعة اختار "Save as PDF" / "حفظ كـ PDF"','In the print dialog choose "Save as PDF"'));setTimeout(()=>window.print(),300)}
+/* ---- PDF file built in the app (no library): text + bordered tables, Helvetica, ASCII only ---- */
+function pdfEsc(s){return String(s).replace(/[\\()]/g,m=>'\\'+m)}
+function pdfSafe(s){return String(s==null?'':s).replace(/[\u2010-\u2015\u2212]/g,'-').replace(/[\u00A0\s]+/g,' ').replace(/[^\x20-\x7E]/g,'?').trim()}
+function pdfGrid(tbl){const rows=[...tbl.rows];const occ={};const cells=[];
+  rows.forEach((tr,ri)=>{let c=0;[...tr.cells].forEach(td=>{while(occ[ri+','+c])c++;const rs=+td.rowSpan||1,cs=+td.colSpan||1;
+    cells.push({r:ri,c,rs,cs,t:pdfSafe(td.textContent),th:td.tagName==='TH'});
+    for(let a=0;a<rs;a++)for(let b=0;b<cs;b++)occ[(ri+a)+','+(c+b)]=1;c+=cs})});
+  return {cells,nR:rows.length,nC:Math.max(1,...cells.map(x=>x.c+x.cs))}}
+function pdfBuild(root,title){
+  const W=595,Hh=842,M=28,fs=7.5,LH=fs+2.4;const pages=[];let ops=[],y=M;
+  const newPage=()=>{if(ops.length)pages.push(ops.join('\n'));ops=[];y=M};
+  const need=h=>{if(y+h>Hh-M)newPage()};
+  const txt=(x,yy,s,sz,bold)=>ops.push(`BT /${bold?'F2':'F1'} ${sz} Tf ${x.toFixed(1)} ${(Hh-yy).toFixed(1)} Td (${pdfEsc(s)}) Tj ET`);
+  const rect=(x,yy,w,h,fill)=>{if(fill)ops.push(`${fill} rg`);ops.push(`${x.toFixed(1)} ${(Hh-yy-h).toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)} re ${fill?'B':'S'}`);if(fill)ops.push('0 0 0 rg')};
+  const wrap=(s,per)=>{const out=[];String(s).split(/\n/).forEach(p=>{if(!p){out.push('');return}for(let i=0;i<p.length;i+=per)out.push(p.slice(i,i+per))});return out.length?out:['']};
+  const title1=(s)=>{need(22);txt(M,y+14,s,11,true);y+=22};
+  const band=(s)=>{need(18);rect(M,y,W-2*M,15,'0.56 0.70 0.89');txt(M+4,y+11,s,8,true);y+=18};
+  const table=(el)=>{const g=pdfGrid(el);const avail=W-2*M;const wts=Array(g.nC).fill(6);
+    g.cells.forEach(c=>{if(c.cs===1)wts[c.c]=Math.max(wts[c.c],Math.min(c.t.length,26)+5)});
+    const sum=wts.reduce((a,b)=>a+b,0);const colW=wts.map(w=>avail*w/sum);const colX=[M];for(let i=0;i<g.nC;i++)colX.push(colX[i]+colW[i]);
+    const per=c=>Math.max(1,Math.floor((colW.slice(c.c,c.c+c.cs).reduce((a,b)=>a+b,0)-6)/(fs*0.5)));
+    const cellH=c=>wrap(c.t,per(c)).length*LH+5;
+    const rowH=Array(g.nR).fill(LH+5);
+    g.cells.forEach(c=>{const h=cellH(c)/c.rs;for(let r=c.r;r<c.r+c.rs&&r<g.nR;r++)rowH[r]=Math.max(rowH[r],h)});
+    const total=rowH.reduce((a,b)=>a+b,0);need(Math.min(total,Hh-2*M));
+    const y0=y;const rowTop=[y0];for(let r=0;r<g.nR;r++)rowTop.push(rowTop[r]+rowH[r]);
+    g.cells.forEach(c=>{const x=colX[c.c],w=colX[c.c+c.cs]-colX[c.c],top=rowTop[c.r],h=rowTop[Math.min(c.r+c.rs,g.nR)]-top;
+      rect(x,top,w,h,c.th?'0.86 0.86 0.86':null);
+      wrap(c.t,per(c)).forEach((ln,i)=>{const yy=top+3+fs+i*LH;const tx=c.th?x+Math.max(3,(w-ln.length*fs*0.5)/2):x+3;txt(tx,yy,ln,fs,c.th)})});
+    y=y0+total+6};
+  const walk=(el)=>{for(const ch of el.children){const tg=ch.tagName;
+    if(tg==='STYLE'||tg==='SCRIPT'||tg==='BUTTON')continue;
+    if(tg==='H2'){title1(pdfSafe(ch.textContent));continue}
+    if(tg==='TABLE'){table(ch);continue}
+    if(ch.classList.contains('pt-band')){band(pdfSafe(ch.textContent));continue}
+    if(ch.classList.contains('rack-blk')){newPage();walk(ch);continue}
+    if(tg==='IMG')continue;
+    walk(ch)}};
+  walk(root);newPage();
+  const n=pages.length;const objs=[];
+  objs[1]='<< /Type /Catalog /Pages 2 0 R >>';
+  objs[2]=`<< /Type /Pages /Kids [${pages.map((_,i)=>(5+2*i)+' 0 R').join(' ')}] /Count ${n} >>`;
+  objs[3]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+  objs[4]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+  pages.forEach((content,i)=>{const pid=5+2*i,cid=pid+1;objs[pid]=`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${Hh}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${cid} 0 R >>`;objs[cid]=`<< /Length ${content.length} >>\nstream\n${content}\nendstream`});
+  let out='%PDF-1.4\n';const off=[];for(let i=1;i<objs.length;i++){off[i]=out.length;out+=`${i} 0 obj\n${objs[i]}\nendobj\n`}
+  const xref=out.length;let x=`xref\n0 ${objs.length}\n0000000000 65535 f \n`;for(let i=1;i<objs.length;i++)x+=String(off[i]).padStart(10,'0')+' 00000 n \n';
+  out+=x+`trailer\n<< /Size ${objs.length} /Root 1 0 R /Info << /Title (${pdfEsc(pdfSafe(title))}) >> >>\nstartxref\n${xref}\n%%EOF`;
+  return new Blob([out],{type:'application/pdf'})}
+function reportPdf(){
+  const t=fileSafe(reportTitle())+' '+stampName();
+  const html=ED&&ED.kind==='nu'?nuPrintHtml(ED.data):ED&&ED.kind==='rc'?rcPrintHtml(ED.data):ED&&ED.kind==='net'?netPrintHtml(ED.data):null;
+  if(html==null){const old=document.title;document.title=t;window.addEventListener('afterprint',()=>{document.title=old},{once:true});toast(L('في شاشة الطباعة اختار "Save as PDF"','In the print dialog choose "Save as PDF"'));setTimeout(()=>window.print(),300);return}
+  const root=document.createElement('div');root.innerHTML=html;
+  const b=pdfBuild(root,t);const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=t+'.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);
+  logDl(t+'.pdf','PDF');toast(L('تم تحميل ملف PDF','PDF downloaded'))}
 /* turn the report (its print layout, or the PM form) into a styled one-sheet workbook */
 /* one worksheet from a printed HTML block: tables become grids (merges kept) */
 function xlSheetFromRoot(root,first){
