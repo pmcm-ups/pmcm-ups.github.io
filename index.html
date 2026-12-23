@@ -28,7 +28,7 @@ if(/^https?:$/.test(location.protocol)){
       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})}).catch(()=>{}));
   }
 }
-const APP_VER='v15';
+const APP_VER='v16';
 </script>
 <style>
 [hidden]{display:none !important}
@@ -788,7 +788,7 @@ function renderInner(){
   const navItem=([k,ar,en])=>{const cnt=k==='sites'?activeSites().length:k==='units'?AC.length:k==='corrective'?openCP:k==='schedule'?overdue:k==='excluded'?exC:'';
     const on=r.name===k||(r.name==='site'&&k==='sites')||(['netreport','roomchk','netunit','pmreport','pmprint','pmold'].includes(r.name)&&k==='reports');
     return `<a href="#/${k}" class="${on?'on':''}">${icon(k)}${L(ar,en)}${cnt?`<span class="cnt ${k==='corrective'||k==='schedule'?'red':''}">${cnt}</span>`:''}</a>`};
-  $('#nav').innerHTML=NAV_GROUPS.map(([[ar,en],keys])=>{const items=ROUTES.filter(([k])=>keys.includes(k)&&routeAllowed(k));return items.length?`<div class="grp">${L(ar,en)}</div>`+items.map(navItem).join(''):''}).join('');
+  $('#nav').innerHTML=NAV_GROUPS.map(([[ar,en],keys])=>{const items=ROUTES.filter(([k])=>keys.includes(k)&&routeAllowed(k));return items.length?`<div class="grp">${L(ar,en)}</div>`+items.map(navItem).join('')+(keys.includes('reports')?`<a href="#" onclick="showDownloads();return false">📥 ${L('التحميلات','Downloads')}</a>`:''):''}).join('');
   const lb=lastBackupISO();
   if(CLOUD)$('#foot').innerHTML=cloudFootHtml();else
   $('#foot').innerHTML=(DB.createdAt||DB.updatedAt?`${L('آخر نسخة احتياطية','Last backup')}: <span class="ltr">${lb?esc(lb.slice(0,16).replace('T',' ')):'—'}</span><br>${L('آخر تعديل','Last edit')}: <span class="ltr">${esc((DB.updatedAt||DB.createdAt||'').slice(0,16).replace('T',' '))}</span><br>${L('الحفظ تلقائي في المتصفح','Auto-saved in this browser')}`:L('لا توجد بيانات بعد','No data yet'))+`<div id="afStatus">${afStatusHtml()}</div>`;
@@ -1161,7 +1161,6 @@ function repBar(extra){
    <button class="btn" onclick="window.print()">⎙ ${L('طباعة','Print')}</button>
    <button class="btn" onclick="reportPdf()" title="${L('بيفتح الطباعة — اختار Save as PDF','Opens print — choose Save as PDF')}">⤓ PDF</button>
    <button class="btn blue" onclick="reportExcel()">⤓ Excel</button>
-   <button class="btn" onclick="showDownloads()">📥 ${L('التحميلات','Downloads')}</button>
    ${ED.isNew||!can.delReport()?'':`<button class="btn danger" onclick="deleteReport()">🗑</button>`}</div>`;
 }
 function markDirty(){if(!ED)return;ED.dirty=true;const b=$('#dirtyB');if(b)b.innerHTML=`<span class="badge warn">${L('تغييرات غير محفوظة','Unsaved changes')}</span>`}
@@ -1477,7 +1476,7 @@ function viewNetUnit(v,aid){
    <div class="rsec"><div class="band">CABINET RACK</div>
      <table class="ft nu-kv"><tbody><tr><th class="lab">Cabinet Name</th><td>${tin('rackName',D.rackName)}</td></tr></tbody></table>
      <label class="chk no-print" style="margin:6px 0;display:inline-block"><input type="checkbox" data-pc="rackMerge" ${D.rackMerge!==false?'checked':''}> ${L('دمج الأجهزة المتكررة في الطباعة','Merge repeated devices in print')}</label>
-     ${rowsTable('rack',[{k:'u',l:'U No.',w:70},{k:'pdu1',l:'PDU 1 (huawei UPS)',w:170},{k:'gnd',l:'Grounding Status',w:130,dl:'dl-nugnd'},{k:'dev',l:'Device',w:230},{k:'port',l:'PDU Port',w:170},{k:'mg',l:'دمج الخلايا',t:'mgc',w:110}],{noIndex:true})}
+     ${rowsTable('rack',[...rackColsOf(D).map(c=>({k:c.k,l:c.name,w:c.k==='dev'?230:c.k==='u'?70:150,dl:c.k==='gnd'?'dl-nugnd':undefined})),{k:'mg',l:'دمج الخلايا',t:'mgc',w:110}],{noIndex:true})}
     </div>
     <table class="ft" style="margin-top:18px"><tbody><tr><th class="lab">Network Representative</th><td>${tin('rep',D.rep)}</td><th class="lab">Signature</th>${sigCell(D,'repSig','Network Representative')}</tr></tbody></table>
    </div>
@@ -1516,11 +1515,11 @@ function nuPrintHtml(D){
   ${tbl(H(['Sr. No.',...head('devices',NU_COLS.devices.map(c=>c.l))]),devs.map((d,i)=>`<tr><td class="c">${i+1}</td>${col('devices',[`<td>${e(d.cab)}</td>`,`<td>${e(d.type)}</td>`,`<td>${e(d.brand)}</td>`,`<td>${e(d.model)}</td>`,`<td>${e(d.serial)}</td>`,`<td>${e(d.input)}</td>`,`<td>${e(d.upsPdu)}</td>`,`<td>${e(d.mainPdu)}</td>`,`<td class="c ${/not/i.test(d.gnd||'')?'bad':''}">${e(d.gnd)}</td>`,`<td>${e(nuRemark(d))}</td>`],d)}</tr>`).join(''),1+nuLen(D,'devices'))}
   <div class="pt-band">CABINET, UPS &amp; PDU SUMMARY</div>
   ${tbl(H(head('cabs',NU_COLS.cabs.map(c=>c.l))),(D.cabs||[]).filter(c=>['ups','cab','d1','f1','d2','f2','d3','f3',...nuAdded(D,'cabs').map(x=>x.k)].some(k=>n0(c[k]))).map(c=>{const x=freeSum(c,['f1','f2','f3']);return `<tr>${col('cabs',[`<td>${e(c.ups)}</td>`,`<td class="c">${e(c.size)}</td>`,`<td>${e(c.cab)}</td>`,...['d1','f1','d2','f2','d3','f3'].map(k=>`<td class="c">${e(c[k])}</td>`),`<td class="c">${x.filled?x.t:''}</td>`,`<td class="c ${x.filled&&x.t<4?'bad':''}">${x.filled?(x.t>=4?'Ok':'No'):''}</td>`],c)}</tr>`}).join(''),nuLen(D,'cabs'))}
-  ${(D.casc||[]).some(c=>n0(c.cab)||n0(c.c1)||n0(c.c2)||n0(c.c3)||n0(c.det))?`<div class="pt-band">CASCADING DETAILS</div>${tbl(H(['Cabinet Name/No.','Cascading in UPS PDU-1','Cascading in UPS PDU-2','Cascading in UPS PDU-3','Cascading Details']),(D.casc||[]).map(c=>`<tr><td>${e(c.cab)}</td>${yn(c.c1)}${yn(c.c2)}${yn(c.c3)}<td>${e(c.det)}</td></tr>`).join(''),5)}`:''}
+  ${(D.casc||[]).some(c=>n0(c.cab)||n0(c.c1)||n0(c.c2)||n0(c.c3)||n0(c.det))?`<div class="pt-band">CASCADING DETAILS</div><table class="pt"><tbody>${(D.casc||[]).filter(c=>n0(c.cab)||n0(c.c1)||n0(c.c2)||n0(c.c3)||n0(c.det)).map(c=>[1,2,3].map((n,i)=>`<tr>${i===0?`<td rowspan="3" style="font-weight:700;background:#f2f2f2">Cabinet Name/No.</td><td rowspan="3" class="c">${e(c.cab)}</td>`:''}<td>Cascading in UPS PDU-${n}</td>${yn(c['c'+n])}${i===0?`<td rowspan="3">${e(c.det)}</td>`:''}</tr>`).join('')).join('')}</tbody></table>`:''}
    <div class="pt-band">GROUNDING VERIFICATION</div>
    ${tbl(H(['Sr.No',...head('grounding',NU_COLS.grounding.filter(c=>!c.np).map(c=>c.l))]),gRows,1+nuLen(D,'grounding'))}
    <table class="pt kv" style="margin-top:14px"><tbody><tr><th>Network Representative</th><td>${e(D.rep)}</td><th>Signature</th><td style="height:34px;width:30%;text-align:center">${n0(D.repSig)?`<img src="${esc(D.repSig)}" alt="signature" style="max-height:50px;max-width:100%">`:''}</td></tr></tbody></table>
-   ${(D.rack||[]).some(r=>n0(r.dev)||n0(r.gnd)||n0(r.port))?`<div class="rack-blk" style="break-before:page;page-break-before:always;break-inside:avoid;page-break-inside:avoid;font-size:10px;line-height:1.15"><style>.rack-blk .pt th,.rack-blk .pt td{padding:1px 4px}.rack-blk .pt-title{margin:0 0 4px;padding:3px}</style><h2 class="pt-title">Cabinet Name-${e(D.rackName)}</h2>${tbl(H(['U No.','PDU 1 (huawei UPS)','Grounding Status','Device','PDU Port']),(()=>{let b='';const RK=D.rack||[];const auto=D.rackMerge!==false;for(let i=0;i<RK.length;){let j=i;while(j+1<RK.length&&(RK[j].mg||(auto&&n0(RK[j].dev)&&n0(RK[j+1].dev)===n0(RK[j].dev))))j++;for(let k=i;k<=j;k++){const r=RK[k];b+=`<tr><td class="c">${e(r.u)}</td><td>${e(r.pdu1)}</td><td class="c">${e(r.gnd)}</td>${k===i?`<td${j>i?` rowspan="${j-i+1}"`:''}>${e(r.dev)}</td>`:''}<td>${e(r.port)}</td></tr>`}i=j+1}return b})(),4)}</div>`:''}`;
+   ${(D.rack||[]).some(r=>n0(r.dev)||n0(r.gnd)||n0(r.port))?`<div class="rack-blk" style="break-before:page;page-break-before:always;break-inside:avoid;page-break-inside:avoid;font-size:10px;line-height:1.15"><style>.rack-blk .pt th,.rack-blk .pt td{padding:1px 4px}.rack-blk .pt-title{margin:0 0 4px;padding:3px}</style><h2 class="pt-title">Cabinet Name-${e(D.rackName)}</h2>${(()=>{const rc=rackColsOf(D);return tbl(H(rc.map(c=>e(c.name))),(()=>{let b='';const RK=D.rack||[];const auto=D.rackMerge!==false;for(let i=0;i<RK.length;){let j=i;while(j+1<RK.length&&(RK[j].mg||(auto&&n0(RK[j].dev)&&n0(RK[j+1].dev)===n0(RK[j].dev))))j++;for(let k=i;k<=j;k++){const r=RK[k];b+='<tr>'+rc.map(c=>c.k==='dev'?(k===i?`<td${j>i?` rowspan="${j-i+1}"`:''}>${e(r.dev)}</td>`:''):`<td${c.k==='u'||c.k==='gnd'?' class="c"':''}>${e(r[c.k])}</td>`).join('')+'</tr>'}i=j+1}return b})(),rc.length)})()}</div>`:''}`;
 }
 
 /* read one per-UPS report sheet — current layout (Region / Visit Date / UPS No. …) or the earlier "Al Murooj" layout */
@@ -1534,13 +1533,20 @@ function nuFromSheet(rows){
   if(old)return nuMigrate(nuFromSheetV1(rows));
   const clean=x=>{const s=T(x);return isNA(s)?'':s};const yn=x=>{const s=T(x);return /^(yes|y|ok|connected)$/i.test(s)?'Yes':/^(no|n|not connected)$/i.test(s)?'No':s};
   const lab=x=>{const s=T(x).toLowerCase().replace(/availibity|availablity|availabilty/g,'availability');for(const [re,k] of NU_LAB)if(re.test(s))return k;return null};
-  const D={v:2,devices:[],cabs:[],grounding:[]};let sec='',cols=null;
-  const BANDS={'UPS INFORMATION':'ups','CONNECTED NETWORK DEVICES':'dev','CABINET, UPS & PDU SUMMARY':'cabs','UPS & PDU SUMMARY':'cabs','GROUNDING VERIFICATION':'gnd','PDU CASCADING VERIFICATION':'skip'};
+  const D={v:2,devices:[],cabs:[],grounding:[]};let sec='',cols=null,cur=null;
+  const BANDS={'UPS INFORMATION':'ups','CONNECTED NETWORK DEVICES':'dev','CABINET, UPS & PDU SUMMARY':'cabs','UPS & PDU SUMMARY':'cabs','GROUNDING VERIFICATION':'gnd','PDU CASCADING VERIFICATION':'skip','CASCADING DETAILS':'casc2'};
   const dateIn=s=>{const m=T(s).match(/\(([\d.\/\-]+)\)/);return m?xlDate(m[1]):''};
   const first=r=>{for(const v of r)if(T(v))return T(v);return ''};
   for(const r of rows){if(!r)continue;const a=U(r[0]),f=U(first(r));
     if(BANDS[f]){sec=BANDS[f];cols=null;continue}
     const tm=first(r).match(/^UPS CONNECTED NETWORK DEVICES VERIFICATION\s*[-–]\s*(.+)$/i);if(tm){D.title=tm[1].trim();continue}
+    if(sec==='casc2'){
+      if(/^NETWORK REPRESENTATIVE/.test(f)){sec='';continue}
+      const t=r.map(x=>T(x));const li=t.findIndex(x=>/^cabinet name/i.test(x));
+      if(li>=0){cur={cab:t[li+1]||'',c1:'',c2:'',c3:'',det:''};D.casc=D.casc||[];D.casc.push(cur)}
+      if(cur){let vi=-1;t.forEach((x,i)=>{const m=x.match(/^cascading in ups pdu-\s*(\d)/i);if(m&&['1','2','3'].includes(m[1])){const j=t.findIndex((y,k)=>k>i&&y!=='');if(j>=0){cur['c'+m[1]]=yn(t[j]);if(li>=0&&vi<0)vi=j}}});
+        if(li>=0&&vi>=0){const d=t.slice(vi+1).find(y=>y!==''&&!/^(yes|no|n\/a|na|y|n|ok)$/i.test(y));cur.det=d||''}}
+      continue}
     if(sec==='dev'||sec==='cabs'||sec==='gnd'){
       if(!cols&&/^(SR|UPS NO)/.test(a)){const h=r.map(x=>T(x).toLowerCase());cols={};
         h.forEach((t,i)=>{if(!t)return;
@@ -1591,22 +1597,30 @@ function nuFromSheetV1(rows){
 }
 async function nuReadFile(f){const sheets=await readXlsx(await f.arrayBuffer());
   const sh=sheets.find(s=>s.rows.some(r=>r&&r.some(v=>/CONNECTED NETWORK DEVICES/i.test(String(v||'')))))||sheets[0];
-  const D=nuFromSheet(sh.rows);const rk=nuRackFromSheets(sheets,sh);if(rk){D.rack=rk.rack;if(rk.name)D.rackName=rk.name}
+  const D=nuFromSheet(sh.rows);const rk=nuRackFromSheets(sheets,sh);if(rk){D.rack=rk.rack;if(rk.name)D.rackName=rk.name;D.rackCols=rk.cols}
+  // cascading details may sit on another sheet in some workbooks: take them from the first sheet that has them
+  if(!(D.casc&&D.casc.length))for(const s of sheets){if(s===sh)continue;try{const X=nuFromSheet(s.rows);if(X.casc&&X.casc.length){D.casc=X.casc;break}}catch(e){}}
   return D}
+/* columns of the cabinet rack: the imported file's own headers, or the default layout */
+function rackColsOf(D){return (D&&D.rackCols&&D.rackCols.length)?D.rackCols:[{k:'u',name:'U No.'},{k:'pdu1',name:'PDU 1 (huawei UPS)'},{k:'gnd',name:'Grounding Status'},{k:'dev',name:'Device'},{k:'port',name:'PDU Port'}]}
 /* cabinet rack sheet (e.g. "CCR-2 Building 4th Floor | rack 01"): header row has DEVICE + PDU Port, rows are U positions */
 function nuRackFromSheets(sheets,skip){
   const T=x=>String(x==null?'':x).replace(/ /g,' ').replace(/\s+/g,' ').trim();const cl=x=>{const t=T(x);return isNA(t)?'':t};
   for(const s of sheets){if(s===skip)continue;const rows=s.rows.map(r=>r||[]);
-    const hi=rows.findIndex(r=>r.some(v=>T(v).toUpperCase()==='DEVICE')&&r.some(v=>/pdu\s*port/i.test(T(v))));if(hi<0)continue;
+    const hi=rows.findIndex(r=>r.some(v=>T(v).toUpperCase()==='DEVICE')&&r.some(v=>/^U\b/.test(T(v).toUpperCase())));if(hi<0)continue;
     const H=rows[hi].map(v=>T(v).toUpperCase());const ci=re=>H.findIndex(t=>re.test(t));
     // merged cells (rack devices spanning rows) only hold their value in the top-left cell: copy it down
     (s.merges||[]).forEach(m=>{if(m.r0<=hi)return;const v=(rows[m.r0]||[])[m.c0];if(v==null||v==='')return;for(let r=m.r0;r<=m.r1&&r<rows.length;r++){rows[r]=rows[r]||[];for(let c=m.c0;c<=m.c1;c++)if(rows[r][c]==null||rows[r][c]==='')rows[r][c]=v}});
-    const iu=ci(/^U\b/),ip1=ci(/^PDU\s*1\b/),id=ci(/^DEVICE$/),ig=ci(/GROUNDING/),ip=ci(/PDU\s*PORT/);
+    // every header of the file becomes a rack column (its name is kept, so the cabinet follows the imported format)
+    const cols=[];rows[hi].forEach((v,i)=>{const name=T(v);if(!name)return;const up=name.toUpperCase();let k=null;
+      if(/^U\b/.test(up))k='u';else if(/^DEVICE\b/.test(up))k='dev';else if(/GROUNDING/.test(up))k='gnd';else if(/^PDU\s*1\b/.test(up))k='pdu1';else if(/PDU\s*(PORT|SOCKET)/.test(up))k='port';
+      if(!k)k='x'+i;if(cols.some(c=>c.k===k))return;cols.push({k,i,name})});
+    const iu=cols.findIndex(c=>c.k==='u');
     let name='';rows.forEach(r=>r.forEach(v=>{const m=T(v).match(/Cabinet Name\s*[-–]\s*(.+)$/i);if(m&&!name)name=m[1].trim()}));
     const rack=[];
-    for(let i=hi+1;i<rows.length;i++){const r=rows[i];const u=iu>=0?T(r[iu]):'';if(!/^\d{1,2}$/.test(u))continue;
-      rack.push({u,pdu1:ip1>=0?cl(r[ip1]):'',gnd:ig>=0?cl(r[ig]):'',dev:id>=0?cl(r[id]):'',port:ip>=0?cl(r[ip]):''})}
-    if(rack.length)return {rack,name}}
+    for(let i=hi+1;i<rows.length;i++){const r=rows[i];const u=iu>=0?T(r[cols[iu].i]):'';if(!/^\d{1,2}$/.test(u))continue;
+      const o={};cols.forEach(c=>{o[c.k]=c.k==='u'?u:cl(r[c.i])});rack.push(o)}
+    if(rack.length)return {rack,name,cols:cols.map(c=>({k:c.k,name:c.name}))}}
   return null}
 const nuSummary=N=>`${N.devices.length} ${L('جهاز','devices')} · ${(N.cabs||[]).length} ${L('كابينة','cabinets')} · ${N.grounding.length} ${L('صف تأريض','grounding rows')}`;
 const nuValid=N=>N.devices.length||n0(N.upsNo)||n0(N.siteName)||(N.ups&&n0(N.ups.desc));
@@ -2290,7 +2304,8 @@ function reportTitle(){
   return 'PM Service Report - '+(loc?`${loc.s.name} - UPS ${loc.a.upsSn}`:'');
 }
 const fileSafe=s=>n0(s).replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim().slice(0,120)||'Report';
-function reportPdf(){const t=fileSafe(reportTitle()),old=document.title;document.title=t;logDl(t+'.pdf','PDF (print)');window.addEventListener('afterprint',()=>{document.title=old},{once:true});
+const stampName=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`};
+function reportPdf(){const t=fileSafe(reportTitle())+' '+stampName(),old=document.title;document.title=t;logDl(t+'.pdf','PDF (print)');window.addEventListener('afterprint',()=>{document.title=old},{once:true});
   toast(L('في شاشة الطباعة اختار "Save as PDF" / "حفظ كـ PDF"','In the print dialog choose "Save as PDF"'));setTimeout(()=>window.print(),300)}
 /* turn the report (its print layout, or the PM form) into a styled one-sheet workbook */
 /* one worksheet from a printed HTML block: tables become grids (merges kept) */
@@ -2362,7 +2377,7 @@ function reportExcel(){
    +`<xf numFmtId="0" fontId="1" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>`
    +`<xf numFmtId="0" fontId="3" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>`
    +`<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
-  const name=fileSafe(reportTitle());
+  const name=fileSafe(reportTitle())+' '+stampName();
   const wbSheets=roots.map((x,i)=>`<sheet name="${x.n}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('');
   const wbRels=roots.map((x,i)=>`<Relationship Id="rId${i+1}" Type="${RNS}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')+`<Relationship Id="rId${roots.length+1}" Type="${RNS}/styles" Target="styles.xml"/>`;
   const ctSheets=roots.map((x,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('');
